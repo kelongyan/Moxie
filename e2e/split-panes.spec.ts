@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { emit, mockInvoke, openApp, pasteMarkdown } from "./helpers";
-import { openPath, openWithPlugins, pluginsAtStart } from "./plugin-helpers";
+import {
+  emit,
+  mockInvoke,
+  openApp,
+  openPath,
+  pasteMarkdown,
+  seedFolder,
+} from "./helpers";
 
 /**
  * Split panes: two documents at once, through the View menu, shortcuts, the
@@ -21,10 +27,12 @@ async function dividerMenu(page: Page, item: string) {
 
 /** Two tabs: one.md, and a new one with "Two" in front. */
 async function openTwo(page: Page) {
-  await openWithPlugins(page, {
-    plugins: {},
-    folder: { "/notes/one.md": "# One\n\nThe first.\n" },
-  });
+  await seedFolder(
+    page,
+    { "/notes/one.md": "# One\n\nThe first.\n" },
+    "/notes",
+  );
+  await openApp(page, { settings: { language: "en" } });
   await openPath(page, "/notes/one.md");
   await expect(page.locator('[data-active-tab="true"] h1')).toContainText(
     "One",
@@ -378,7 +386,7 @@ test("Split Down in a split splits the pane in use again, and its divider resize
 test("with one tab, Split Right opens a blank one beside it", async ({
   page,
 }) => {
-  await openWithPlugins(page, { plugins: {} });
+  await openApp(page, { settings: { language: "en" } });
   await emit(page, "menu-split-right");
   await expect(page.locator(panes)).toHaveCount(2);
   await expect(page.locator('.tab-bar [role="tab"]')).toHaveCount(2);
@@ -517,13 +525,14 @@ test("the split is remembered and comes back once its documents are open", async
       }),
     );
   });
-  await pluginsAtStart(page, {
-    plugins: {},
-    folder: {
+  await seedFolder(
+    page,
+    {
       "/notes/one.md": "# One\n\nThe first.\n",
       "/notes/two.md": "# Two\n\nThe second.\n",
     },
-  });
+    "/notes",
+  );
   // Each document in a tab of its own, as a restored session has them.
   await openApp(page, {
     settings: { language: "en", newDocumentMode: "tab" },
@@ -545,15 +554,11 @@ test("the split is remembered and comes back once its documents are open", async
   // Turned and closed, it is saved as it is now.
   await dividerMenu(page, "Side by Side ⇄ One Above the Other");
   await expect
-    .poll(() =>
-      page.evaluate(() => localStorage.getItem("moxie-split-layout")),
-    )
+    .poll(() => page.evaluate(() => localStorage.getItem("moxie-split-layout")))
     .toContain('"row"');
   await emit(page, "menu-close-split");
   await expect
-    .poll(() =>
-      page.evaluate(() => localStorage.getItem("moxie-split-layout")),
-    )
+    .poll(() => page.evaluate(() => localStorage.getItem("moxie-split-layout")))
     .toBe("null");
 });
 

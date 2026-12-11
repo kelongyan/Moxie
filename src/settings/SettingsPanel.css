@@ -375,13 +375,12 @@ button.settings-danger-button {
 
 /* Toggles render as switches (src/ui/controls.css, .tx-switch). */
 
-:is(.settings-row, .settings-skill-item)
-  input[type="checkbox"]:checked:active::after {
+:is(.settings-row) input[type="checkbox"]:checked:active::after {
   transform: translateX(calc(var(--switch-travel) - var(--switch-thumb) * 0.2))
     scaleX(1.2);
 }
 
-:is(.settings-row, .settings-skill-item) input[type="checkbox"]:focus-visible {
+:is(.settings-row) input[type="checkbox"]:focus-visible {
   outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
 }
@@ -747,163 +746,6 @@ button.settings-inline-button {
   flex: 0 0 72px;
 }
 
-/* Global skills as read-only rows: /name + description. They are managed as
-   files; this list is a mirror. */
-.settings-skill-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0 0 12px;
-  padding: 0;
-  border-top: none;
-}
-
-/* Laid out as a built-in's row: its name, then its command and what it
-   does. */
-.settings-skill-item {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-height: 48px;
-  padding: 8px 0;
-  min-width: 0;
-}
-
-.settings-skill-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-
-.settings-skill-title {
-  display: flex;
-  align-items: baseline;
-  min-width: 0;
-}
-
-.settings-skill-name {
-  flex-shrink: 0;
-  color: var(--ui-text);
-  font-size: var(--text-body-large);
-}
-
-.settings-skill-desc {
-  color: var(--ui-muted);
-  font-size: var(--text-body);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Off for now: its name and modes step back; the switch stays clear. */
-.settings-skill-item[data-off]
-  :is(.settings-skill-text, .settings-skill-modes) {
-  opacity: 0.5;
-}
-
-/* The modes a skill of the user's works in, at the end of its line. */
-.settings-skill-modes {
-  display: flex;
-  flex: none;
-}
-
-/* "Replaces a built-in skill", "This project", "Customized": a quiet pill
-   after the name. */
-.settings-skill-tag {
-  flex-shrink: 0;
-  display: inline-block;
-  margin-left: 8px;
-  padding: 0 4px;
-  border-radius: var(--shape-pill);
-  corner-shape: round;
-  background: color-mix(in srgb, var(--ui-muted) 14%, transparent);
-  color: var(--ui-muted);
-  font-size: var(--text-caption);
-  font-weight: 500;
-  line-height: calc(18px * var(--ui-text-scale, 1));
-  vertical-align: 1px;
-  white-space: nowrap;
-}
-
-/* "Built-in updated": a customized copy older than the bundled skill -
-   the one tag that asks for a look, so it takes the accent. */
-.settings-skill-tag-notice {
-  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
-  color: var(--ui-accent);
-}
-
-/* The built-in skills: a disclosure like Advanced, its count of those
-   switched on at the right of the title. */
-.settings-builtin-skills-count {
-  margin-left: auto;
-  font-size: var(--text-footnote);
-  font-weight: 400;
-}
-
-.settings-builtin-category-title {
-  padding: 12px 0 2px;
-  color: var(--ui-muted);
-  font-size: var(--text-footnote);
-  font-weight: 600;
-}
-
-.settings-builtin-category > .settings-row + .settings-row,
-.settings-skill-item + .settings-skill-item {
-  border-top: 1px solid color-mix(in srgb, var(--ui-border) 60%, transparent);
-}
-
-.settings-builtin-skill-name {
-  font-family: var(--font-mono);
-  font-size: var(--text-secondary);
-}
-
-.settings-builtin-skill .settings-row-control {
-  flex-wrap: nowrap;
-  gap: 4px;
-}
-
-/* Customize… / Open / Reset: words, not boxed buttons, so the actions don't
-   outweigh the skills. */
-button.settings-skill-action {
-  width: auto;
-  margin: 0;
-  padding: 4px 4px;
-  border: none;
-  border-radius: var(--shape-pill);
-  corner-shape: round;
-  background: transparent;
-  color: var(--ui-accent);
-  font: inherit;
-  font-size: var(--text-control);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.settings-skill-actions {
-  display: flex;
-  gap: 2px;
-}
-
-button.settings-skill-action:hover {
-  background: color-mix(in srgb, var(--ui-accent) 10%, transparent);
-}
-
-button.settings-skill-action:focus-visible {
-  outline: 2px solid var(--ui-accent);
-  outline-offset: 1px;
-}
-
-.settings-builtin-skill input[type="checkbox"] {
-  margin-left: 8px;
-}
-
-/* The skills list continues its header row - no hairline between them. */
-.settings-group-body > .settings-skill-list {
-  border-top: none;
-}
-
 .custom-provider-fields {
   min-inline-size: 0;
   margin: 0;
@@ -1220,81 +1062,6 @@ button.settings-skill-action:focus-visible {
   margin-top: 4px;
   font-size: var(--text-footnote);
   color: var(--ui-muted);
-}
-
-/* The Get more themes row sits between other rows; a link row's
-   `border: none` would drop the card's hairline above it. */
-.settings-group-body > * + button.theme-more-entry {
-  border-top: 1px solid color-mix(in srgb, var(--ui-border) 60%, transparent);
-}
-
-/* Extensions › Themes › Get themes: each theme is a card like a catalog
-   plugin's, with its screenshot in front. */
-.theme-gallery-item {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 0;
-}
-
-/* A theme's page: its screenshots, light then dark, one above the other. */
-.theme-gallery-shots {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.theme-gallery-preview.is-large {
-  width: 100%;
-}
-
-.theme-gallery-preview {
-  flex-shrink: 0;
-  width: 112px;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--ui-border) 75%, transparent);
-  border-radius: var(--shape-s);
-  background: var(--ui-bg);
-}
-
-.theme-gallery-enlarge {
-  display: block;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: zoom-in;
-}
-
-.theme-gallery-preview img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top left;
-}
-
-.theme-gallery-message {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 8px 0;
-}
-
-.theme-gallery-message-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-@media (max-width: 520px) {
-  .theme-gallery-preview {
-    width: 80px;
-  }
 }
 
 /* Back from a page inside a category (General › About Moxie). */

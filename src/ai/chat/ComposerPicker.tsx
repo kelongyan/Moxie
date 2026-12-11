@@ -1,19 +1,13 @@
 import { useEffect, useRef } from "react";
-import type { Lang, Strings } from "../../i18n/strings";
+import type { Strings } from "../../i18n/strings";
 import { tapKeepingFocus } from "../../ui/tap";
-import type { PickerGroupId } from "./skill-picker";
 
 /** The pickers' words, in the UI language. */
 export interface PickerLabels {
-  /** The UI language: picks the built-in skills' labels. */
-  lang: Lang;
-  groups: Record<PickerGroupId, string>;
   /** "↑↓ to move · Enter to choose · Esc to close" - not on a phone. */
   keys: string;
-  skillAbout: string;
-  /** Says `{query}`. */
-  skillNoMatch: string;
-  skillHowTo: string;
+  /** Shown when `/` or `@` matches nothing. */
+  noMatch: string;
   mentionAbout: string;
   mentionNoProject: string;
   mentionNoFiles: string;
@@ -21,23 +15,10 @@ export interface PickerLabels {
   mentionNoMatch: string;
 }
 
-export function pickerLabels(t: Strings, lang: Lang): PickerLabels {
+export function pickerLabels(t: Strings): PickerLabels {
   return {
-    lang,
-    groups: {
-      recent: t.skillGroupRecent,
-      project: t.skillGroupProject,
-      global: t.skillGroupYours,
-      write: t.skillCategoryWrite,
-      revise: t.skillCategoryRevise,
-      check: t.skillCategoryCheck,
-      format: t.skillCategoryFormat,
-      create: t.skillCategoryCreate,
-    },
     keys: t.pickerKeysHint,
-    skillAbout: t.skillPickerAbout,
-    skillNoMatch: t.skillPickerNoMatch,
-    skillHowTo: t.skillPickerHowTo,
+    noMatch: t.noMatches,
     mentionAbout: t.mentionPickerAbout,
     mentionNoProject: t.mentionPickerNoProject,
     mentionNoFiles: t.mentionPickerNoFiles,
@@ -45,13 +26,13 @@ export function pickerLabels(t: Strings, lang: Lang): PickerLabels {
   };
 }
 
-/** One row: a skill (label, /name, hint) or a file (name, folder). */
+/** One row: a mode's kind (label, /name) or a file (name, folder). */
 export interface PickerRow {
   key: string;
   primary: string;
-  /** Beside the primary text, quieter: a built-in's `/name`. */
+  /** Beside the primary text, quieter: a kind's `/name`. */
   secondary?: string;
-  /** The line under it: what a skill does, where a file is. */
+  /** The line under it: a kind's description, where a file is. */
   detail?: string;
   pick: () => void;
 }
@@ -73,7 +54,7 @@ export function ComposerPicker({
   active,
   keys,
 }: {
-  kind: "skill" | "mention";
+  kind: "kinds" | "mention";
   /** The listbox's accessible name. */
   label: string;
   sections: PickerSection[];
@@ -105,7 +86,7 @@ export function ComposerPicker({
 
   let index = 0;
   return (
-    <div className="inline-chat-skill-menu composer-picker" data-picker={kind}>
+    <div className="composer-picker-menu" data-picker={kind}>
       {count === 0 ? (
         <div className="composer-picker-empty" role="status">
           {empty.map((line, i) => (
@@ -140,13 +121,13 @@ export function ComposerPicker({
                     role="option"
                     aria-selected={i === active}
                     data-picker-index={i}
-                    className={`inline-chat-skill-item composer-picker-item${i === active ? " inline-chat-skill-item-active" : ""}`}
+                    className={`composer-picker-row${i === active ? " is-active" : ""}`}
                     // On press, not click: keeps focus (and on a phone the
                     // keyboard) in the textarea.
                     {...tapKeepingFocus(row.pick)}
                   >
                     <span className="composer-picker-line">
-                      <span className="inline-chat-skill-name">
+                      <span className="composer-picker-primary">
                         {row.primary}
                       </span>
                       {row.secondary && (
@@ -156,7 +137,7 @@ export function ComposerPicker({
                       )}
                     </span>
                     {row.detail && (
-                      <span className="inline-chat-skill-preview">
+                      <span className="composer-picker-detail">
                         {row.detail}
                       </span>
                     )}

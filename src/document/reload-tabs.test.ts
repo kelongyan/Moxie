@@ -36,15 +36,8 @@ describe("keptTabs", () => {
     });
   });
 
-  it("keeps no text with draft recovery off, and no plugin views", () => {
-    const kept = keptTabs(
-      [
-        tab({ content: "edited" }),
-        tab({ id: "pdf", view: {} as unknown as DocTab["view"] }),
-      ],
-      "a",
-      false,
-    );
+  it("keeps no text with draft recovery off", () => {
+    const kept = keptTabs([tab({ content: "edited" })], "a", false);
     expect(kept.tabs).toEqual([{ path: "/n/a.md" }]);
   });
 });

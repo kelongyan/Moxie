@@ -16,7 +16,7 @@ pub fn client(connect: Duration, total: Duration) -> reqwest::ClientBuilder {
 /// [`client`] for servers on the public internet: through the app's network
 /// proxy when one is set, like the AI providers' requests. An app started
 /// from the desktop doesn't inherit HTTPS_PROXY, so where only a proxy
-/// reaches GitHub, going direct fails (the plugin and theme catalogs, #512).
+/// reaches GitHub, going direct fails (the update check and the AI providers).
 pub fn public_client(connect: Duration, total: Duration) -> Result<reqwest::ClientBuilder, String> {
     through(client(connect, total), aicompat::http::proxy_url())
 }

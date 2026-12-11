@@ -28,8 +28,6 @@ export interface UiState {
    *  boot script can paint the next window's first frame: deriving them takes a
    *  CSS engine, which Rust lacks. A cache, refreshed on every load. */
   themeChrome: ThemeChromeCache;
-  /** The skills last run from the composer, newest first. */
-  recentSkills: string[];
   /** The folder last opened in the sidebar, or null after Close Folder; the
    *  session's first window opens it again. */
   openFolder: string | null;
@@ -61,26 +59,10 @@ export interface UiState {
   openedBlocks: string[];
   /** With embeds shown as cards, the ones opened, the same way. */
   openedEmbeds: string[];
-  /** The plugin suggestion card's answers by situation: how many times
-   *  Later put it off, or "never" (plugins/store/plugin-card.ts). */
-  pluginCardAnswers: Record<string, number | "never">;
-  /** The plugins whose first scheduled job brought up the notice about
-   *  background mode, once each. */
-  pluginsToldOfSchedule: string[];
-  /** Features that left the core for an official plugin, each offered to
-   *  those who used it once (plugins/store/moved-offer.ts). */
-  movedToPluginsOffered: string[];
-  /** "plugin key" pairs whose manifest key was someone else's, told once. */
-  pluginKeysTold: string[];
-  /** Who the user chose to do what more than one plugin on claims
-   *  ("codeBlock:chart" -> plugin id). */
-  pluginOwners: Record<string, string>;
   /** The split the window was left in, its panes by their documents'
    *  paths (app/split/split-restore.ts); null when it showed one. Read
    *  loosely: earlier versions kept a pair. */
   splitLayout: { tree: unknown } | null;
-  /** Settings › Extensions: the kinds whose Available list is folded. */
-  extensionsFolded: string[];
   /** The folder a document was last saved into with Save As, where the
    *  next untitled one is offered to go when no folder is open. */
   lastSaveFolder: string;
@@ -167,11 +149,6 @@ const LOCAL: {
     decode: (raw) => raw,
     encode: (value) => value,
   },
-  recentSkills: {
-    key: "moxie-recent-skills",
-    decode: (raw) => JSON.parse(raw),
-    encode: (value) => JSON.stringify(value),
-  },
   openFolder: {
     key: "moxie-open-folder",
     decode: (raw) => JSON.parse(raw),
@@ -201,11 +178,6 @@ const LOCAL: {
     key: "moxie-file-tree-sort",
     decode: (raw) => raw,
     encode: (value) => value,
-  },
-  pluginCardAnswers: {
-    key: "textus-plugin-card-answers",
-    decode: (raw) => JSON.parse(raw),
-    encode: (value) => JSON.stringify(value),
   },
   readOnlyPaths: {
     key: "moxie-read-only-paths",

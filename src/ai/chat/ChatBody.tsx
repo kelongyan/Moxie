@@ -69,13 +69,10 @@ export function ChatBody({
   onResearch,
   kind,
   kinds,
-  autoTools,
-  prepareMessage,
   composerRef,
   footer,
   fillHeight,
   variant = "full",
-  onlyMode,
   refreshContext,
   onRevealPending,
   quickReview,
@@ -175,7 +172,7 @@ export function ChatBody({
     options: AgentRequestOptions,
     typed: string = typedMessage,
   ) {
-    const message = prepareMessage?.(typedMessage) ?? typedMessage;
+    const message = typedMessage;
     const compose = (state: {
       selectionMarkdown: string | null;
       cursor?: { before: string; after: string } | null;
@@ -460,9 +457,8 @@ export function ChatBody({
         selectionIsPicture={selectionIsPicture || selectedPictureText !== null}
         busy={busy}
         labels={labels}
-        defaultMode={onlyMode ?? defaultMode}
-        carryMode={variant !== "quick" && !onlyMode}
-        onlyMode={onlyMode}
+        defaultMode={defaultMode}
+        carryMode={variant !== "quick"}
         tourMode={tourMode}
         selectionChip={selectionChip}
         selectionPerMessage={variant !== "quick"}
@@ -478,7 +474,6 @@ export function ChatBody({
         onResearch={onResearch}
         kind={kind}
         kinds={kinds}
-        autoTools={autoTools}
       />
       {footer}
     </>

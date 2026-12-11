@@ -50,6 +50,9 @@ playwright-report/
 # third-party files, downloaded, never committed
 .cache/
 
-# The official plugins checked out beside the app, for the dev server
-# and the plugin flows (vite.dev-plugins.ts); a repository of its own.
-textus-plugins/
+# Local project rules (kept out of the repository)
+RULE.md
+
+# Other assistants' local folders (Qoder, WorkBuddy)
+.qoder/
+.workbuddy/

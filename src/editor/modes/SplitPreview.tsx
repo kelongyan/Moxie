@@ -9,21 +9,14 @@ import { pastReadOnly, setReadOnly } from "../read-only-plugin";
 import { useSettings } from "../../prefs/SettingsContext";
 import { useLatest } from "../../utils/hooks/useLatest";
 
-/** More for the preview to draw, from the layer above (plugins' blocks). */
-export type PreviewExtras = (
-  editor: Editor,
-  docPath: { readonly current: string | null },
-) => Editor;
-
 interface Props {
   markdown: string;
   filePath: string | null;
-  extras?: PreviewExtras;
 }
 
 /** The editor itself, read-only, with every syntax drawn: the preview shows
  *  exactly what the editor reads, from the same parser and plugins. */
-function PreviewEditor({ markdown, filePath, extras }: Props) {
+function PreviewEditor({ markdown, filePath }: Props) {
   const { settings, t } = useSettings();
   const settingsRef = useLatest(settings);
   const docPathRef = useLatest(filePath);
@@ -46,9 +39,7 @@ function PreviewEditor({ markdown, filePath, extras }: Props) {
         preview: true,
       },
     );
-    // What plugins draw (a chart, a mind map, a database) is drawn here too,
-    // as in the rendered view.
-    return extras ? extras(editor, docPathRef) : editor;
+    return editor;
   }, []);
 
   // Only the blocks that changed are replaced, so the rest keep their drawing.

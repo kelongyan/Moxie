@@ -1,4 +1,3 @@
-import { requestCreate } from "../../ai/chat/create-request";
 import { useId, useRef, useState } from "react";
 import { useSettings, THEME_MODES } from "../../prefs/SettingsContext";
 import { BUILTIN_CONTENT_THEMES } from "../../theme/builtin-themes";
@@ -14,19 +13,9 @@ import { showMessage } from "../../ui/app-dialog";
 import { exportDoc, fs, themes } from "../../platform/ipc";
 import { useLatest } from "../../utils/hooks/useLatest";
 import { Select } from "../../ui/Select";
-import { LinkRow, RowHelp, SettingRow, ToggleRow } from "./controls";
-import {
-  AvailableThemes,
-  galleryUpdates,
-  useGalleryCatalog,
-  useGalleryInstall,
-} from "./theme-gallery";
-import { ThemeGalleryPage } from "./theme-gallery-page";
-import { ExtensionsTabLayout } from "../pages/ExtensionsTabLayout";
+import { RowHelp, SettingRow, ToggleRow } from "./controls";
 import { currentStrings } from "../../i18n/current";
 import { explainError } from "../../utils/error-explain";
-import { matchesWords } from "../../utils/match-words";
-import { madeByAi } from "../../ai/chat/creations";
 
 const CUSTOM_CSS_PLACEHOLDER = `#write > p {
   text-indent: 2em;
@@ -93,7 +82,7 @@ async function exportThemeCss(t: Strings, customCss: string): Promise<void> {
   ]
     .filter(Boolean)
     .join("\n");
-  const css = `/* Moxie theme - exported from Settings > Extensions > Themes.
+  const css = `/* Moxie theme - exported from Settings > Editor & Appearance > Theme.
    Edit it, then bring it back with Import CSS… there.
    #write is the document; .milkdown wraps it. */
 
@@ -162,17 +151,12 @@ function useThemeAction() {
 
 /** Settings › Editor & Appearance › Theme: which form (light, dark), which
  *  theme, and whether the title bar frosts what scrolls beneath it. */
-export function ThemeSection({
-  t,
-  onMore,
-}: {
-  t: Strings;
-  onMore: () => void;
-}) {
+export function ThemeSection({ t }: { t: Strings }) {
   const { settings, setSettings } = useSettings();
   const appearanceId = useId();
   const latest = useLatest(settings);
   const { busy, error, run } = useThemeAction();
+  const importTheme = useImportTheme(run);
 
   // Beside the picker, as it removes the theme picked there.
   const deleteCurrentTheme = () =>
@@ -268,13 +252,22 @@ export function ThemeSection({
             {t.themeDeleteButton}
           </button>
         )}
+        <button
+          className="text-button settings-inline-button"
+          disabled={busy}
+          onClick={() => void importTheme()}
+        >
+          {t.themeImportButton}
+        </button>
+        <button
+          className="text-button settings-inline-button"
+          disabled={busy}
+          onClick={() => void exportThemeCss(t, settings.customCss)}
+        >
+          {t.themeExportButton}
+        </button>
       </SettingRow>
-
-      <LinkRow
-        label={t.themeGetMore}
-        onOpen={onMore}
-        className="theme-more-entry"
-      />
+      <CustomCssRow t={t} />
     </>
   );
 }
@@ -319,134 +312,5 @@ function CustomCssRow({ t }: { t: Strings }) {
         onChange={(e) => setSettings({ customCss: e.target.value })}
       />
     </div>
-  );
-}
-
-/** Settings › Extensions › Themes: the user's themes, Get more, "⋯" to
- *  import or export, and the user's own CSS folded under Advanced. */
-export function ThemesTab({ t }: { t: Strings }) {
-  const { settings, setSettings } = useSettings();
-  const latest = useLatest(settings);
-  const { busy, error, run } = useThemeAction();
-  const importTheme = useImportTheme(run);
-  const [query, setQuery] = useState("");
-  const [openTheme, setOpenTheme] = useState<string | null>(null);
-  const gallery = useGalleryCatalog();
-  const install = useGalleryInstall(t);
-  const updates = galleryUpdates(gallery.catalog, settings.userThemes);
-  const mine = settings.userThemes.filter((theme) =>
-    matchesWords(theme.name, query),
-  );
-  const remove = (id: string) =>
-    run(async () => {
-      await themes.deleteTheme(id);
-      setSettings({
-        userThemes: latest.current.userThemes.filter((th) => th.id !== id),
-        ...(latest.current.themeId === id ? { themeId: "default" } : {}),
-      });
-    });
-  const opened = gallery.catalog?.find((theme) => theme.id === openTheme);
-  if (opened)
-    return (
-      <ThemeGalleryPage
-        t={t}
-        theme={opened}
-        install={install}
-        onBack={() => setOpenTheme(null)}
-      />
-    );
-  return (
-    <ExtensionsTabLayout
-      t={t}
-      intro={t.extensionsIntroThemes}
-      primary={{
-        label: t.createMakeTheme,
-        onSelect: () => requestCreate("", "theme"),
-      }}
-      query={query}
-      onQuery={setQuery}
-      actions={[
-        { label: t.themeImportButton, onSelect: () => void importTheme() },
-        {
-          label: t.themeExportButton,
-          onSelect: () => void exportThemeCss(t, settings.customCss),
-        },
-      ]}
-      error={error}
-      installedTitle={t.extensionsThemesInstalled}
-      installedCount={settings.userThemes.length}
-      installed={
-        mine.length ? (
-          mine.map((theme) => (
-            <div
-              key={theme.id}
-              className="settings-row plugin-card"
-              data-user-theme={theme.id}
-            >
-              <div className="plugin-card-open">
-                <span className="settings-row-label plugin-card-name">
-                  {theme.name}
-                </span>
-                {madeByAi(settings.creations, "theme", theme.id) && (
-                  <span className="plugin-byline">
-                    <span className="plugin-official">{t.madeByMoxieAi}</span>
-                  </span>
-                )}
-              </div>
-              <div className="settings-row-control">
-                {updates.has(theme.id) && (
-                  <button
-                    type="button"
-                    className="text-button settings-inline-button"
-                    disabled={install.busy}
-                    onClick={() => void install.install(updates.get(theme.id)!)}
-                  >
-                    {t.themeGalleryUpdate}
-                  </button>
-                )}
-                {settings.themeId === theme.id ? (
-                  <span className="settings-row-value">
-                    {t.themeGalleryInUse}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="text-button settings-inline-button"
-                    disabled={busy}
-                    onClick={() => setSettings({ themeId: theme.id })}
-                  >
-                    {t.themeGalleryUse}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="text-button settings-inline-button"
-                  disabled={busy}
-                  onClick={() => void remove(theme.id)}
-                >
-                  {t.themeDeleteButton}
-                </button>
-              </div>
-            </div>
-          ))
-        ) : (
-          <p className="plugin-empty">
-            {query.trim()
-              ? t.pluginsSearchNone.replace("{query}", query.trim())
-              : t.extensionsThemesNone.replace("{page}", t.navEditor)}
-          </p>
-        )
-      }
-      available={
-        <AvailableThemes
-          t={t}
-          query={query}
-          gallery={gallery}
-          install={install}
-          onOpen={(theme) => setOpenTheme(theme.id)}
-        />
-      }
-      advanced={<CustomCssRow t={t} />}
-    />
   );
 }

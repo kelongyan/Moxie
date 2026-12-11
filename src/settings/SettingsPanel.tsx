@@ -15,8 +15,6 @@ import { usePhoneLayout } from "../ui/usePhoneLayout";
 import { localeOf } from "../i18n/strings";
 import type { FixedShortcutGroup } from "../app/fixed-shortcuts";
 import { ChevronIcon, CloseIcon } from "../ui/icons";
-import { ThemesTab } from "./sections/theme";
-import { openExtensionsTab, type ExtensionsTab } from "./pages/extensions-tab";
 import {
   revealEntry,
   SettingsSearchField,
@@ -35,12 +33,7 @@ import { useWindowEvent } from "../utils/hooks/useWindowEvent";
 import { TOGGLE_FIND_REPLACE_EVENT } from "../utils/events";
 import "./SettingsPanel.css";
 import { settingsPage, settingsPages } from "./settings-pages";
-import type {
-  SettingsPageProps,
-  ShortcutCommand,
-  HelpGuide,
-  Subpage,
-} from "./pages/types";
+import type { SettingsPageProps, HelpGuide, Subpage } from "./pages/types";
 import { useModalDialog } from "../ui/useModalDialog";
 import { usePresenceProps } from "../ui/usePresence";
 import { emitMenuEvent } from "../platform/menu-events";
@@ -53,15 +46,10 @@ export interface SettingsPanelProps {
   onClose: () => void;
   /** Opens a document in the editor, for the agent.md "edit" button. */
   onOpenFile: (path: string) => void;
-  /** Files a settings action deleted (Reset on a customized skill), for
-   *  the editor to close their tabs. */
-  onFilesDeleted?: (paths: string[]) => void;
   /** The document in front, for what its project sets. */
   docPath?: string | null;
   /** The shortcuts that can't be changed, listed under the ones that can. */
   fixedShortcuts?: FixedShortcutGroup[];
-  /** The commands plugins add, under Shortcuts' own. */
-  pluginCommands?: ShortcutCommand[];
   /** The page to open at; General when left out. */
   initialCategory?: string;
 }
@@ -74,38 +62,26 @@ const SEARCHED_SUBPAGES: [Subpage, Category][] = [
   ["guides", "general"],
 ];
 
-/** The Extensions tabs the search reads, each as a page of its own. */
-const SEARCHED_TABS: ExtensionsTab[] = ["themes"];
-
-/** A searchable page's key: "editor", "editor/themes",
- *  "extensions/tab:themes". */
+/** A searchable page's key: "editor" or "editor/themes". */
 const pageKey = (category: Category, subpage: Subpage | null) =>
   subpage ? `${category}/${subpage}` : category;
-const tabKey = (tab: ExtensionsTab) => `extensions/tab:${tab}`;
 
 function pageOfKey(key: string): {
   category: Category;
   subpage: Subpage | null;
-  tab: ExtensionsTab | null;
 } {
   const [category, rest] = key.split("/");
-  const tab = rest?.startsWith("tab:")
-    ? (rest.slice(4) as ExtensionsTab)
-    : null;
   return {
     category: category as Category,
-    subpage: tab ? null : ((rest as Subpage | undefined) ?? null),
-    tab,
+    subpage: (rest as Subpage | undefined) ?? null,
   };
 }
 
 export function SettingsPanel({
   onClose,
   onOpenFile,
-  onFilesDeleted,
   docPath = null,
   fixedShortcuts = [],
-  pluginCommands = [],
   initialCategory = "general",
 }: SettingsPanelProps) {
   const { settings, setSettings, t } = useSettings();
@@ -155,23 +131,16 @@ export function SettingsPanel({
     marginAvailable,
     noMargin,
     setSubpage,
-    openPage: nav.open,
     openHelp,
     onOpenFile,
-    onFilesDeleted,
     docPath,
     onClose,
     fixedShortcuts,
-    pluginCommands,
   };
   const renderCategory = (c: Category, indexing = false) => {
     const page = settingsPage(c);
     return page ? <page.Page {...pageProps} indexing={indexing} /> : null;
   };
-  const tabTitles: Partial<Record<ExtensionsTab, string>> = {
-    themes: t.extensionsTabThemes,
-  };
-
   const renderSubpage = (s: Subpage) =>
     s === "about" ? (
       <AboutSection t={t} checkNow={initialCategory === "updates"} />
@@ -190,12 +159,6 @@ export function SettingsPanel({
       name: `${c.label} › ${subpageTitles[s]}`,
       render: () => renderSubpage(s),
     })),
-    ...(c.id === "extensions" ? SEARCHED_TABS : []).map((tab) => ({
-      key: tabKey(tab),
-      name: `${c.label} › ${tabTitles[tab]}`,
-      // Read for the index only: Get more is never pressed here.
-      render: () => <ThemesTab t={t} />,
-    })),
   ]);
   const resultGroups = searchPages
     .map((page) => ({
@@ -211,7 +174,6 @@ export function SettingsPanel({
   const pick = (match: SearchMatch | undefined) => {
     if (!match) return;
     const page = pageOfKey(match.entry.page);
-    if (page.tab) openExtensionsTab(page.tab);
     setQuery("");
     nav.open(page.category, page.subpage);
     setJump(match.entry);

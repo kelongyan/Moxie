@@ -29,7 +29,6 @@
 - **Markdown 原样保存**：只重写你真正改过的段落，没碰过的内容逐字节留在原处。
 - **公式、图表、代码、表格**：LaTeX 排版、Mermaid / Pele 图表、代码高亮、GFM 表格，都在正文里直接出效果。
 - **AI 写作助手**：改写、审阅、续写、语法检查；改动以建议形式出现，逐句接受。
-- **插件系统**：命令、快捷键、侧栏、独立视图、主题都能由插件扩展，运行在沙箱里。
 - **导出**：PDF 与 HTML 直接出，其他格式交给 pandoc。
 - **十种界面语言**：中文、繁体、英、日、韩、西、法、德、俄、葡。
 
@@ -46,10 +45,6 @@
 | 图表 | AI 改写 |
 | --- | --- |
 | ![图表](docs/images/readme/en/diagram.webp) | ![AI 改写](docs/images/readme/en/ai-revise.webp) |
-
-| 插件：Vim 键位 | 插件：版本历史 |
-| --- | --- |
-| ![Vim](docs/images/readme/en/plugin-vim.webp) | ![版本历史](docs/images/readme/en/plugin-history.webp) |
 
 ## 安装
 
@@ -91,8 +86,8 @@ npm run check:native   # Rust：rustfmt、clippy、测试
 ## 致谢
 
 代码基线是 [Textus](https://github.com/CatVinci-Studio/Textus)，由 CatVinci Studio 出品。
-编辑器内核、Markdown 往返保存、插件沙箱、AI 写作助手、界面设计，都是上游团队的成果。
-感谢上游的贡献者、插件与主题作者，以及 `docs/` 里那些把设计取舍写清楚的文档作者。
+编辑器内核、Markdown 往返保存、AI 写作助手、界面设计，都是上游团队的成果。
+感谢上游的贡献者、主题作者，以及 `docs/` 里那些把设计取舍写清楚的文档作者。
 
 本仓库以 MIT 许可发布，`LICENSE` 保留 CatVinci Studio 的原始版权声明，
 `THIRD-PARTY-NOTICES.md` 列出第三方组件。

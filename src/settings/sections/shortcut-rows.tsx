@@ -18,8 +18,8 @@ import { keyOwner } from "../../prefs/key-owner";
 
 export { headingLabels, plain } from "../../prefs/key-owner";
 
-// Settings › Shortcuts' rows: one that records a key combination, for the
-// app's own actions and for the commands plugins add.
+// Settings › Shortcuts' rows: one that records a key combination for the
+// app's own actions.
 
 /** The shortcuts that can't be changed, read-only, by menu. */
 export function FixedShortcutList({
@@ -76,48 +76,6 @@ export function ShortcutRow({
       onChange={(next) =>
         setSettings({ shortcuts: { ...shortcuts, [action]: next } })
       }
-      t={t}
-    />
-  );
-}
-
-/** A plugin command's shortcut: the user's own over the manifest's, by
- *  command id ("" for none). A key an app action has stays the app's. */
-export function CommandShortcutRow({
-  label,
-  command,
-  fallback,
-  overrides,
-  setOverrides,
-  others,
-  shortcuts,
-  t,
-  fixed = [],
-}: {
-  label: string;
-  command: string;
-  fallback?: string;
-  overrides: Record<string, string>;
-  setOverrides: (next: Record<string, string>) => void;
-  /** The other commands' shortcuts now, with their names. */
-  others: { label: string; combo: string }[];
-  shortcuts: Shortcuts;
-  t: Strings;
-  fixed?: FixedShortcutGroup[];
-}) {
-  return (
-    <ShortcutRecorder
-      label={label}
-      combo={overrides[command] ?? fallback ?? ""}
-      fallback={fallback}
-      ownerOf={(next) =>
-        keyOwner(next, { t, fixed, shortcuts, mac: modIsMeta(), others })
-      }
-      onChange={(next) => {
-        const rest = { ...overrides };
-        delete rest[command];
-        setOverrides(next === fallback ? rest : { ...rest, [command]: next });
-      }}
       t={t}
     />
   );

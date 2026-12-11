@@ -28,8 +28,8 @@ Example: `autosave` (**Settings › General › Save automatically**).
 4. **Its label** in all ten locales ([below](#add-a-ui-string)).
 5. **Rust**, only if the backend needs it: `read_setting(app, "field")` in
    `src-tauri/src/settings/app.rs` returns the stored JSON value. Settings
-   that belong to a folder rather than the user (a plugin's values, the
-   folder's conventions) go in its `.moxie/settings.json` instead
+   that belong to a folder rather than the user (the folder's conventions)
+   go in its `.moxie/settings.json` instead
    (`src/storage/project-settings.ts`).
 6. **A test** where the setting changes behaviour, in the layer that
    catches it ([testing.md](testing.md)); `openApp(page, { settings: { … } })`
@@ -56,7 +56,7 @@ the same menu in HTML, and the phone has its own.
    from this model (`native-menu-text.ts`), so the label is written once.
    An on/off item's state is sent to Rust with the other checks
    (`set_menu_checks`).
-4. **What it does**: a handler in the `MenuHandlers` of
+4. **What it does**: a handler in the `MenuBridgeHandlers` of
    `src/app/menu/menu-bridge.ts`, listening for `menu-<id>`, and its
    implementation where the window wires them (`src/app/useWindowWiring.ts`).
    On iOS the phone menu turns the id into the same event
@@ -99,8 +99,7 @@ Example: the draft commands (`src-tauri/src/commands/drafts.rs`,
    second half with `#[cfg(desktop)]` in front. A shared command may only
    read state managed in the shared part of `run()`; state that only
    `desktop_builder` manages aborts the iOS app when the page calls it
-   ([ios-code-map.md](ios-code-map.md)). Plugin commands are listed in
-   `with_plugin_commands!` (`src-tauri/src/plugins/mod.rs`) instead.
+   ([ios-code-map.md](ios-code-map.md)).
 3. **Generate its types**: add it to its group in
    `src-tauri/src/bindings.rs` and run `npm run bindings`, which writes
    `src/platform/bindings/<group>.ts`. `cargo test` fails while they are
@@ -143,55 +142,14 @@ If the string names a control the AI should point users to, also check
 `src-tauri/src/ai/ui-names/*.txt` and the help guides in `src/help/`:
 their tests compare them with the strings.
 
-## Add a plugin API call
-
-Example: `layout.panels()` and `onDidChangePanels` (commit 36709ec9), or
-`textus.dates` (pure, in the runtime). The plugin author's view is
-[plugins/](plugins/README.md).
-
-1. **The runtime**: add the call to the `textus` object in
-   `src/plugins/host/runtime/host.js`, as `call("namespace.method", …)`
-   for anything the app answers, or as code in the frame for a pure helper
-   (`runtime/text.js`). An event is `on("eventName")`.
-2. **The broker**: a handler named `"namespace.method"` in the
-   `src/plugins/host/broker-*.ts` file of its namespace (`layoutHandlers`
-   in `broker-layout.ts`, …). It checks its arguments with the helpers
-   there; a call that reaches the backend goes through
-   `src/platform/ipc-plugins.ts` and a Rust command in
-   `src-tauri/src/plugins/` that checks the grant again.
-3. **The permission**: add the method to its permission in
-   `src/plugins/api-permissions.ts`, the one table the broker and the
-   install check both read. An event the window sends goes into
-   `PluginEventMap` in `src/plugins/app-bridge.ts` (sent with
-   `emitPluginEvent`), and its permission, or `null`, into
-   `PLUGIN_EVENT_NEEDS` in `src/plugins/host/broker.ts`.
-4. **The types**: declare it in `docs/dev/textus.d.ts`, with a doc comment
-   ending in its "From X.Y.Z" version. `textus-types.test.ts` fails while
-   the runtime and the declarations differ.
-5. **The reference**: run `node scripts/plugin-reference.mjs`, which writes
-   `docs/dev/plugins/reference.md` and the AI skill's copy from
-   `textus.d.ts`; `plugin-reference.test.ts` fails while they are stale.
-6. **Create mode's guide**: name the call in
-   `src-tauri/src/ai/skills/plugin.md`; `src/plugins/plugin-guide.test.ts`
-   fails on a call it doesn't name.
-7. **The version**: a release that adds calls raises `API_VERSION` in
-   `host.js`, the version in `textus.d.ts`'s header, and the table in
-   `docs/dev/plugins/versions.md` (`plugin-docs-facts.test.ts` holds them
-   together).
-8. **The browser**: if the call reaches a new backend command, the dev
-   shim answers it (`src/dev/plugin-shim-api.ts` for files and the index).
-9. **A test**: unit tests for the handler or helper, and an e2e flow with
-   a plugin for what crosses the frame (`e2e/plugin-text-api.spec.ts` is an
-   example; [testing.md](testing.md#the-official-plugins)).
-
 ## Add an e2e test
 
 1. Decide it needs a browser: focus, menus, dialogs, scrolling, layout,
    the clipboard. What keys and pastes do to the document is an editor
    integration test instead ([testing.md](testing.md#which-layer-a-test-belongs-in)).
 2. Put it in `e2e/<feature>.spec.ts`, named for what it shows. Open the
-   window with `openApp` (or `openPhone`, or `openWithPlugins` for plugin
-   flows) and seed what it needs: settings, `window.__devFs`, mocked
+   window with `openApp` (or `openPhone`) and seed what it needs: settings,
+   `window.__devFs`, mocked
    commands ([the helpers](testing.md#writing-an-e2e-flow)).
 3. Drive it as a user would: clicks, keys, `emit` for a menu item. Wait for
    what you assert on with `expect(...)` or `expect.poll(...)`, never a

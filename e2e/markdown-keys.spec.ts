@@ -177,9 +177,7 @@ test("Backspace right after a link takes one character of its source, not the li
   }, editor);
   await selectionRead(page);
   await page.keyboard.press("Backspace");
-  await expect(page.locator(editor)).toContainText(
-    "[Moxie](https://a.com end",
-  );
+  await expect(page.locator(editor)).toContainText("[Moxie](https://a.com end");
 });
 
 test("``` typed on a line of its own reads as a fence, not as code", async ({

@@ -134,7 +134,6 @@ pub const PRODUCT_EN: &str = include_str!("docs/product-en.md");
 pub const PRODUCT_ZH: &str = include_str!("docs/product-zh.md");
 
 // Workspace and style-profile cases.
-pub const NOTES_ZH: &str = include_str!("docs/notes-zh.md");
 pub const STORY_EN: &str = include_str!("docs/story-en.md");
 pub const BUDGET_EN: &str = include_str!("docs/budget-en.md");
 pub const INVITE_ZH: &str = include_str!("docs/invite-zh.md");

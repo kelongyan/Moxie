@@ -233,7 +233,7 @@
 }
 
 /* Tones: the categorical colours (tags, board lists, chart series, graph
-   groups), in the order plugins assign them. Fixed hues, lightness and
+   groups), in a fixed order. Fixed hues, lightness and
    chroma per appearance; a theme with a palette of its own sets them. Each
    has a -text form readable on the background and a -tint for fills.
    Zero specificity (:where), so a theme's own always wins. */

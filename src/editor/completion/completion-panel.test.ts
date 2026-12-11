@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { closeViews, openView } from "../../document-view/editor-view-kit";
-import "../../plugins/contributions/editor-extensions";
-import { setKeyCapture } from "../../plugins/contributions/editor-input";
 import { addCompletionSource, type CompletionSource } from "./sources";
 
 // The / panel driven as the keyboard drives it: every matching source in
@@ -160,7 +158,7 @@ it("Enter writes the item over the match and the ]] already after the caret", as
   expect(t.markdown()).toBe("Read [[Plan]] now");
 });
 
-it("leaves the core's fallback out where a plugin matches from the same place", async () => {
+it("leaves the core's fallback out where another source matches from the same place", async () => {
   source({
     id: "core.notes",
     owner: "core",
@@ -176,34 +174,11 @@ it("leaves the core's fallback out where a plugin matches from the same place", 
   source({
     id: "a.links.notes",
     pattern: /\[\[([^\]]*)$/,
-    provide: () => ({ items: items("Plugin note"), complete: true }),
+    provide: () => ({ items: items("Source note"), complete: true }),
   });
   const again = await openView("");
   again.type("[[");
-  expect(rows()).toEqual(["Plugin note"]);
-});
-
-it("the panel has the arrows, Enter and Esc before a plugin holding the keyboard", async () => {
-  source({
-    id: "a.words.at",
-    provide: () => ({ items: items("one", "two"), complete: true }),
-  });
-  const delivered: string[] = [];
-  setKeyCapture("test.vim", { mode: "all", keys: [] }, (key) =>
-    delivered.push(key),
-  );
-  try {
-    const t = await openView("");
-    // Typed text goes past the capture here: only the keys matter.
-    t.type("@");
-    t.press("ArrowDown");
-    expect(chosen()).toBe("two");
-    t.press("Escape");
-    expect(panel()).toBeNull();
-    expect(delivered).toEqual([]);
-  } finally {
-    setKeyCapture("test.vim", null, () => {});
-  }
+  expect(rows()).toEqual(["Source note"]);
 });
 
 it("[[ typed over words wraps them and looks for them", async () => {

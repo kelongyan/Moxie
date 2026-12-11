@@ -152,8 +152,8 @@ test("thinking on after a step's rows still says so at the panel's end", async (
   await canThinkDeeper(page, true);
   await openApp(page, { storage: { "moxie-agent-panel-open": "1" } });
   await pasteMarkdown(page, "One line.");
-  // Thinks, loads a skill, and thinks on - the reasoning row stays up
-  // under the question, the skill's rows below it.
+  // Thinks, loads a file, and thinks on - the reasoning row stays up under
+  // the question, the tool's rows below it.
   await page.evaluate(() => {
     const w = window as unknown as {
       __TAURI_INTERNALS__: {
@@ -167,19 +167,23 @@ test("thinking on after a step's rows still says so at the panel's end", async (
         onEvent?: { onmessage?: (event: unknown) => void };
       };
       const send = (event: unknown) => onEvent?.onmessage?.(event);
-      send({ type: "thinking", text: "Which skill fits?" });
+      send({ type: "thinking", text: "Which file fits?" });
       send({
         type: "turn",
         turn: {
           kind: "ToolCall",
           call_id: "s1",
-          name: "use_skill",
-          arguments: JSON.stringify({ name: "translate" }),
+          name: "read_file",
+          arguments: JSON.stringify({ path: "translate.md" }),
         },
       });
       send({
         type: "turn",
-        turn: { kind: "ToolResult", call_id: "s1", output: "Skill loaded." },
+        turn: {
+          kind: "ToolResult",
+          call_id: "s1",
+          output: "translate.md loaded.",
+        },
       });
       send({ type: "thinking", text: " Now the translation." });
       return new Promise(() => {});
@@ -188,7 +192,7 @@ test("thinking on after a step's rows still says so at the panel's end", async (
   await composer(page).fill("翻译为中文");
   await composer(page).press("Enter");
   await expect(page.locator(".agent-thought.is-live")).toBeVisible();
-  // At the end, below the skill's rows: still working.
+  // At the end, below the tool's rows: still working.
   await expect(page.locator(".agent-thinking")).toBeVisible();
   const last = await page
     .locator(".inline-chat-messages > *")
@@ -200,11 +204,11 @@ test("thinking on after a step's rows still says so at the panel's end", async (
             : el.querySelector(".agent-thought")
               ? "thought"
               : el.textContent?.includes("translate")
-                ? "skill"
+                ? "tool"
                 : "",
         )
         .filter(Boolean),
     );
   expect(last.at(-1)).toBe("working");
-  expect(last).toContain("skill");
+  expect(last).toContain("tool");
 });

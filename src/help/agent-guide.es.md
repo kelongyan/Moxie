@@ -1,6 +1,6 @@
 # Guía de funciones de IA de Moxie
 
-Moxie incluye una IA pensada para escribir, Moxie AI: autocompletado, revisión gramatical y conversaciones que leen y revisan tu documento. Esta guía explica cómo conectar un servicio, qué ofrecen las funciones de IA y cómo convertir Moxie AI en tu propio asistente de escritura con una carpeta del proyecto, un perfil de estilo, una biblioteca, instrucciones de escritura y habilidades.
+Moxie incluye una IA pensada para escribir, Moxie AI: autocompletado, revisión gramatical y conversaciones que leen y revisan tu documento. Esta guía explica cómo conectar un servicio, qué ofrecen las funciones de IA y cómo convertir Moxie AI en tu propio asistente de escritura con una carpeta del proyecto, un perfil de estilo, una biblioteca e instrucciones de escritura.
 
 ## Conectar un servicio
 
@@ -96,7 +96,6 @@ Moxie AI aprende sobre ti y tu trabajo a partir de unos pocos archivos Markdown 
 | **Biblioteca** | Datos sobre personas, lugares y términos | `.moxie/library/` |
 | **Instrucciones de escritura** | Normas fijas para todas las conversaciones | `agent.md`, global y por proyecto |
 | **Memoria** | Lo que Moxie AI guarda de tus conversaciones | `memory/` en la carpeta de configuración global y, a su lado, `projects/<proyecto>/memory/` para cada proyecto |
-| **Habilidades** | Instrucciones reutilizables que invocas con `/nombre` | `skills/`, global y por proyecto |
 | **Carpeta de configuración global** | Lo que se aplica a todos los documentos | La carpeta de ajustes de la aplicación |
 
 En adelante, «conversaciones» se refiere al panel de IA y a Pregunta rápida. Así se ve un proyecto completo de un vistazo:
@@ -109,14 +108,12 @@ mi-novela/               ← la carpeta del proyecto
 └── .moxie/              ← los ajustes propios del proyecto
     ├── style.md         ← perfil de estilo
     ├── agent.md         ← instrucciones de escritura de este proyecto
-    ├── library/
-    │   ├── lin-wan.md   ← una entrada por personaje, lugar o término
-    │   └── ciudad-puerto.md
-    └── skills/
-        └── pulir.md     ← una habilidad por archivo
+    └── library/
+        ├── lin-wan.md   ← una entrada por personaje, lugar o término
+        └── ciudad-puerto.md
 ```
 
-El menú del proyecto crea `.moxie/` y sus archivos la primera vez que los pides; las habilidades del proyecto son lo único que añades a mano. El texto dentro de comentarios `<!-- -->` en cualquiera de estos archivos es una nota para ti y nunca se envía.
+El menú del proyecto crea `.moxie/` y sus archivos la primera vez que los pides. El texto dentro de comentarios `<!-- -->` en cualquiera de estos archivos es una nota para ti y nunca se envía.
 
 ### La carpeta del proyecto
 
@@ -124,7 +121,7 @@ El menú del proyecto crea `.moxie/` y sus archivos la primera vez que los pides
 
 - Moxie AI puede listar, encontrar por nombre, leer y buscar en sus archivos para encontrar las escenas anteriores de un personaje, un término o tus notas: archivos de texto (Markdown, texto sin formato y formatos similares) de hasta 16 MB, que lee por partes cuando son largos, y el texto de los archivos PDF, Word, PowerPoint, EPUB, RTF y de hojas de cálculo. Con un proveedor que puede ver imágenes, también mira las imágenes PNG, JPEG, GIF y WebP de la carpeta, de hasta 6 MB cada una. Se omiten los archivos y las carpetas ocultos, lo que excluye un archivo `.gitignore` o `.ignore` (como en la búsqueda de archivos de la barra lateral), las carpetas de compilación y de dependencias (como `node_modules`) y los PDF escaneados sin capa de texto.
 - Escribir `@` en el cuadro de texto del chat adjunta uno de sus archivos a tu mensaje.
-- Su carpeta `.moxie/` guarda el perfil de estilo, la biblioteca, las instrucciones de escritura y las habilidades del proyecto.
+- Su carpeta `.moxie/` guarda el perfil de estilo, la biblioteca y las instrucciones de escritura del proyecto.
 
 La barra bajo la cabecera del panel de IA muestra el nombre de la carpeta del proyecto; haz clic en ella para abrir el **menú del proyecto**. Si tu material de consulta no está junto al borrador, usa **Elegir carpeta del proyecto…** en ese menú (o **Ajustes > Moxie AI > Carpeta del proyecto**). La carpeta que elijas se usa para todos los documentos, incluidos los borradores sin guardar, hasta que elijas **No usar carpeta de proyecto**.
 
@@ -202,36 +199,6 @@ La pestaña **Proyecto** del panel de IA lo muestra todo en **Memoria**, con cu�
 
 **También aprende de tus decisiones de revisión.** Cuando rechazas varias veces el mismo tipo de cambio —「」 convertidas en “”, una palabra cambiada por otra, frases divididas, una coma de Oxford añadida—, Moxie AI te ofrece, al terminar la revisión, recordarlo como requisito: **Recordar** lo guarda en **Memoria**, **Ahora no** espera a tener más pruebas y **No volver a preguntar** deja de preguntar por ese tipo. Pregunta como mucho una vez al día, y solo se guarda algo cuando haces clic, también con Recordar automáticamente desactivado. Lo que cuenta es una breve nota de los tipos de cambio que aceptaste o rechazaste, guardada en este ordenador junto a tus recuerdos y nunca enviada.
 
-### Habilidades (/nombre)
-
-**Una habilidad es un conjunto de instrucciones reutilizable y con nombre** («pulir», «esquema», «revisar las citas») guardado en un archivo Markdown: arriba, un nombre y una descripción de una línea; debajo, las instrucciones completas.
-
-```markdown
----
-name: pulir
-description: Pule el fragmento seleccionado sin cambiar su significado
----
-
-Pule el texto dado frase por frase: elimina las palabras que sobran,
-divide las frases demasiado largas y conserva el significado y la voz
-originales. Devuelve solo el texto pulido.
-```
-
-Puedes usar una habilidad de dos maneras:
-
-1. **Invocarla**: escribe `/` en el cuadro de texto del chat y elígela en el menú, o escribe su nombre seguido de tu petición: `/pulir dale otra vuelta a esto`.
-2. **Pedirlo sin más** (solo con proveedores que admiten llamadas a herramientas): Moxie AI conoce el nombre y la descripción de cada habilidad y, cuando tu petición encaja con una, carga sus instrucciones completas y las sigue por su cuenta.
-
-Cuando lo que pediste era un procedimiento propio, unos pasos que querrás repetir, Moxie AI ofrece bajo su respuesta guardarlo como habilidad, para todos los documentos o solo para este proyecto. No se guarda nada a menos que lo elijas.
-
-Las habilidades están en los mismos dos niveles que las instrucciones de escritura: las globales, en la carpeta `skills/` de la carpeta de configuración global (**Ajustes > Extensiones > Habilidades > … > Importar habilidad…** copia ahí un archivo de habilidad), y las del proyecto, en `.moxie/skills/` (una carpeta oculta; en el Finder de macOS, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>.</kbd> la muestra). Una habilidad del proyecto con el mismo nombre que una global la reemplaza.
-
-### Habilidades integradas
-
-Moxie trae cuatro habilidades. **Corregir**, en Revisar, comprueba la ortografía, la gramática, la puntuación y los números según las normas del idioma del texto. **Diseñar un tema**, **Crear un complemento** y **Crear una habilidad**, en **Ajustes > Extensiones > Crear**, hacen un tema para el editor, un pequeño complemento o una habilidad propia a partir de lo que describas. Hay más habilidades —ampliar, condensar, traducir, resumir, revisar continuidad, correo, acta de reunión y otras— en **Ajustes > Extensiones > Habilidades > Conseguir más**. Escribe `/` y elige una, o escribe su nombre en cualquiera de los idiomas de la aplicación: `/proofread`, `/校对` y `/校正` llaman a la misma habilidad. Moxie AI también elige una por su cuenta cuando tu petición encaja. **Diseñar un tema** pone el CSS del tema en la respuesta: **Usar este tema**, debajo, lo instala; o guárdalo como archivo .css e impórtalo con **Ajustes > Editor y aspecto > Importar CSS…**.
-
-Las habilidades integradas están en **Ajustes > Moxie AI > Habilidades integradas** y siempre están activas. **Personalizar…** copia una en la carpeta `skills/` de la carpeta de configuración global y abre la copia para que cambies sus instrucciones; a partir de entonces se usa tu copia. **Restablecer** borra la copia y recupera la versión integrada. **Ajustes > Extensiones > Habilidades** muestra las habilidades que añadiste. Cada una indica los modos en que funciona (haz clic para cambiarlos), y su interruptor la desactiva por ahora; sus modos se guardan para cuando la vuelvas a activar. Una habilidad tuya con el nombre de una integrada la reemplaza.
-
 ### Normas de escritura
 
 **Ajustes > Moxie AI > Asistencia de escritura > Normas de escritura** decide qué normas de puntuación, espacios y números siguen Moxie AI y la revisión gramatical. **Automático** aplica la norma nacional cuando el idioma la tiene (GB/T para el chino simplificado o JTF para el japonés, por ejemplo); en los demás casos sigue lo que tu documento ya hace con más frecuencia y solo señala las incoherencias. Si eliges un perfil, como **España** o **Ficción** en chino simplificado, los documentos en ese idioma se revisan según él.
@@ -246,13 +213,11 @@ conventions: zh-Hans-CN/fiction, en-GB/govuk
 
 ### La carpeta de configuración global
 
-**La carpeta de configuración global guarda lo que se aplica a todos los documentos**: tu `agent.md` global y tus habilidades globales. Pertenece a la aplicación, no a un proyecto; **Ajustes > Moxie AI > Carpeta de configuración global > Mostrar** la muestra.
+**La carpeta de configuración global guarda lo que se aplica a todos los documentos**: tu `agent.md` global. Pertenece a la aplicación, no a un proyecto; **Ajustes > Moxie AI > Carpeta de configuración global > Mostrar** la muestra.
 
 ```
 agent/                ← la carpeta de configuración global
-├── agent.md          ← instrucciones de escritura globales
-└── skills/
-    └── esquema.md    ← una habilidad global
+└── agent.md          ← instrucciones de escritura globales
 ```
 
 No hay perfil de estilo ni biblioteca globales: describen una obra concreta, así que pertenecen a un proyecto.
@@ -266,10 +231,9 @@ No hay perfil de estilo ni biblioteca globales: describen una obra concreta, as�
 | Entradas de la biblioteca mencionadas | ✓ | ✓ | |
 | Instrucciones de escritura | ✓ | | |
 | Lo que recuerda Moxie AI | ✓ | | |
-| Habilidades | ✓ | | |
 | Tono del autocompletado (Ajustes) | | ✓ | |
 
-- **Primero lo global, después el proyecto.** Se envían las instrucciones de escritura de los dos niveles, las del proyecto al final, y las del proyecto prevalecen si hay un conflicto. Una habilidad del proyecto reemplaza a una global con el mismo nombre.
+- **Primero lo global, después el proyecto.** Se envían las instrucciones de escritura de los dos niveles, las del proyecto al final, y las del proyecto prevalecen si hay un conflicto.
 - **Una sola carpeta del proyecto a la vez.** Solo cuenta su `.moxie/`: si eliges otra carpeta del proyecto, no se lee el `.moxie/` que haya junto al documento.
 - **Sin reiniciar.** Edita cualquiera de estos archivos y la siguiente petición usará la versión nueva (el autocompletado, en unos diez segundos).
 
@@ -278,7 +242,6 @@ No hay perfil de estilo ni biblioteca globales: describen una obra concreta, as�
 - Cómo debe sonar tu texto → el **perfil de estilo**.
 - Quién es quién y qué es qué → la **biblioteca**.
 - Lo que Moxie AI debe saber o hacer siempre en una conversación → las **instrucciones de escritura**.
-- Una tarea que pides una y otra vez → una **habilidad**.
 - Notas, documentación, capítulos anteriores → archivos normales en la **carpeta del proyecto**; Moxie AI los lee cuando una petición lo requiere.
 
 ## Desactivar Moxie AI

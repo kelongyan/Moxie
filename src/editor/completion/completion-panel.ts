@@ -18,7 +18,7 @@ const ICONS = new Set([
   "emoji",
 ]);
 
-/** A plugin's SVG as the icon's mask: drawn in the text colour, and as an
+/** A source's SVG as the icon's mask: drawn in the text colour, and as an
  *  image nothing in it runs. */
 const svgMask = (svg: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;

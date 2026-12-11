@@ -75,8 +75,8 @@ export function ComposerToggles({
   );
 }
 
-/** The kind picked with `/` (Research's piece, Create's making), while one
- *  is: a click on its × goes back to the model's choice. */
+/** The kind picked with `/` (Research's piece), while one is: a click on
+ *  its × goes back to the model's choice. */
 export function KindChip({
   kind,
   holdFocus,

@@ -35,9 +35,9 @@ export const readOnlyTr = (state: EditorState, on: boolean) =>
   state.tr.setMeta(readOnlyKey, on).setMeta("addToHistory", false);
 
 /**
- * A read-only document: nothing changes it - typing, paste, a drop, undo, an
- * AI edit or a plugin's. A change the writer would expect (not one a plugin
- * makes on the side) fires READ_ONLY_REFUSED, so they hear why.
+ * A read-only document: nothing changes it - typing, paste, a drop, undo or
+ * an AI edit. A change the writer would expect (not one the app makes on the
+ * side) fires READ_ONLY_REFUSED, so they hear why.
  */
 export function createReadOnlyPlugin(): Plugin<boolean> {
   let dom: HTMLElement | null = null;

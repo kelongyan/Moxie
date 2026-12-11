@@ -34,7 +34,7 @@ topic, files ─► ① plan research ─► ② research helpers ─► dossier
    written into the document as they come - each under its heading as its
    writer writes it - with nothing to accept: the user asked for the paper,
    and one Undo takes it out.
-5. **Figures**: generated pictures (`textus-picture:`), Mermaid, ```chart
+5. **Figures**: generated pictures (`moxie-picture:`), Mermaid, ```chart
    blocks from the dossier's data, and pictures found on the web with their
    source and licence.
 6. **Review**: a read-only helper checks for claims without a source,
@@ -145,7 +145,7 @@ it, lazily loaded. Each stage and helper is one run of
   marked `unmatched` if sent again unchanged. A note keeps the passage it
   rests on as `excerpt` and its `grounding` - `read`, `snippet`, or
   `unchecked` for a source never shown (the provider's own search, a
-  plugin's address) - and its writer is shown all three.
+  source with no fetched text) - and its writer is shown all three.
   A drafted section is checked the same way: a sentence citing `[n]` that
   gives a figure none of its cited sources' notes give (less their
   `unmatched` ones) is sent back to its writer - soft, as a length is, so a
@@ -153,8 +153,7 @@ it, lazily loaded. Each stage and helper is one run of
 - **Tools** (`research::Kit`): a helper runs on the agent's tool layer. One
   `ToolRegistry` shared by every helper has the file tools (`read_file`,
   `find_files`, `search_files`), `search_references` when the project has a
-  `references/` folder, and the plugins' and MCP servers' tools
-  (`agent::installed_tools`), all executed with `registry.execute` over one
+  `references/` folder, all executed with `registry.execute` over one
   `ToolContext`: an empty document, the project folder as `root`, the
   paper's folder as `scratch`. Each helper adds its own registry with the
   web tools, ranked by its question, and `add_note` (`paper/notes.rs`), the
@@ -191,8 +190,8 @@ it, lazily loaded. Each stage and helper is one run of
   with `submit_section`, checked for length (60-150% of its target, prose
   only), citations (`[n](address)` for this section's sources only, never a
   bare `[n]`) and its planned figures: a `mermaid block, a `chart block
-  whose JSON the renderer can draw, a `textus-picture:` line, or a
-  `<!-- textus-figure web: … -->` mark until a web picture is found. Its
+  whose JSON the renderer can draw, a `moxie-picture:` line, or a
+  `<!-- moxie-figure web: … -->` mark until a web picture is found. Its
   diagrams and charts are then drawn (`paper/figures.rs`): the run sends
   them as `drawFigures`, the window draws each with Mermaid itself - which
   Pele falls back to and exports use - and the chart renderer
@@ -232,7 +231,7 @@ it, lazily loaded. Each stage and helper is one run of
 - **Finish** (`paper/finish.rs`): picture lines are begun with the user's
   image model (`images::place_pictures`, up to its per-send limit, which
   also caps the pictures the outline may plan) and become
-  `textus-generated:` pictures; without an image model they are dropped.
+  `moxie-generated:` pictures; without an image model they are dropped.
   Then every diagram and chart is drawn once more, for sections no
   writer's check saw drawn (kept from an earlier run, repaired, or kept on
   a last try), and one that still doesn't draw is taken out - before the
@@ -277,8 +276,8 @@ it, lazily loaded. Each stage and helper is one run of
 - **In the app** (`document-view/usePaperWriter.ts`, `ai/paper/paper-store.ts`,
   the lazy `paper` module): the AI panel's fourth mode, **Research**, takes
   the message as the paper's topic, of the kind picked beside the mode - **Choose for me** (the default) lets the model choose it and its length, a genre picked is written at the middle of its lengths -
-  under the message box; it never reaches the chat agent, so it is no skill's mode and
-  not a default. The conversation
+  under the message box; it never reaches the chat agent, so it is not a
+  chat mode or a default. The conversation
   gets the user's ask and a card (`write_paper` turns, which Rust keeps from
   the model); the card follows the run from the paper store and shows the
   outline card while the run waits. Approve saves the edited outline and
@@ -307,7 +306,7 @@ it, lazily loaded. Each stage and helper is one run of
   `references/` folder the helpers are told to search it first.
 
 - **Web pictures** (`paper/web_figures.rs`, `web/commons.rs`): a writer marks
-  a `web` figure as `<!-- textus-figure web: caption | English search words
+  a `web` figure as `<!-- moxie-figure web: caption | English search words
 -->`. Before the figures are numbered each mark becomes the best picture
   on Wikimedia Commons - Commons only, since a picture from any other page
   comes with no licence to use it - kept in the picture store like a

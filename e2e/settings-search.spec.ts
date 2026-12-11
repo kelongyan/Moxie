@@ -66,14 +66,11 @@ test.describe("in English", () => {
     await expect(results.getByRole("option")).toContainText("Diagram engine");
 
     await box.fill("custom css");
-    // In a tab of Extensions: the search goes to the tab.
-    const themes = results.getByRole("group", {
-      name: "Extensions › Themes",
+    // On the Editor page: the search goes to the row.
+    const editor = results.getByRole("group", {
+      name: "Editor & Appearance",
     });
-    await themes.getByRole("option", { name: /Custom CSS/ }).click();
-    await expect(
-      dialog.getByRole("tabpanel", { name: "Themes" }),
-    ).toBeVisible();
+    await editor.getByRole("option", { name: /Custom CSS/ }).click();
     await expect(
       dialog.getByRole("textbox", { name: "Custom CSS" }),
     ).toBeFocused();

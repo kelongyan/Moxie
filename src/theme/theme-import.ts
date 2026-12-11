@@ -107,9 +107,9 @@ export async function importThemeCss(path: string): Promise<string> {
   return withWebFonts(await inlineFile(path, new Set()));
 }
 
-/// Saves a self-contained stylesheet as a user theme, new or over `replacing`
-/// (a gallery update), with its dark form when it has one, and returns its
-/// settings entry.
+/// Saves a self-contained stylesheet as a user theme, new or over
+/// `replacing`, with its dark form when it has one, and returns its settings
+/// entry.
 export async function saveUserTheme(
   css: string,
   meta: Omit<UserThemeMeta, "id" | "hasDark">,

@@ -4,14 +4,13 @@ import react from "@vitejs/plugin-react";
 import { katexWoff2Only } from "./vite.katex-fonts";
 import { colorMixFallback } from "./vite.color-mix-fallback";
 import { chromeScale } from "./vite.chrome-scale";
-import { devPlugins } from "./vite.dev-plugins";
 import { startupBudget } from "./vite.startup-budget";
 import { devServerCsp } from "./vite.csp";
 
 const host = process.env.TAURI_DEV_HOST;
 
 export default defineConfig(async () => ({
-  plugins: [react(), katexWoff2Only(), devPlugins(), startupBudget()],
+  plugins: [react(), katexWoff2Only(), startupBudget()],
   css: { postcss: { plugins: [chromeScale(), colorMixFallback()] } },
   // The oldest engines Textus runs in. Newer syntax is lowered; APIs and
   // CSS aren't.
@@ -30,16 +29,11 @@ export default defineConfig(async () => ({
       "src-tauri/**",
       ".claude/**",
       ".cache/**",
-      "textus-plugins/**",
     ],
   },
 
   // Keep Vite from obscuring Rust errors.
   clearScreen: false,
-  // Scanned from the app's own pages only. A plugin checkout inside the
-  // project (CI's textus-plugins/) has pages that import moxie-resource:
-  // URLs; scanning them failed and pre-bundling was skipped, so the first
-  // flow of a run met a mid-test reload.
   optimizeDeps: {
     entries: ["index.html", "playground.html"],
   },

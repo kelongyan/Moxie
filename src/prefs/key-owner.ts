@@ -57,14 +57,12 @@ export interface KeyOwners {
   mac: boolean;
   /** The action whose key this is, which doesn't own it against itself. */
   self?: ShortcutAction;
-  /** Commands' keys now, by name. */
-  others?: { label: string; combo: string }[];
 }
 
 /** Who has `combo` already, by name: a fixed or editor key, the system, an
- *  app action or another command. One check for Settings and for plugins. */
+ *  app action. */
 export function keyOwner(combo: string, owners: KeyOwners): string | undefined {
-  const { t, fixed, shortcuts, mac, self, others = [] } = owners;
+  const { t, fixed, shortcuts, mac, self } = owners;
   const labels = actionLabels(t);
   return (
     fixed
@@ -73,7 +71,6 @@ export function keyOwner(combo: string, owners: KeyOwners): string | undefined {
     (mac && isMacSystemCombo(combo) ? "macOS" : undefined) ??
     (Object.keys(shortcuts) as ShortcutAction[])
       .filter((action) => action !== self && shortcuts[action] === combo)
-      .map((action) => labels[action])[0] ??
-    others.find((other) => other.combo === combo)?.label
+      .map((action) => labels[action])[0]
   );
 }

@@ -13,7 +13,6 @@ import type { AgentTurn_Deserialize as AgentTurnInput } from "./bindings/ai-agen
 import type {
   PassRequest_Deserialize as PassRequest,
   Value,
-  SkillOffer,
 } from "./bindings/ai-memory";
 import { aiCall, aiCommand, command } from "./ipc-call";
 import type {
@@ -24,7 +23,6 @@ import type {
   StreamEvent,
 } from "./ipc-ai-types";
 export { IpcError } from "./ipc-call";
-export * from "./ipc-plugins";
 export type { UpdateChannel } from "./update-channel";
 export {
   type SavedImage,
@@ -47,11 +45,9 @@ export {
   clipboardIpc,
   systemIpc,
   links,
-  webPages,
   webAssets,
   exportDoc,
   themes,
-  themeGallery,
   cli,
   BACKGROUND_STATUS,
   type BackgroundStatus,
@@ -87,7 +83,6 @@ export {
   WRITING_CONVENTIONS_AUTOMATIC,
   type ConventionsLang,
   WRITING_CONVENTIONS,
-  type SkillListItem,
   type RememberedChange,
 } from "./ipc-ai-types";
 import { aiPaper } from "./ipc-ai-paper";
@@ -316,39 +311,6 @@ export const ai = {
   }) =>
     // One struct in Rust, as ai_complete's.
     aiCall<RememberedChange[]>("memory_pass", args satisfies PassRequest),
-  /** After an exchange, its request offered as a skill to save, or null. */
-  offerSkill: (args: {
-    provider: string;
-    model: string | null;
-    docPath: string | null;
-    workspaceRoot: string | null;
-    exchange: { messages: string[]; reply: string };
-  }) => aiCall<SkillOffer | null>("ai_offer_skill", args),
-  /** An offered skill saved, for every document or this project's, in
-   *  `modes`; checked as saveWrittenSkill is. */
-  saveOfferedSkill: (
-    offer: SkillOffer,
-    scope: "personal" | "project",
-    docPath: string | null,
-    workspaceRoot: string | null,
-    modes: AgentMode[],
-    confirmed = false,
-  ) =>
-    command(
-      "save_offered_skill",
-      offer,
-      scope,
-      docPath,
-      workspaceRoot,
-      modes,
-      confirmed,
-    ),
-  /** A skill file a reply wrote, saved in the global skills folder in
-   *  `modes`, over an earlier version. Its path. One in Create mode or that
-   *  reads like a prompt injection fails with `SKILL_NEEDS_CONFIRM:` and its
-   *  warnings until saved again `confirmed`. */
-  saveWrittenSkill: (text: string, modes: AgentMode[], confirmed = false) =>
-    command("save_written_skill", text, modes, confirmed),
   /** What the writer will probably say next after a reply: up to three
    *  messages, most likely first (Rust: ai/next_message.rs). */
   suggestNextMessage: (args: {

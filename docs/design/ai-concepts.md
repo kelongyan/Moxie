@@ -24,11 +24,9 @@ Grammar check uses only the writing conventions and the library's names.
 | Library              | 资料库             | ライブラリ               | Facts about people, places and terms that must stay consistent.                          |
 | Writing instructions | 写作要求           | 執筆の指示               | Standing rules sent with every conversation, in `agent.md`.                              |
 | AI remembered        | AI 记住的          | AIが覚えたこと           | What Moxie AI keeps by itself from conversations: your requirements, preferences, style. |
-| Skills               | 技能               | スキル                   | Named, reusable instructions, called with `/name`.                                       |
-| Global config folder | 全局配置文件夹     | グローバル設定フォルダー | The app's folder for the writing instructions and skills that apply to every document.   |
-| Built-in skills      | 内置技能           | 組み込みスキル           | Each mode's own skills, always on (9 in all); each can be customized or reset.           |
+| Global config folder | 全局配置文件夹     | グローバル設定フォルダー | The app's folder for the writing instructions that apply to every document.              |
 | Writing conventions  | 写作规范           | 表記ルール               | The punctuation, spacing and number norms followed, per document language.               |
-| Modes                | 写作 / 审阅 / 修订 | 執筆 / レビュー / 推敲   | What a conversation may do to the document: add text, nothing, or change it.             |
+| Modes                | 写作 / 审阅 / 研究 | 執筆 / レビュー / 研究   | What a conversation may do: change the document, only comment, or research a topic.      |
 
 ### Project folder
 
@@ -69,8 +67,8 @@ there, and the project's own settings live in its `.moxie/` folder.**
 ### `.moxie/` folder
 
 **The project's settings folder: a hidden folder inside the project folder
-that holds the project's style profile, library, writing instructions,
-skills and what Moxie AI remembered about the project.**
+that holds the project's style profile, library, writing instructions and
+what Moxie AI remembered about the project.**
 
 - **On disk:** `<project folder>/.moxie/`. Only this folder counts.
 - **Create / edit:** created on first use by the project bar's menu items,
@@ -197,67 +195,19 @@ Moxie AI never changes them.
   Facts reach requests through the library's matching. Not used by
   completion or grammar check.
 
-### Skills (`/name`)
-
-**A named, reusable set of instructions in one Markdown file, which the user
-calls with `/name` or Moxie AI loads by itself when a request matches its
-description.**
-
-- **On disk:** built-in: 9 skills bundled with the app, each panel
-  mode's own and always on - Write: expand, tighten, translate, summarize;
-  Review: proofread, continuity; Create: theme, plugin, skill
-  (`src-tauri/src/ai/skills/*.md`, read-only); global: `skills/*.md` in the
-  global config folder, where the market's skills install
-  (textus-plugins/skills); project: `.moxie/skills/*.md`. Frontmatter
-  `name` and `description` (block scalars allowed), Moxie-only keys under
-  `metadata:` (`textus-invocation`, `textus-category`, `textus-modes`,
-  `textus-packs`, `textus-label-<lang>`, `textus-hint-<lang>`,
-  `moxie-aliases-<lang>`, `moxie-version`, `moxie-based-on`,
-  `textus-index`), then the instructions. `<!-- -->` comments in the
-  instructions are never sent. A built-in's `textus-index` is what the
-  model's skill index shows in place of its description: the "Use when"
-  clause without the request words in other languages.
-- **Modes:** a skill applies in the modes its `textus-modes` names (Write
-  when it says none); the `/` menu and the skill index offer only the
-  current mode's. The user changes a non-built-in skill's modes in
-  **Settings > Extensions > Skills**, which rewrites the line.
-- **Create / edit:** **Import Skill…** copies a file into the global
-  skills; **Get more** installs one from the market; Create mode's `skill`
-  writes one in the reply and **Save this skill** keeps it with the modes
-  ticked; **Customize…** on a built-in copies it there with
-  `moxie-based-on` (so **Reset to built-in** may delete it); or by hand in
-  either folder.
-- **Reference packs:** `contract`, `craft` and `standards-<lang>` for ten
-  languages (`src-tauri/src/ai/skills/packs/`), never listed or called with
-  `/`. A skill's `textus-packs` sections (`standards#dialogue` = the
-  document language's pack) are appended to its instructions whenever it is
-  used, and the model can load any section with
-  `use_skill("standards-fr#dialogue")`. Attribution:
-  `src-tauri/src/ai/skills/ATTRIBUTION.md`.
-- **Moxie AI uses it:** the name and description of every skill it may
-  start (`textus-invocation: both`; not `user-only` ones like `/tighten`, not
-  turned-off built-ins) are listed in the system prompt
-  (`---available skills---`) for tool-calling providers, the user's own
-  marked "(project)" or "(yours)" and preferred over a built-in when both
-  match; the body arrives through `use_skill`, or - when the user types
-  `/name` or an alias (`/校对`) - already expanded by Rust
-  (`builtin::expand_message`) in a `<skill name="...">` block, which the
-  agent follows without loading it again. Conversations only.
-
 ### Global config folder
 
 **The app's own folder for what applies to every document: the global
-writing instructions, the global skills and the personal memories (see AI
-remembered).**
+writing instructions and the personal memories (see AI remembered).**
 
 - **On disk:** `moxie/` in the app config directory, laid out as a
-  project's `.moxie/` is (agent.md, skills/, memory/) -
+  project's `.moxie/` is (agent.md, memory/) -
   `~/.config/com.moxie.desktop/moxie/` (Linux),
   `~/Library/Application Support/com.moxie.desktop/moxie/` (macOS),
   `%APPDATA%\com.moxie.desktop\moxie\` (Windows).
 - **Create / edit:** **Settings > Moxie AI > Global config folder > Show**
   (desktop) creates it with a starter `agent.md` and shows it in
-  the file manager; **Edit agent.md** and **Import Skill…** write into it.
+  the file manager; **Edit agent.md** writes into it.
 - **Moxie AI uses it:** read before the project's `.moxie/` on every
   conversation request. It has no style profile or library: those describe
   one body of work, so they belong to a project.
@@ -335,7 +285,6 @@ part of the project.
 | Library entries the request mentions      |       ✓       |     ✓      |               |
 | Writing instructions (global and project) |       ✓       |            |               |
 | AI remembered (personal and project)      |       ✓       |            |               |
-| Skills (global and project)               |       ✓       |            |               |
 | Completion tone                           |               |     ✓      |               |
 | Writing conventions                       |       ✓       |     ✓      |       ✓       |
 
@@ -343,8 +292,8 @@ part of the project.
   and applies to every document, unsaved drafts included, until **Use no
   project folder**. A chosen folder that no longer exists falls back to
   the document's enclosing project. With neither (a lone document, nothing
-  opened or chosen) there is no project: no file tools, style profile, library, project
-  instructions, project skills or project memories - the global layer and
+  opened or chosen) there is no project: no file tools, style profile,
+  library, project instructions or project memories - the global layer and
   the personal memories still apply. A folder that is too broad (the home
   folder, a drive root) is refused, whether chosen or the document's own,
   and the walk up to a `.moxie/` never reaches one.
@@ -366,9 +315,6 @@ part of the project.
   the personal ones). The user's own instructions win over anything
   remembered; a reply language that is remembered wins over the language
   of the message.
-- **Skills merge by name.** A project skill replaces a global skill with the
-  same `name`, and either replaces a built-in one; all other skills from
-  the three levels are available.
 - **The style profile and library are per project only.** There is no
   global version of either.
 - **Completion tone and style profile both reach completion.** The tone is
@@ -380,19 +326,18 @@ part of the project.
 
 ## Where the user meets each concept
 
-- **Settings > Moxie AI**, group "Writing Instructions & Skills": Project
-  Folder (the folder in use under it; its "?" says Moxie AI reads only
-  that folder), Writing Instructions (agent.md) ("?": for all documents),
-  Skills ("?": how to call one), Remember automatically ("?": where to see
-  and undo) and Global Config Folder (nothing). Explanations sit behind the
-  "?" on purpose; the guide explains the rest.
+- **Settings > Moxie AI**: Project Folder (the folder in use under it; its
+  "?" says Moxie AI reads only that folder), Writing Instructions
+  (agent.md) ("?": for all documents), Remember automatically ("?": where
+  to see and undo) and Global Config Folder (nothing). Explanations sit
+  behind the "?" on purpose; the guide explains the rest.
 - **The AI panel's project bar**: the folder name (tooltip: "Project folder"
   and the path), the **Style** and **Library N** chips, and the menu that
   chooses the folder and creates each project-level file.
 - **The AI panel's Memory tab**: AI remembered, the style profile, the
-  library (with delete), the writing instructions and the skills - each
-  opening its file; the notes when memories near or pass their limit and
-  when mentioned library entries didn't fit.
+  library (with delete) and the writing instructions - each opening its
+  file; the notes when memories near or pass their limit and when
+  mentioned library entries didn't fit.
 - **Under Moxie AI's reply**: a chip for each thing it remembered or
   forgot, with Undo and (for a memory) the move to the other scope - a
   moment after the reply, which the memory pass doesn't hold up.
@@ -429,6 +374,5 @@ names above.
 | Library                | `AgentWorkspace.library`, `project::read_library`, `project::relevant_library`                                                                                                                                                                                                                      |
 | Writing instructions   | `AgentWorkspace.instructions` (global) and `AgentWorkspace.project_instructions`; `agentSystemPrompt*` strings                                                                                                                                                                                      |
 | AI remembered          | `ai::memory`, `AgentWorkspace.memories`, the memory pass (`memory_pass`, `memory/pass.rs`), `memory_undo`, `memory_move`, `memory_delete` (into `.forgotten/`), `memory_restore`, `memory_remember`, `Memories::select_for`, `settings.rememberAutomatically`, `MemoryChip`, `revision-learning.ts` |
-| Skills                 | `AgentWorkspace.skills`, the `use_skill` tool, `import_agent_skill`, `ai::builtin`, `customize_builtin_skill`, `reset_builtin_skill`, `set_builtin_skill_enabled`                                                                                                                                   |
 | Suggested next message | `suggest_next_message` (`ai/next_message.rs`), `useNextMessage` (`ai/chat/next-message.ts`), `FollowUpChips`, `settings.suggestNextMessage`                                                                                                                                                         |
-| Global config folder   | `GLOBAL_DIR` (`textus/`), `global_agent_dir`, `agentWorkspaceLabel`                                                                                                                                                                                                                                 |
+| Global config folder   | `GLOBAL_DIR` (`moxie/`), `global_agent_dir`, `agentWorkspaceLabel`                                                                                                                                                                                                                                  |

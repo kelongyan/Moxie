@@ -1,10 +1,7 @@
-/* Components shared by the app and plugin pages: one stylesheet, loaded by
-   the window (through design-system.css) and put unchanged into every
-   plugin page (plugins/host/frames.ts). Each class here is the app's own
-   control - Settings' group card, row, field and segmented control under a
-   second, public name - or a part plugins draw that the app draws too.
-   The names a plugin may use are listed in docs/design/design-language.md,
-   section 15. */
+/* Components shared across the app: one stylesheet, loaded by the window
+   through design-system.css. Each class here is the app's own control -
+   Settings' group card, row, field and segmented control under a second
+   name. */
 
 /* Settings' controls, by their public names as well. */
 .settings-group-title,
@@ -262,7 +259,7 @@ textarea.tx-input {
 }
 
 /* A value of a few - a status, a label - in a tone (data-tone, in the
-   order plugins assign them), or neutral without one. .status adds a dot. */
+   fixed order), or neutral without one. .status adds a dot. */
 .tx-tag {
   --tag: var(--ui-muted);
   --tag-text: var(--ui-text);
@@ -407,8 +404,7 @@ textarea.tx-input {
 }
 
 /* Anything dragged looks lifted the same way: a little larger, on the
-   popover's surface and shadow. A plugin's copy grows only once its
-   lib/drag.js has measured it (.is-lifted): an older one measures after. */
+   popover's surface and shadow. */
 .tx-drag-ghost,
 .drag-ghost,
 .tab-pill-lifted,
@@ -422,8 +418,8 @@ textarea.tx-input {
   scale: none;
 }
 
-/* Dragged on a plugin's page (lib/drag.js): the copy under the pointer, and
-   the place the item will land, kept as an empty outline. */
+/* The copy under the pointer, and the place the item will land, kept as an
+   empty outline. */
 .tx-drag-ghost {
   position: fixed;
   z-index: 1000;

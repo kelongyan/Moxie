@@ -1,4 +1,3 @@
-import { PLUGIN_SETTINGS } from "./plugin-menu";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useSyncExternalStore } from "react";
 import {
@@ -8,7 +7,6 @@ import {
 import {
   OPEN_AGENT_PANEL_EVENT,
   TRACK_CHANGES_EVENT,
-  SHOW_SIDEBAR_TAB_EVENT,
 } from "../../utils/events";
 import { menuIpc, windowIpc } from "../../platform/ipc";
 import { editInFocus } from "../../ui/edit-in-focus";
@@ -16,7 +14,6 @@ import { hasNativeMenuBar } from "../../platform/capabilities";
 import { nativeMenuChecks, type MenuChecks } from "./app-menu-model";
 import { nativeMenuAccelerators, nativeMenuLabels } from "./native-menu-text";
 import { listenToThisWindow, unlistenAll } from "../../platform/events";
-import { runCommand } from "../commands";
 import { lazyModule } from "../../lazy/lazy-module";
 import {
   EDIT_ACTION_EVENT,
@@ -50,12 +47,8 @@ export interface MenuBridgeHandlers {
   onOpenSettings: () => void;
   /** Moxie › Check for Updates…: Settings › About, checking. */
   onCheckUpdates: () => void;
-  /** Settings › Extensions › Plugins, at plugin `id`'s page if given. */
-  onOpenPluginSettings: (id?: string) => void;
   onToggleTypewriter: () => void;
   onToggleSidebar: () => void;
-  /** Opens the sidebar on the tab with this id. */
-  showSidebarTab: (id: string) => void;
   onToggleAgentPanel: () => void;
   /** Opens Moxie AI's panel; left open if it is. */
   onOpenAgentPanel: () => void;
@@ -113,16 +106,6 @@ export function useMenuBridge(handlers: MenuBridgeHandlers): void {
     return unlistenAll(
       listenToThisWindow("menu-open-settings", () => h().onOpenSettings()),
       listenToThisWindow("menu-check-updates", () => h().onCheckUpdates()),
-      listenToThisWindow("menu-manage-plugins", () =>
-        h().onOpenPluginSettings(),
-      ),
-      listenToThisWindow<string>("menu-plugin-command", (event) =>
-        event.payload.startsWith(PLUGIN_SETTINGS)
-          ? h().onOpenPluginSettings(
-              event.payload.slice(PLUGIN_SETTINGS.length),
-            )
-          : runCommand(event.payload),
-      ),
       // File > New Tab (menu.rs).
       listenToThisWindow("menu-new-file", () => h().addBlankTab()),
       listenToThisWindow("menu-open-file", () => void h().openFileDialog()),
@@ -269,16 +252,6 @@ export function useMenuBridge(handlers: MenuBridgeHandlers): void {
     );
   }, []);
 
-  // A plugin's layout.showSidebarTab.
-  useEffect(() => {
-    const show = (e: Event) => {
-      const id = (e as CustomEvent<unknown>).detail;
-      if (typeof id === "string") latest.current.showSidebarTab(id);
-    };
-    window.addEventListener(SHOW_SIDEBAR_TAB_EVENT, show);
-    return () => window.removeEventListener(SHOW_SIDEBAR_TAB_EVENT, show);
-  }, []);
-
   // The native macOS menu bar is built in English; it takes the UI's
   // language from these labels.
   const { t } = handlers;
@@ -293,8 +266,6 @@ export function useMenuBridge(handlers: MenuBridgeHandlers): void {
       .takePendingMenuEvent()
       .then((event) => {
         if (event === "menu-open-settings") latest.current.onOpenSettings();
-        else if (event === "menu-manage-plugins")
-          latest.current.onOpenPluginSettings();
         else if (event === "menu-open-file")
           void latest.current.openFileDialog();
         else if (event === "menu-open-folder")

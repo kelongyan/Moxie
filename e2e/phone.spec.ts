@@ -21,7 +21,6 @@ test("the phone menu: short, finger-sized rows; Documents, the sidebar drawer an
     "Find & Replace…",
     "Sidebar",
     "Moxie AI",
-    "Plugins",
     "Settings…",
   ]);
   // It drops from its button, rows a finger can hit, none looking selected.
@@ -174,8 +173,11 @@ test("with the keyboard up the AI page drops what no longer fits whole", async (
   expect(hint.y + hint.height).toBeLessThanOrEqual(empty.y + empty.height);
 
   // The / list fits under the page's header instead of running up over it.
+  const panel = page.locator(".agent-panel");
+  await panel.getByRole("combobox", { name: "Mode" }).click();
+  await page.getByRole("option", { name: "Research" }).click();
   await page.locator(".agent-panel .inline-chat-input").fill("/");
-  const picker = page.locator(".agent-panel .composer-picker");
+  const picker = page.locator(".agent-panel .composer-picker-menu");
   await expect(picker).toBeVisible();
   const header = (await page.locator(".agent-panel-header").boundingBox())!;
   const list = (await picker.boundingBox())!;

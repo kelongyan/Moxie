@@ -115,39 +115,6 @@ says how the two lines work.
   [textus.md/themes](https://textus.md/themes/) for
   everyone, free. [#89](https://github.com/CatVinci-Studio/Textus/issues/89)
 
-## Next: Textus 1.3.0, plugins
-
-- **Plugins**, and Textus AI can write a plugin for you. A plugin can add
-  commands and shortcuts, items in the right-click menu, sidebar tabs and
-  Settings pages, and open views of its own - a web page, a PDF, a Word or
-  other document. The API's first draft is
-  [docs/dev/plugin-api.md](docs/dev/plugin-api.md). What every plugin has to
-  keep to:
-  - It runs in a sandbox and gets only the permissions you grant when you
-    install it - reading or writing a folder, the network - and asks again
-    if an update wants more.
-  - Nothing runs unless you install it, and one switch turns every plugin
-    off, leaving Textus as if none were there.
-  - An installed plugin loads only when you first use it, so however many
-    you have, Textus starts as fast as it does with none.
-  - A plugin that fails or slows Textus down is turned off by itself and
-    tells you why.
-  - Textus AI uses a plugin only if you allow it, and only to read or to
-    propose: a change to your document is a suggestion you accept, as now.
-  - Plugins in the gallery are looked over by one of us before they appear,
-    like themes, and one that turns out to be harmful can be taken down.
-- **One market for themes, plugins, skills and MCP servers**, in a
-  repository of its own, with written rules for what is accepted, how to
-  send something in and how it is reviewed. It takes over the theme
-  gallery and the pinned issue themes are shared in now.
-- **A first batch of official plugins**, each made with as much care for how
-  it looks as Textus itself: quick notes from anywhere
-  ([#193](https://github.com/CatVinci-Studio/Textus/issues/193)), version
-  history for your documents, SVG and PDF viewers, an image viewer, a
-  calendar and daily notes, tasks, a kanban board, and Zotero for citations.
-- **A second version of the plugin API**, shaped by what the first plugins
-  need.
-
 ## Want to help?
 
 Issues tagged

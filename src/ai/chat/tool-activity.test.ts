@@ -12,12 +12,6 @@ describe("a tool call in the conversation", () => {
     ).toContain("notes.md");
   });
 
-  it("names an MCP server's tool by the name the model called it", () => {
-    expect(toolActivityText("mcp_memory_create_entities", "{}", labels)).toBe(
-      "Using memory_create_entities",
-    );
-  });
-
   it("words Research's steps as the chat words a tool call", () => {
     expect(toolActivityText("add_note", '{"claim":"Roofs cool"}', labels)).toBe(
       "Noted: Roofs cool",

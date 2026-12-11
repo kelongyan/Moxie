@@ -4,8 +4,7 @@ import type { DocTab } from "../document/doc-tabs";
 import { readRestoredTabs } from "../document/restore-documents";
 import { openingJump } from "../document/file-opening-jump";
 
-const fileOf = (tab: DocTab) =>
-  tab.path ?? tab.view?.resource ?? tab.importedFrom;
+const fileOf = (tab: DocTab) => tab.path ?? tab.importedFrom;
 
 /** Reads restored tabs in bounded groups before adding them in one render. */
 export async function restoreSessionTabs(options: {
@@ -37,7 +36,7 @@ export async function restoreSessionTabs(options: {
     );
     if (!restored.length) return;
     for (const tab of restored) {
-      if (!tab.view) Object.assign(tab, lastViewMode());
+      Object.assign(tab, lastViewMode());
       const jump =
         tab.path &&
         openingJump(

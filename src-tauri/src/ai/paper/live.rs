@@ -130,7 +130,7 @@ fn live_paper() {
         };
 
         let t = Instant::now();
-        let (tools, ctx) = super::research_tests::kit(None, None, Vec::new());
+        let (tools, ctx) = super::research_tests::kit(None, None);
         let kit = research::Kit {
             tools: &tools,
             ctx: &ctx,

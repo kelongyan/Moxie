@@ -17,11 +17,10 @@ describe("settingsSummary", () => {
       writingConventions: "Use British spelling",
       agentWorkspaceRoot: "/Users/me/work",
       writingModels: { deepseek: "deepseek-chat" },
-      mcpServers: [{}, {}],
       imageModel: "a model name with spaces in it",
     } as unknown as Settings);
     expect(summary).toBe(
-      "autosave=true, zoom=1.1, theme=dark, aiProvider=deepseek, mcpServers=[2]",
+      "autosave=true, zoom=1.1, theme=dark, aiProvider=deepseek",
     );
   });
 });

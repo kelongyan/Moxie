@@ -74,15 +74,6 @@ async function shootPages(page: Page, prefix: string) {
       await shoot("1b-about");
       await panel.locator(".settings-back-button").click();
     }
-    if (CATEGORY_IDS[label] === "editor") {
-      // Get more themes goes to Extensions › Themes.
-      await panel
-        .locator(".settings-link-row", {
-          hasText: /^(Get more themes|获取更多主题)$/,
-        })
-        .click();
-      await shoot("2b-themes");
-    }
   }
 }
 

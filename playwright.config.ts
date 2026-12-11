@@ -37,7 +37,6 @@ const WEBKIT_SPECS = [
   "file-tree.spec.ts",
   "user-css.spec.ts",
   "typora-theme.spec.ts",
-  "plugins.spec.ts",
   "large-doc-lazy.spec.ts",
   "two-way-links.spec.ts",
 ];

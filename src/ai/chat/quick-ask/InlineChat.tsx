@@ -35,7 +35,7 @@ interface InlineChatProps {
   } | null>;
   selectedText: string | null;
   selectionMarkdown: string | null;
-  /** The document's path - resolves the agent workspace (skills, files). */
+  /** The document's path - resolves the agent workspace's files. */
   docPath: string | null;
   /** Explicit agent workspace root, or null for the document's own folder. */
   workspaceRoot: string | null;
@@ -184,8 +184,7 @@ export function InlineChat({
           docPath={docPath}
           workspaceRoot={workspaceRoot}
           conversation={conversation}
-          // Quick Ask has no Create: a default of Create starts in Write.
-          defaultMode={defaultMode === "create" ? "write" : defaultMode}
+          defaultMode={defaultMode}
           defaultWebSearch={defaultWebSearch}
           labels={labels}
           proposalStatus={proposalStatus}

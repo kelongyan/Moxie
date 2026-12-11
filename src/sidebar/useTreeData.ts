@@ -7,7 +7,7 @@ import { getUiState } from "../storage/ui-state";
 import { type TreeSort } from "./tree-shared";
 
 /** What the file tree shows - its order, its filter, the folders' contents -
- *  and keeping it fresh as files change on disk, from plugins or elsewhere. */
+ *  and keeping it fresh as files change on disk. */
 
 function savedSort(): TreeSort {
   return getUiState("fileTreeSort") === "modified" ? "modified" : "name";
@@ -37,7 +37,7 @@ export function useTreeView(base: string) {
   const refresh = useCallback((dirs: string[]) => {
     setStale((prev) => bump(prev, dirs));
   }, []);
-  usePluginWrites(base, refresh);
+  useFileWrites(base, refresh);
   const refreshed = useRefreshOnFocus();
   return {
     generation,
@@ -76,10 +76,10 @@ function bump(counts: Record<string, number>, dirs: string[]) {
   return next;
 }
 
-/** What a plugin wrote, moved or trashed shows in the folders it touched,
- *  read again together a moment later. `base` is the opened folder, which a
- *  plugin's relative paths are in. */
-export function usePluginWrites(
+/** What was written, moved or trashed shows in the folders it touched, read
+ *  again together a moment later. `base` is the opened folder, which relative
+ *  paths are in. */
+export function useFileWrites(
   base: string,
   refresh: (dirs: string[]) => void,
 ) {

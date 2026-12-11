@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import "./notices.css";
 
 /** Short notes at the bottom of the window that go by themselves, and
- *  progress bars for slow work: what a plugin says without stopping the user.
+ *  progress bars for slow work: information without stopping the user.
  *  Shown by the one NoticeHost App mounts. */
 
 export interface Notice {
   id: number;
   text: string;
   tone: "info" | "warning" | "error";
-  /** Who says it (a plugin's name), before the text. */
+  /** Who says it, before the text. */
   source?: string;
   /** A progress bar: 0 to 1, or null while it can't tell. */
   progress?: { fraction: number | null; message?: string };
@@ -108,51 +108,6 @@ export function showNotice(
     onGone: options.onGone,
   });
   arm(id, action ? ACTION_NOTICE_MS : NOTICE_MS);
-}
-
-/** A progress bar that stays until endProgress; `onCancel` adds a way to
- *  stop the work. */
-export function startProgress(
-  title: string,
-  options: {
-    source?: string;
-    cancelLabel?: string;
-    onCancel?: () => void;
-  } = {},
-): number {
-  return add({
-    text: title,
-    tone: "info",
-    source: options.source,
-    progress: { fraction: null },
-    cancelLabel: options.cancelLabel,
-    onCancel: options.onCancel,
-  });
-}
-
-export function reportProgress(
-  id: number,
-  report: { fraction?: number; message?: string },
-): void {
-  notices = notices.map((n) =>
-    n.id === id && n.progress
-      ? {
-          ...n,
-          progress: {
-            fraction:
-              report.fraction === undefined
-                ? n.progress.fraction
-                : Math.min(1, Math.max(0, report.fraction)),
-            message: report.message ?? n.progress.message,
-          },
-        }
-      : n,
-  );
-  publish();
-}
-
-export function endProgress(id: number): void {
-  remove(id);
 }
 
 /** Mounted once per window, by App. */

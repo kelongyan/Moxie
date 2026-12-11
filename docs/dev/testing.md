@@ -57,14 +57,14 @@ a key the macOS menu takes reaches nothing.
 
 ## Which tests run when
 
-| Kind                                                            | Where                              | When                                                    | Blocks                         |
-| --------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------- | ------------------------------ |
-| `npm run check`: types, lint, unit tests, formats               | locally, CI                        | every change; every pull request                        | yes                            |
-| e2e flows in Chromium (`npm run test:e2e`)                      | locally (4 workers), CI (4 shards) | before a push; every pull request touching the frontend | yes                            |
-| e2e flows in WebKit (`E2E_WEBKIT=1`)                            | CI                                 | after a merge to `main`                                 | no: looked at before a release |
-| Screenshots (`e2e/visual.spec.ts`)                              | Linux only                         | before a release; after a change to the look            | no                             |
-| Stopwatch flows (`@perf`, `npm run test:perf`)                  | locally                            | when timing is the point                                | never                          |
-| Benchmarks (`bench:large-doc`, `bench:plugins`, `bench:motion`) | one machine                        | before a release that touches speed                     | never: compared by hand        |
+| Kind                                              | Where                              | When                                                    | Blocks                         |
+| ------------------------------------------------- | ---------------------------------- | ------------------------------------------------------- | ------------------------------ |
+| `npm run check`: types, lint, unit tests, formats | locally, CI                        | every change; every pull request                        | yes                            |
+| e2e flows in Chromium (`npm run test:e2e`)        | locally (4 workers), CI (4 shards) | before a push; every pull request touching the frontend | yes                            |
+| e2e flows in WebKit (`E2E_WEBKIT=1`)              | CI                                 | after a merge to `main`                                 | no: looked at before a release |
+| Screenshots (`e2e/visual.spec.ts`)                | Linux only                         | before a release; after a change to the look            | no                             |
+| Stopwatch flows (`@perf`, `npm run test:perf`)    | locally                            | when timing is the point                                | never                          |
+| Benchmarks (`bench:large-doc`, `bench:motion`)    | one machine                        | before a release that touches speed                     | never: compared by hand        |
 
 The e2e server makes every run read as Linux (`vite.e2e-platform.ts`), so
 Ctrl is the shortcut key on a Mac too; Mac-only keys and window chrome are
@@ -126,32 +126,10 @@ Files on disk are in memory: `window.__devFs` (a folder, path to text) and
 `window.__devFiles` (single documents), set from an init script before
 `openApp`.
 
-### The official plugins
-
-The official plugins no longer ship with the app. The dev server serves
-them from a checkout of `CatVinci-Studio/textus-plugins`
-(`vite.dev-plugins.ts`): the folder named by `MOXIE_PLUGINS_DIR`, or a
-folder `textus-plugins` beside or above the repository, with `npm ci` run
-in it once. Without one the catalog is empty, and the plugin flows fail or
-skip. CI checks one out at a pinned commit in `ci.yml`'s e2e job; it is
-bumped on purpose, with the app change that needs it.
-
-`e2e/plugin-helpers.ts` has the helpers for these flows:
-
-| Helper                                                      | What it does                                                                                                                                    |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `openWithPlugins(page, options)`                            | Opens the window with these plugins installed and on (`plugins: { id: [granted permissions] }`), plus `folder`, `files`, a plugin's `settings`. |
-| `pluginsAtStart(page, options)`                             | The same set-up without opening, for a flow that opens the window itself.                                                                       |
-| `hasPlugin(id)`                                             | Whether the checkout has plugin `id`; a flow for an unpublished plugin skips without it (`test.skip(!hasPlugin(…))`).                           |
-| `openPath(page, path)`                                      | Opens a file as Open Recent would, once the window listens.                                                                                     |
-| `openSidebarTab(page, name)`, `openSidebarList(page, name)` | Opens the sidebar on a plugin's tab: its frame, or the list Moxie draws for it.                                                                 |
-| `tabFrame(page)`                                            | The frame of the plugin tab in front.                                                                                                           |
-
 ### A command the shim doesn't know
 
 The shim answers a command it doesn't know with `null`. Where the
-frontend needs more, add a case to `src/dev/tauri-shim.ts` (the plugin
-file and index commands are in `src/dev/plugin-shim-api.ts`), or answer it
+frontend needs more, add a case to `src/dev/tauri-shim.ts`, or answer it
 in the flow with `mockInvoke`. The shim drops an event no listener has asked for
 yet, so wait for the listener before you `emit` (as `openPath` does).
 
@@ -168,7 +146,6 @@ E2E_WEBKIT=1 npm run test:e2e          # adds the WebKit project (npx playwright
 npm run test:perf                      # the stopwatch flows (@perf: frame budgets, slides) - never in CI
 npm run bench:motion                   # frame timing of every animation and scroll (e2e/bench/)
 npm run bench:large-doc                # large documents (below)
-npm run bench:plugins                  # the official plugins on a large folder (below)
 scripts/smoke-linux.sh --build         # the built Linux app and its .deb
 npm run screenshots:readme             # regenerate the README screenshots (e2e/shots/readme/)
 npm run screenshots:website            # the website's app screenshots (e2e/shots/website/)
@@ -233,7 +210,7 @@ when every job they stand for passed, or when all of them were skipped.
 | `changes`                           | `scripts/ci-changes.mjs`: which of the jobs below to run                  | always                                                    |
 | `ci-config`                         | `scripts/guard-ci-config.mjs`: fails a change to CI or test configuration | a pull request from a fork; skipped (passed) otherwise    |
 | `check`                             | `npm run check`, then `vite build` of the app and of the playground       | always                                                    |
-| `e2e (1/4)` to `e2e (4/4)`          | `npm run test:e2e -- --shard=N/4`, with a pinned textus-plugins checkout  | the change reaches the browser                            |
+| `e2e (1/4)` to `e2e (4/4)`          | `npm run test:e2e -- --shard=N/4`                                         | the change reaches the browser                            |
 | `e2e-webkit`                        | the `WEBKIT_SPECS` flows in WebKit (not required)                         | a push after a merge, when the change reaches the browser |
 | `native (ubuntu-22.04)`             | `npm run check:native`                                                    | the change reaches Rust                                   |
 | `native (macos-26)`                 | `npm test`, then `npm run check:native` when the change reaches Rust      | the change reaches platform code                          |
@@ -278,29 +255,12 @@ Chinese and English, 1k to 20k top-level blocks with formulas, diagrams,
 code, images, tables and HTML, plus 200k characters of plain text) in
 Chromium and measures opening, memory (JS heap, DOM nodes and layout
 objects after a garbage collection, on opening and after scrolling), typing in the middle (input to next frame,
-p50/p95, with each plugin's share), IME commits, scrolling end to end, a
+p50/p95), IME commits, scrolling end to end, a
 jump to the last heading, a save and a tab switch. It asserts nothing and is not part of
 `test:e2e` or CI. Results print to the console and land in
 `test-results/perf/`; the documents are written to `e2e/perf/fixtures/` for
 opening by hand in the real app, where WebKitGTK, WKWebView and WebView2
 can only be timed by eye. Compare runs on the same machine only.
-
-## Plugin benchmark
-
-```sh
-npm run bench:plugins                          # none, each official plugin, all: ~20 minutes
-PERF_PLUGINS=none,tasks PERF_LABEL=after npm run bench:plugins
-```
-
-`e2e/perf/plugins.perf.ts` opens a folder of 5,000 notes (`e2e/perf/large-folder.ts`:
-front matter, wikilinks, tags, dated tasks) with the 20k-block document in
-front, links, tags, tasks and drawn blocks among its paragraphs. For no
-plugin, each official plugin from the textus-plugins checkout alone, and
-all of them, it opens every sidebar tab a plugin adds and measures opening,
-long tasks while nothing is typed, typing in the middle (p50/p95 and long
-tasks) and switching to a small note, with the errors logged. Plugins'
-frames are kept in the page's process, as in WebKit. Results land in
-`test-results/perf/`; `PERF_NOTES` sets the folder's size.
 
 ## Flaky tests
 
@@ -339,9 +299,6 @@ The usual causes, from the flakes fixed so far:
   next key, or check the selection with `expect.poll` before going on.
 - **An event sent before anything listens.** The dev shim drops a backend
   event no listener has asked for yet; wait for the listener
-  (`openPath` in `e2e/plugin-helpers.ts` does).
-- **A mode a plugin switches a moment later.** A plugin answers from its
-  sandbox: wait for what shows the new mode before the next key.
 - **A long stream against the default 5s.** Give the wait the time the
   stream takes on a slow machine.
 - **Timing compared frame by frame.** On a busy runner frames are long;
@@ -397,7 +354,7 @@ pinned rather than trusted.
 | `ai::agent`             | The scripted agent loop end to end, history compaction, where the document rides (current turn only), focus-section selection on long docs.                                                                                                                             |
 | `ai::tools`             | `propose_edit`/`add_comment` anchor validation, including near-miss matching.                                                                                                                                                                                           |
 | `ai::project`           | Project folder access: containment, hidden files, size caps, search, `.moxie/style.md` and `.moxie/library/` parsing and relevance.                                                                                                                                     |
-| `ai::workspace`         | Skill parsing, root resolution and the too-broad-folder guard.                                                                                                                                                                                                          |
+| `ai::workspace`         | Root resolution and the too-broad-folder guard.                                                                                                                                                                                                                         |
 | `ai::client`            | Completion prompt assembly, candidate splitting, grammar-issue relocation (CJK offsets), merging the rules engine's findings.                                                                                                                                           |
 | `ai::rules`             | The writing-rules engine: every rule per language with its guards and never-flag cases, profiles and settings, Markdown blocks, majority, fix idempotency, post-processing, platform counts, timing. `sweep` (ignored) runs it over the help guides and eval documents. |
 | `ai::catalog`           | Every pinned default model exists in the models.dev snapshot.                                                                                                                                                                                                           |
@@ -453,7 +410,7 @@ throwaway config/data directories. Window checks need niri; `--screenshot`
 also needs the screen unlocked.
 
 `scripts/smoke-ios-sim.sh <Moxie.app>` does the same for iOS in the
-simulator: past onboarding, so the window loads its plugins and menus as at
+simulator: past onboarding, so the window loads its menus as at
 every later launch, and alive 20 seconds on. CI's `ios` job runs it.
 
 ### 7. Live (`ai::live_eval`, ignored by default)
@@ -461,7 +418,7 @@ every later launch, and alive 20 seconds on. CI's `ios` job runs it.
 An evaluation matrix for every AI feature, run through the app's own
 prompts, tools and agent loop against the real API: the agent (75 cases -
 eleven document languages, edits inside every Markdown construct, reviews,
-questions, the three modes, agent.md, style, library, skills, project files,
+questions, the three modes, agent.md, style, library, project files,
 multi-turn follow-ups, a long document), inline completion (43 - every tone,
 language and block type, the cursor mid-word, candidates) and the grammar
 check (26 - every strictness level, real mistakes and correct text). Each

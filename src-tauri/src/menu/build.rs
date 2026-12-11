@@ -10,7 +10,6 @@ pub(crate) fn install(app: &tauri::App) -> tauri::Result<()> {
     app.manage(RecentMenu(Mutex::new(None)));
     app.manage(ViewChecks::default());
     app.manage(MenuAccelerators::default());
-    app.manage(PluginMenu::default());
     set_menu(app.handle(), &HashMap::new())?;
     app.on_menu_event(move |app_handle, event| dispatch(app_handle, event.id().as_ref()));
     #[cfg(target_os = "macos")]
@@ -27,9 +26,7 @@ pub(crate) fn set_menu(app: &AppHandle, labels: &HashMap<String, String>) -> tau
     app.set_menu(built.menu)?;
     *app.state::<RecentMenu>().0.lock().unwrap() = Some(built.open_recent);
     app.state::<ViewChecks>().0.lock().unwrap().items = built.check_items;
-    *app.state::<PluginMenu>().submenu.lock().unwrap() = built.plugins;
     rebuild_recent_menu(app);
-    rebuild_plugin_menu(app);
     Ok(())
 }
 
@@ -398,18 +395,8 @@ pub(crate) fn build(
         .text(REPORT_ID, l(REPORT_ID, "Report a Problem…"))
         .build()?;
 
-    // Filled by rebuild_plugin_menu from the enabled plugins; none where plugins
-    // aren't shown.
-    let plugins_menu = if PLUGINS_SHOWN {
-        Some(SubmenuBuilder::new(app, l("menu:plugins", "Plugins")).build()?)
-    } else {
-        None
-    };
     let mut items: Vec<&dyn tauri::menu::IsMenuItem<Wry>> =
         vec![&app_menu, &file_menu, &edit_menu, &format_menu, &view_menu];
-    if let Some(plugins) = &plugins_menu {
-        items.push(plugins);
-    }
     items.extend([
         &window_menu as &dyn tauri::menu::IsMenuItem<Wry>,
         &help_menu,
@@ -429,7 +416,6 @@ pub(crate) fn build(
     Ok(BuiltMenu {
         menu,
         open_recent: open_recent_menu,
-        plugins: plugins_menu,
         check_items,
     })
 }

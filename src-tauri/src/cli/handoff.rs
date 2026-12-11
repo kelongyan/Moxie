@@ -79,12 +79,12 @@ fn detached(program: &Path) -> Command {
     Command::new(program)
 }
 
-/// Each argument that names a file made absolute against `cwd`; flags and
-/// moxie:// links stay as they are.
+/// Each argument that names a file made absolute against `cwd`; flags stay
+/// as they are.
 pub fn absolute(args: &[String], cwd: &Path) -> Vec<String> {
     args.iter()
         .map(|a| {
-            if a.starts_with('-') || crate::plugins::uri::is_moxie_uri(a) {
+            if a.starts_with('-') {
                 a.clone()
             } else {
                 cwd.join(a).to_string_lossy().into_owned()

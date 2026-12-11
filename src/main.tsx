@@ -19,7 +19,6 @@ import { installMobileViewport } from "./platform/mobile-viewport";
 import { markEngineQuirks } from "./ui/engine-quirks";
 import { installWindowScale } from "./ui/window-scale";
 import { flushWhenHidden } from "./storage/pending-writes";
-import { exposePluginApiForDevelopment } from "./plugin-api";
 import "./mobile/styles/index.css";
 import { watchErrors } from "./app/report/recent-errors";
 import { AppErrorBoundary } from "./app/report/AppErrorBoundary";
@@ -43,8 +42,6 @@ publishWindowChrome();
 installMobileViewport();
 markEngineQuirks();
 installWindowScale();
-// The plugin API draft, on the window in a development build.
-exposePluginApiForDevelopment();
 
 // Which view this window is. One bundle serves both, rather than a second
 // build target and copy of the shared providers.
@@ -56,64 +53,40 @@ const ChatWindowApp = lazyComponent(
   (m) => m.ChatWindowApp,
 );
 
-// A plugin's floating view over the desktop, in a window of its own.
-const FloatingWindowApp = lazyComponent(
-  lazyModule(
-    "floating-window",
-    () => import("./plugins/views/FloatingWindowApp"),
-  ),
-  (m) => m.FloatingWindowApp,
-);
-
 // For Help > Report a Problem, from the first moment.
 watchErrors();
 
-if (view === "background") {
-  // The hidden window Rust opens to run plugins' background code draws
-  // nothing: it runs what is waiting and is closed.
-  void import("./plugins/background/background-host-page").then((m) =>
-    m.runBackgroundHost(),
-  );
-} else {
-  // The UI's language loads first, so the first frame is already in it; one
-  // that fails to load shows in English.
-  void loadLocale(loadSettings().language)
-    .catch(() => {})
-    .then(() => {
-      const settings = loadSettings();
-      // The normal rich-editor launch needs this immediately. Source mode
-      // and a chosen start page retain their own smaller loading paths.
-      if (
-        settings.viewMode === "rich" &&
-        !(settings.startPageOnLaunch && !settings.restoreSessionOnStartup) &&
-        view !== "floating" &&
-        view !== "chat"
-      )
-        void preloadRichEditor().catch(() => {});
-      ReactDOM.createRoot(
-        document.getElementById("root") as HTMLElement,
-      ).render(
-        <React.StrictMode>
-          <AppErrorBoundary>
-            <SettingsProvider>
-              <AppearanceSync />
-              {view === "floating" ? (
-                <Suspense fallback={null}>
-                  <FloatingWindowApp />
-                </Suspense>
-              ) : view === "chat" ? (
-                <Suspense fallback={null}>
-                  <ChatWindowApp />
-                </Suspense>
-              ) : (
-                <App />
-              )}
-              {view !== "floating" && <WindowEdges />}
-            </SettingsProvider>
-          </AppErrorBoundary>
-        </React.StrictMode>,
-      );
-      // Caches and idle views are given back once the window is left alone.
-      watchMemoryIdle();
-    });
-}
+// The UI's language loads first, so the first frame is already in it; one
+// that fails to load shows in English.
+void loadLocale(loadSettings().language)
+  .catch(() => {})
+  .then(() => {
+    const settings = loadSettings();
+    // The normal rich-editor launch needs this immediately. Source mode
+    // and a chosen start page retain their own smaller loading paths.
+    if (
+      settings.viewMode === "rich" &&
+      !(settings.startPageOnLaunch && !settings.restoreSessionOnStartup) &&
+      view !== "chat"
+    )
+      void preloadRichEditor().catch(() => {});
+    ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+      <React.StrictMode>
+        <AppErrorBoundary>
+          <SettingsProvider>
+            <AppearanceSync />
+            {view === "chat" ? (
+              <Suspense fallback={null}>
+                <ChatWindowApp />
+              </Suspense>
+            ) : (
+              <App />
+            )}
+            <WindowEdges />
+          </SettingsProvider>
+        </AppErrorBoundary>
+      </React.StrictMode>,
+    );
+    // Caches and idle views are given back once the window is left alone.
+    watchMemoryIdle();
+  });

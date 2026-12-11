@@ -13,7 +13,6 @@ import type { Strings } from "../i18n/strings";
 import type { ImageLocation } from "../editor/images/missing-image";
 import { useImageService } from "../ai/image-models";
 import { selectImage } from "../editor/editor-menu";
-import type { DrawnBlockActions } from "../editor/drawn-block-actions";
 
 /** Where the editor's menu is open, and on what. */
 export type EditorMenuState = {
@@ -22,8 +21,6 @@ export type EditorMenuState = {
   imagePos: number | null;
   /** Where the right-clicked picture's file is. */
   imageLocation?: ImageLocation | null;
-  /** The plugin's drawing right-clicked, if any. */
-  drawnBlock?: DrawnBlockActions | null;
   /** Opened by the iPhone keyboard toolbar's "More", as an action sheet. */
   phone?: boolean;
   /** Opened from the keyboard, at the caret. */
@@ -82,7 +79,6 @@ export function EditorContextMenu({
               t,
               imagePos: menu.imagePos,
               imageLocation: menu.imageLocation,
-              drawnBlock: menu.drawnBlock,
               // A picture is changed by asking for a new one in its place,
               // while there is an image service.
               pictureAiItems:

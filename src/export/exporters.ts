@@ -12,12 +12,7 @@ import { toPandocMarkdown } from "./pandoc-markdown";
 import { numberedHeadings } from "./pandoc-headings";
 import { pandocOptions, type PandocSettings } from "./pandoc-options";
 import { noteLinkSources, resolveNoteLinks } from "./note-links";
-import {
-  diagramsToImages,
-  drawnBlocksToImages,
-  lightDiagrams,
-} from "./diagram-images";
-import { drawnPicturesByLanguage, markDrawnPictures } from "./drawn-blocks";
+import { diagramsToImages, lightDiagrams } from "./diagram-images";
 import { finishExportPage } from "./export-step";
 import { appearanceIsDark } from "../editor/diagram-engine";
 import type { DiagramEngine } from "../prefs/SettingsContext";
@@ -197,10 +192,6 @@ export async function exportPdf(
     await settleRender(editor);
     // macOS keeps the theme's page colour unless asked for light colours.
     const whitePage = !isMac || lightColors;
-    const unmark = await markDrawnPictures(
-      editor,
-      whitePage || !appearanceIsDark() ? "light" : "dark",
-    );
     // The page renders from the document's folder; a link's href too.
     const copy = cloneEditorContent(
       editor,
@@ -208,7 +199,6 @@ export async function exportPdf(
       await linkRenderer(editor),
       await pageNoteLinks(editor, tab, tab.path ?? picked),
     );
-    unmark();
     let content = await inlineImages(copy, tab.path);
     if (whitePage && appearanceIsDark()) {
       const style = getComputedStyle(editor);
@@ -270,17 +260,12 @@ export async function exportHtml(tab: DocTab, t: Strings): Promise<void> {
   const besideDocument = !!tab.path && dirname(tab.path) === dirname(picked);
   const renderLink = await linkRenderer(editor);
   const noteLinks = await pageNoteLinks(editor, tab, picked);
-  const unmark = await markDrawnPictures(
-    editor,
-    appearanceIsDark() ? "dark" : "light",
-  );
   const copy = cloneEditorContent(
     editor,
     besideDocument ? "document" : "inline",
     renderLink,
     noteLinks,
   );
-  unmark();
   const content = besideDocument ? copy : await inlineImages(copy, tab.path);
   const finished = await finishExportPage({
     format: "html",
@@ -294,14 +279,6 @@ export async function exportHtml(tab: DocTab, t: Strings): Promise<void> {
   );
   await fs.writeTextFile(picked, html);
   void exportDoc.revealInDir(picked);
-}
-
-// The drawn blocks' pictures in the active editor, for a pandoc export.
-async function drawnPictures(): Promise<Map<string, (string | null)[]>> {
-  const editor = document.querySelector('[data-active-tab="true"] .milkdown');
-  if (!editor) return new Map();
-  await drawPending(editor);
-  return drawnPicturesByLanguage(editor, "light");
 }
 
 // The menu's place a failed Pandoc export points to.
@@ -363,10 +340,7 @@ export async function exportViaPandoc(
     await exportDoc.exportViaPandoc({
       pandocPath: pandoc,
       markdown: EMBEDS_IMAGES.has(format)
-        ? await drawnBlocksToImages(
-            await diagramsToImages(text, diagramEngine),
-            await drawnPictures(),
-          )
+        ? await diagramsToImages(text, diagramEngine)
         : text,
       outputPath: picked,
       format,

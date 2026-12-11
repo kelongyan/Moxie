@@ -24,8 +24,8 @@ export interface TreeShared {
   /** Bumped per folder after something was made in it or moved in or out:
    *  that folder reads its entries again and opens. */
   versions: Record<string, number>;
-  /** Bumped per folder when something else changed it (a plugin's write):
-   *  it reads its entries again if open, and stays as it is. */
+  /** Bumped per folder when something else changed it; it reads its entries
+   *  again if open, and stays as it is. */
   stale: Record<string, number>;
   /** Bumped when the window comes back to the front: every open folder is
    *  read again, as another app may have changed it. */

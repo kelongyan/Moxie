@@ -8,7 +8,6 @@ import type { useSidebarWidth } from "./sidebar-width";
 import type { OpenFolder } from "./useOpenFolder";
 import { SidebarTabBar } from "./SidebarTabBar";
 import { moveSidebarTab, sidebarTab, sidebarTabs } from "./sidebar-tabs";
-import { ViewTitleActions } from "../plugins/views/plugin-views";
 import type { FileOpenHow } from "../sidebar/tree-shared";
 
 /** The left sidebar and its tabs, plus the scrim behind its drawer on iPhone. */
@@ -86,7 +85,6 @@ export function Sidebar({
               />
             </div>
             <div className="sidebar-body" inert={closing || undefined}>
-              <ViewTitleActions view={shown.id} />
               <shown.Panel
                 t={t}
                 openFolder={openFolder}

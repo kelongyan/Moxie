@@ -16,13 +16,10 @@ pub mod default_editor;
 pub mod documents;
 pub mod drafts;
 pub mod export;
-#[cfg(desktop)]
-pub mod floating_window;
 pub mod folder;
 pub mod fonts;
 pub mod fs;
 pub mod image_host;
-pub mod input_source;
 pub mod link_root;
 pub mod links;
 #[cfg(desktop)]
@@ -36,7 +33,6 @@ pub mod recents;
 #[cfg(desktop)]
 pub mod session;
 pub mod system_info;
-pub mod theme_gallery;
 pub mod themes;
 #[cfg(desktop)]
 pub mod tree_ops;
@@ -45,6 +41,4 @@ pub mod undo_files;
 pub mod update;
 pub mod vault;
 pub mod web_asset;
-#[cfg(desktop)]
-pub mod web_page;
 pub mod word_import;

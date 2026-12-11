@@ -2,7 +2,6 @@ import { plural, type Lang, type Strings } from "../../i18n/strings";
 import { blockNames } from "../revision/markdown-forms";
 import type { InlineChatLabels } from "./quick-ask/InlineChat";
 import { pickerLabels } from "./ComposerPicker";
-import { permissionLabel } from "../../plugins/store/permissions";
 import { aiErrorTexts } from "../error-messages";
 import { toolActivityLabels } from "./tool-activity";
 import { MODES } from "../modes";
@@ -23,7 +22,7 @@ export function chatLabels(t: Strings, lang: Lang): InlineChatLabels {
     queueContinue: t.agentQueueContinue,
     queueEdit: t.agentQueueEdit,
     queueRemove: t.agentQueueRemove,
-    picker: pickerLabels(t, lang),
+    picker: pickerLabels(t),
     send: t.agentSend,
     stop: t.agentStop,
     retry: t.agentRetry,
@@ -89,28 +88,6 @@ export function chatLabels(t: Strings, lang: Lang): InlineChatLabels {
     memoryActionFailed: t.memoryActionFailed,
     toolResult: t.toolResult,
     sources: t.webSources,
-    useTheme: t.chatUseTheme,
-    themeInUse: t.themeGalleryInUse,
-    themeFallbackName: t.navTheme,
-    showCode: t.chatShowCode,
-    permissionsAsk: t.pluginPermissionsAsk,
-    installPlugin: t.chatInstallPlugin,
-    updatePlugin: t.chatUpdatePlugin,
-    pluginInstalled: t.themeGalleryInstalled,
-    usageGuide: t.pluginUsageGuide,
-    exportPlugin: t.pluginExport,
-    pluginCantInstall: t.chatPluginCantInstall,
-    pluginCheck: {
-      dom: t.chatPluginCheckDom,
-      permission: t.chatPluginCheckPermission,
-      unregistered: t.chatPluginCheckUnregistered,
-      when: t.chatPluginCheckWhen,
-      runError: t.chatPluginRunError,
-      fix: t.chatPluginFix,
-      fixRequest: t.chatPluginFixRequest,
-    },
-    permission: (p) => permissionLabel(p, t),
-    language: lang,
     aiErrors: aiErrorTexts(t),
     toolActivity: toolActivityLabels(t),
     diffCollapse: t.diffCollapse,
@@ -167,7 +144,6 @@ function modeLabels(t: Strings) {
   return {
     write: of("write"),
     review: of("review"),
-    create: of("create"),
     research: of("research"),
   };
 }

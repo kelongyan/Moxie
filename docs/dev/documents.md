@@ -11,20 +11,19 @@ are is [storage.md](storage.md).
 Every tab is a `DocTab` (`src/document/doc-tabs.ts`), held by
 `src/app/tabs/useTabState.ts`:
 
-| Field                                   | Means                                                                                                       |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `path`                                  | The file, or `null` for an untitled draft.                                                                  |
-| `content`, `savedContent`               | What the editor holds, and what is on disk. A tab is dirty while they differ (`tabIsDirty`).                |
-| `diskMtime`                             | The file's modification time at the last read or write; a different one on disk is an outside change.       |
-| `sourceMode`, `splitView`               | **View › Mode**: rich, source, or source with a preview beside it (`src/editor/modes/view-mode.ts`).        |
-| `reloadKey`                             | Raised to remount the editor on new text (a reload, a file replacing a draft).                              |
-| `preview`                               | Opened by a single click, to look. Its title is in italics; it is kept once written in or double-clicked.   |
-| `readOnly`                              | **View › Mode › Read Only**, remembered by path (`document/read-only.ts`).                                  |
-| `view`                                  | A plugin's view or file editor (a PDF, a board) shown instead of a document; the plugin saves its own file. |
-| `helpDoc`, `importedFrom`, `draftTitle` | A bundled guide; the Word file a new document was made from (never written); a draft's own name.            |
-| `start`                                 | The start page, shown until something opens in the tab.                                                     |
+| Field                                   | Means                                                                                                     |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `path`                                  | The file, or `null` for an untitled draft.                                                                |
+| `content`, `savedContent`               | What the editor holds, and what is on disk. A tab is dirty while they differ (`tabIsDirty`).              |
+| `diskMtime`                             | The file's modification time at the last read or write; a different one on disk is an outside change.     |
+| `sourceMode`, `splitView`               | **View › Mode**: rich, source, or source with a preview beside it (`src/editor/modes/view-mode.ts`).      |
+| `reloadKey`                             | Raised to remount the editor on new text (a reload, a file replacing a draft).                            |
+| `preview`                               | Opened by a single click, to look. Its title is in italics; it is kept once written in or double-clicked. |
+| `readOnly`                              | **View › Mode › Read Only**, remembered by path (`document/read-only.ts`).                                |
+| `helpDoc`, `importedFrom`, `draftTitle` | A bundled guide; the Word file a new document was made from (never written); a draft's own name.          |
+| `start`                                 | The start page, shown until something opens in the tab.                                                   |
 
-A tab with no path, no guide, no view and no text is an untouched draft
+A tab with no path, no guide and no text is an untouched draft
 (`tabIsUntouchedDraft`): opening something there loses nothing, so it
 gives way.
 
@@ -35,8 +34,8 @@ Every way a file becomes a tab goes through `src/app/useFileOpening.ts`.
 
 1. **Already open**: the tab that has it comes to the front. A preview tab
    opened on purpose (not another look) becomes a kept tab.
-2. **A look** (`preview: true`, a single click in the file tree or a
-   plugin's list): it takes the preview tab, if one is open with nothing
+2. **A look** (`preview: true`, a single click in the file tree): it takes
+   the preview tab, if one is open with nothing
    written in it.
 3. **An untouched draft in front** gives way: the file replaces it, unless
    `where` or a drop says otherwise.
@@ -44,19 +43,16 @@ Every way a file becomes a tab goes through `src/app/useFileOpening.ts`.
    written is ever replaced.
 
 `where` places a new tab: `"tab"` (the default) after the others,
-`"beside"` in a split next to the tab in front, `"current"` in place of the
-tab in front (plugins' tabs only, `src/plugins/usePluginWindow.ts`). A drop
-on the documents (`drop`) opens on that side of a split.
+`"beside"` in a split next to the tab in front. A drop on the documents
+(`drop`) opens on that side of a split.
 
 Before a file is read as a document, `readDocument` asks whether it is
-something else: a file type a plugin opens, or a Markdown file a plugin
-claims by its front matter, opens in that plugin's tab; a Word document
-becomes a new, unsaved document (`document/word-import.ts`); a file that
-isn't text offers a market plugin that opens it, or the system's app.
-`asDocument` skips all of this. Reopening (Open Recent, the last session)
+something else: a Word document becomes a new, unsaved document
+(`document/word-import.ts`); a file that isn't text opens in the system's
+app. `asDocument` skips all of this. Reopening (Open Recent, the last session)
 goes back to the last caret, kept by path and modification time
-(`document/last-carets.ts`); a followed link's `#heading` or a plugin's
-place is gone to once the tab shows (`editor/tab-jump.ts`).
+(`document/last-carets.ts`); a followed link's `#heading` is gone to once
+the tab shows (`editor/tab-jump.ts`).
 
 Other ways in: **File › Open** and Open Recent (`openFileDialog`,
 `openRecentFile`), files dropped on the window (`useFileDrop`: the first
@@ -86,9 +82,6 @@ when the document reached disk.
 - **Before writing**, the file's modification time is read again. If it
   changed or the file is gone, the user is asked whether to overwrite (or
   recreate) it; a no leaves the tab dirty.
-- **Plugins' `onWillSave`** may change the text first; the change goes
-  into the editor as one undo step, so what is saved is what shows. After
-  the write, plugins hear `didSave`.
 - **The write** keeps the file's line endings and byte-order mark
   (`writeDocFile`, `document/file-format.ts`) and goes through Rust's
   write-then-rename. A tracked document's file gets its original, the
@@ -175,5 +168,4 @@ again at its text with its undo history when shown (`EditorKept` in
 in the app's `undo/` folder by `editor/undo-file.ts`). An editor holding a
 Moxie AI conversation, Quick Ask, a proposal or undecided changes stays
 loaded (`document/editor-held.ts`), and so does one with no file to come
-back from. Plugin views and web pages out of sight
-are let go after 5 minutes.
+back from.

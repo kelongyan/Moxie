@@ -5,7 +5,7 @@
 # manages aborts the app here, as it does on a phone.
 #
 # The app starts as someone who has used it: past onboarding, so the
-# window loads its plugins and its menus as it does at every later launch.
+# window loads its page and menus as it does at every later launch.
 #
 # Usage: scripts/smoke-ios-sim.sh <Moxie.app built for the simulator>
 #                                 [--screenshot <out.png>]

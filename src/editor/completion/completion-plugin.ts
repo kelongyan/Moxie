@@ -104,7 +104,7 @@ interface LiveGroup extends Group {
 
 /**
  * The `/` panel as you type: every source whose pattern matches before the
- * caret - `/` commands, emoji, notes, each plugin's completions - in one
+ * caret - `/` commands, emoji, notes - in one
  * panel, grouped. It opens in the keystroke's frame with what is known;
  * the sources still answering are asked at once and come in as they do,
  * never holding up typing or moving the row the user chose.

@@ -619,7 +619,7 @@ fn chat_stream_leaves_reasoning_out_of_the_reply() {
 fn a_calls_extra_content_goes_back_with_it() {
     let (acc, _) = run_stream(&[
         r#"{"choices":[{"delta":{"reasoning_content":"Load it."}}]}"#,
-        r#"{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","type":"function","function":{"name":"use_skill","arguments":"{}"},"extra_content":{"google":{"thought_signature":"sig-1"}}}]}}]}"#,
+        r#"{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","type":"function","function":{"name":"read_file","arguments":"{}"},"extra_content":{"google":{"thought_signature":"sig-1"}}}]}}]}"#,
         r#"{"choices":[{"delta":{"tool_calls":[{"index":1,"id":"c2","type":"function","function":{"name":"read_document","arguments":"{}"}}]}}]}"#,
         "[DONE]",
     ]);

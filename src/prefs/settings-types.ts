@@ -1,5 +1,4 @@
 import type { Lang } from "../i18n/strings";
-import type { McpServer } from "./mcp";
 import type { UpdateChannel } from "../platform/update-channel";
 import { DEFAULT_IMAGE_SUBFOLDER } from "./image-folder";
 import { DEFAULT_SHORTCUTS, type Shortcuts } from "./shortcut-defaults";
@@ -24,7 +23,6 @@ import {
   type SearchService,
   type GrammarStrictness,
   type UserThemeMeta,
-  type Creation,
   type ImageStorageMode,
   type ImageHost,
   type ImageNamingMode,
@@ -123,11 +121,6 @@ export interface Settings {
   /** Research checks every cited sentence against its sources' notes before
    *  the review's revision. Off: one more model call a section. */
   researchCheckClaims: boolean;
-  /// The MCP servers Moxie AI may use; Rust reads them from the settings file.
-  mcpServers: McpServer[];
-  /// Each plugin's settings, by plugin id; a project's `.moxie/settings.json`
-  /// holds the same, over these.
-  plugins: Record<string, Record<string, unknown>>;
   /// After each reply, a likely next message, grey in the empty box for Tab
   /// to take.
   suggestNextMessage: boolean;
@@ -190,14 +183,9 @@ export interface Settings {
   /** Points, for expanded and condensed. */
   docLetterSpacingBy: number;
   shortcuts: Shortcuts;
-  /** The keys of plugins' commands as the user set them, by command id,
-   *  over their manifests' keybindings; "" for none. */
-  commandShortcuts: Record<string, string>;
   /// A built-in theme id or a `UserThemeMeta.id`.
   themeId: string;
   userThemes: UserThemeMeta[];
-  /** What Create made, newest first (see `Creation`). */
-  creations: Creation[];
   /// "window" (default): another document opens a new OS window; "tab": a
   /// tab in this one. Rust reads it from the settings file, often before any webview exists.
   newDocumentMode: NewDocumentMode;
@@ -292,8 +280,6 @@ export const DEFAULT_SETTINGS: Settings = {
   rememberAutomatically: true,
   researchSubHelpers: false,
   researchCheckClaims: false,
-  mcpServers: [],
-  plugins: {},
   suggestNextMessage: true,
   enableEditAnimation: true,
   agentExpandToWindow: false,
@@ -321,10 +307,8 @@ export const DEFAULT_SETTINGS: Settings = {
   docLetterSpacing: "auto",
   docLetterSpacingBy: 1,
   shortcuts: DEFAULT_SHORTCUTS,
-  commandShortcuts: {},
   themeId: "default",
   userThemes: [],
-  creations: [],
   newDocumentMode: "window",
   restoreSessionOnStartup: true,
   startPageOnLaunch: false,

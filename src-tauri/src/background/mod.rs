@@ -97,7 +97,7 @@ pub fn apply(app: &AppHandle, change: Change) {
                 handle
                     .webview_windows()
                     .keys()
-                    .any(|l| crate::schedule::app_state::is_user_window(l)),
+                    .any(|l| crate::commands::chat_window::is_editor_window(l)),
             )
         {
             handle.exit(0);

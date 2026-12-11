@@ -99,8 +99,8 @@ function embedWidget(state: EmbedView, source: string, docPath: string) {
       const open = target.closest?.(".note-embed-open");
       if (open instanceof HTMLElement) openSource(open);
     });
-    // The body puts the caret on the source; its buttons, a plugin's block
-    // or a held link is a click.
+    // The body puts the caret on the source; its buttons or a held link are
+    // a click.
     caretToSourceOnClick(
       el,
       view,
@@ -110,7 +110,7 @@ function embedWidget(state: EmbedView, source: string, docPath: string) {
         (event as MouseEvent).metaKey ||
         (event as MouseEvent).ctrlKey ||
         !!(event.target as Element).closest?.(
-          ".block-fold, .block-folded-line, .note-embed-open, .note-embed-block",
+          ".block-fold, .block-folded-line, .note-embed-open",
         ),
     );
     return el;

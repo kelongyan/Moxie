@@ -1,13 +1,10 @@
-import { PLUGINS_SHOWN } from "../../plugins/store/availability";
 import type { Strings } from "../../i18n/strings";
 import type { HeadingAction, Shortcuts } from "../../prefs/SettingsContext";
 import { basename } from "../../utils/path";
 
 import type { MenuNode, RecentLists } from "./app-menu-model";
-import { pluginMenuNodes, type PluginMenuEntry } from "./plugin-menu";
-
 /** Parts of the menus built from what is open now: File › Open Recent and
- *  Export, Format's entries, the Plugins menu. */
+ *  Export, and Format's entries. */
 
 /** Recent files by name, full path on hover. A folder's name ends in a
  *  separator to tell it from the files. */
@@ -114,26 +111,5 @@ export function formatEntries(t: Strings, shortcuts: Shortcuts): MenuNode[] {
       label,
       action: { native: `insert-block:${kind}` },
     })),
-  ];
-}
-
-/** The Plugins menu: plugin commands, then Manage Plugins…; none where the
- *  app doesn't show plugins. */
-export function pluginsMenu(
-  t: Strings,
-  plugins: readonly PluginMenuEntry[],
-): MenuNode[] {
-  if (!PLUGINS_SHOWN) return [];
-  return [
-    {
-      label: t.menuPlugins,
-      submenu: [
-        ...(plugins.length
-          ? pluginMenuNodes(plugins)
-          : [{ label: t.menuNoPluginCommands, disabled: true }]),
-        "separator",
-        { label: t.menuManagePlugins, action: { native: "manage-plugins" } },
-      ],
-    },
   ];
 }

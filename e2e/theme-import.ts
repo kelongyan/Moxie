@@ -69,10 +69,7 @@ export async function importTheme(page: Page, path: string) {
     (window as unknown as { __nextPick: string }).__nextPick = p;
   }, path);
   const dialog = await openSettings(page);
-  await dialog.getByRole("button", { name: "Get more themes" }).click();
-  // Behind the Themes tab's "⋯".
-  await dialog.getByRole("button", { name: "More", exact: true }).click();
-  await dialog.getByRole("menuitem", { name: "Import CSS…" }).click();
+  await dialog.getByRole("button", { name: "Import CSS…" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-user-theme", "");
   await expect(page.locator("#moxie-imported-chrome")).toHaveCount(1);
   await page.keyboard.press("Escape");

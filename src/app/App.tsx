@@ -1,4 +1,3 @@
-import { SuggestCard } from "./SuggestCard";
 import { ConventionsCard } from "./ConventionsCard";
 import { CornerStack } from "../ui/CornerToast";
 import { Suspense } from "react";
@@ -10,7 +9,6 @@ import { usePhoneLayout } from "../ui/usePhoneLayout";
 import { useSettings } from "../prefs/SettingsContext";
 import { formatCombo } from "../utils/shortcuts";
 import { fixedShortcutGroups } from "./fixed-shortcuts";
-import { commands } from "./commands";
 import { platformName } from "../platform/window-chrome";
 import { Presence } from "../ui/usePresence";
 import { FlipOnChange } from "../ui/flip";
@@ -31,15 +29,11 @@ import {
 } from "./AppNotices";
 import { OnboardingLayers } from "./OnboardingLayers";
 import { QuickPickHost } from "../ui/quick-pick";
-import { PluginFormHost } from "../plugins/views/plugin-form";
-import { FloatingViewsHost } from "../plugins/views/floating-views-host";
 import { NoticeHost } from "../ui/notices";
-import "../plugins/plugins.css";
 import "./App.css";
 import { ReportProblemHost } from "./report/report-open";
 import { lazyModule } from "../lazy/lazy-module";
 import { lazyComponent } from "../lazy/lazy-component";
-import { usePanelsReport } from "../plugins/panels-state";
 
 // The phone's own parts load on the phone, not with every desktop window.
 const phoneParts = lazyModule(
@@ -60,8 +54,7 @@ function App() {
   const wiring = useWindowWiring({ shell, docs, settings, setSettings, t });
   const phone = usePhoneLayout();
 
-  const { moxieAi, tutorial, settingsOpening, appUpdate, pendingClose } =
-    shell;
+  const { moxieAi, tutorial, settingsOpening, appUpdate, pendingClose } = shell;
   const { draftsRestoredCount, setDraftsRestoredCount, wordImported } = shell;
   const { tabs, activeTabId, setActiveTabId, addBlankTab, reorderTab } =
     shell.tabState;
@@ -79,18 +72,11 @@ function App() {
     docs;
   const { moveTabToNewWindow, toggleReadOnly } = docs;
   const { toggleSourceMode, zenMode, setZenMode } = docs;
-  const { menuChecks, entryMoved, skillFilesDeleted } = wiring;
+  const { menuChecks, entryMoved } = wiring;
   const { documentsOpen, setDocumentsOpen, openFromDocuments } = wiring;
   const { documentRenamed, documentDeleted } = wiring;
   const { closeSaving, closeDiscarding, cancelClose, closePrompt } =
     wiring.close;
-  usePanelsReport({
-    sidebarOpen: panelOpen,
-    sidebarTab: panelMode,
-    aiOpen: agentPanel.open,
-    zen: zenMode,
-  });
-
   return (
     <AgentPanelProvider
       // The conversation stays in the panel while it plays its exit.
@@ -221,17 +207,8 @@ function App() {
         <SettingsLayer
           opening={settingsOpening}
           onOpenFile={(path) => void openFile(path)}
-          onFilesDeleted={skillFilesDeleted}
           docPath={activeTab.path}
           fixedShortcuts={fixedShortcutGroups(t, platformName())}
-          pluginCommands={commands()
-            // Moxie's own (Save, Close Tab) have their keys under File.
-            .filter((c) => !c.id.startsWith("textus."))
-            .map((c) => ({
-              id: c.id,
-              title: c.title(t),
-              shortcut: c.shortcut,
-            }))}
         />
 
         <ClosePrompt
@@ -268,12 +245,7 @@ function App() {
         </Presence>
         <AppDialogHost okLabel={t.dialogOk} />
         <ReportProblemHost t={t} settings={settings} />
-        <QuickPickHost
-          emptyLabel={t.pluginQuickPickEmpty}
-          okLabel={t.pluginOk}
-        />
-        <PluginFormHost />
-        <FloatingViewsHost />
+        <QuickPickHost emptyLabel={t.memoryNoMatch} okLabel={t.dialogOk} />
         <NoticeHost />
 
         {zenMode && <ZenHint onExit={() => setZenMode(false)} t={t} />}
@@ -292,7 +264,6 @@ function App() {
         </CornerStack>
 
         <CornerStack corner="end">
-          <SuggestCard t={t} />
           <ConventionsCard path={activeTab.path} settings={settings} t={t} />
           <UpdateToast appUpdate={appUpdate} t={t} />
         </CornerStack>

@@ -30,13 +30,6 @@ import { isWindowsPlatform } from "../platform/os";
 import { dropPointInPage, sortDroppedPaths } from "./dropped-files";
 import { isWordDocument, wordDocumentTab } from "../document/word-import";
 import { showConfirm, showMessage } from "../ui/app-dialog";
-import { loadPlugins, revealInPluginTab } from "../plugins/manager";
-import type { DocumentPlace } from "../plugins/app-bridge";
-import type { Where } from "../plugins/app-bridge";
-import {
-  customEditorFor,
-  customEditorForContent,
-} from "../plugins/store/plugin-lookup";
 import { basename } from "../utils/path";
 import { useLatest } from "../utils/hooks/useLatest";
 import { openBeside } from "./split/split-layout";
@@ -53,41 +46,12 @@ export interface OpenOptions {
   anchor?: string;
   /** Reopening it (last session, Open Recent): at its last caret. */
   restoreCaret?: boolean;
-  /** As a document of ours even where a plugin opens that file type. */
-  asDocument?: boolean;
-  /** A plugin opened it at a place: gone to once the tab shows. */
-  place?: DocumentPlace;
-  /** In a tab of its own (the default), beside the tab in front, or in
-   *  its place. */
-  where?: Where;
+  /** Beside the tab in front, in a split. */
+  where?: "beside";
   /** Dropped over the documents: opens on that side. */
   drop?: DropTarget;
   /** A single click to look: in the preview tab (DocTab.preview). */
   preview?: boolean;
-}
-
-/** The tab a plugin's custom editor opens `path` in (a PDF, a board). */
-function pluginTab(
-  path: string,
-  editor: NonNullable<ReturnType<typeof customEditorFor>>,
-  target?: DocumentPlace,
-): Partial<DocTab> {
-  void session.addRecentFile(path);
-  return {
-    path: null,
-    content: "",
-    savedContent: "",
-    diskMtime: null,
-    importedFrom: undefined,
-    view: {
-      plugin: editor.plugin,
-      view: editor.viewType,
-      kind: "editor",
-      resource: path,
-      title: editor.title,
-      ...(target ? { target: { path, ...target } } : {}),
-    },
-  };
 }
 
 /**
@@ -112,21 +76,12 @@ export function useFileOpening(opts: {
   // What a tab holds once `path` is opened. A Word document becomes a new,
   // unsaved document; null when that failed (already reported).
   const readDocument = useCallback(
-    async (
-      path: string,
-      asDocument = false,
-      place?: DocumentPlace,
-    ): Promise<Partial<DocTab> | null> => {
-      // A file type a plugin opens is its tab, not a document. Plugins load
-      // first: a file opened at launch may come before them.
-      if (!asDocument) await loadPlugins().catch(() => {});
-      const editor = asDocument ? null : customEditorFor(path);
-      if (editor) return pluginTab(path, editor, place);
+    async (path: string): Promise<Partial<DocTab> | null> => {
       if (isWordDocument(path)) {
         try {
           const doc = await wordDocumentTab(path);
           onWordDocumentOpened(path);
-          return { ...doc, view: undefined };
+          return doc;
         } catch (err) {
           void showMessage(
             `${t.wordImportFailed.replace("{name}", basename(path))}\n${explainError(err, t)}`,
@@ -135,38 +90,15 @@ export function useFileOpening(opts: {
           return null;
         }
       }
-      let disk: { content: string; diskMtime: number | null };
-      try {
-        disk = await readDocFromDisk(path);
-      } catch (err) {
-        // Not text: offer a market plugin that may open it.
-        if (asDocument) throw err;
-        const { offerPluginToOpen } =
-          await import("../plugins/store/open-offer");
-        const offered = await offerPluginToOpen(path, t);
-        if (offered === "system") {
-          await exportDoc.openLinkedFile(path);
-          return null;
-        }
-        const now = offered === "on" ? customEditorFor(path) : null;
-        if (now) return pluginTab(path, now, place);
-        throw err;
-      }
+      const disk = await readDocFromDisk(path);
       const { content, diskMtime } = disk;
-      // A Markdown document a plugin claims by its front matter (a board).
-      const claimed = asDocument ? null : customEditorForContent(path, content);
-      if (claimed) return pluginTab(path, claimed, place);
       void session.addRecentFile(path);
-      void import("../plugins/store/open-offer").then((offer) =>
-        offer.offerForContent(content, t),
-      );
       return {
         path,
         content,
         savedContent: content,
         diskMtime,
         importedFrom: undefined,
-        view: undefined,
       };
     },
     [t, onWordDocumentOpened],
@@ -212,10 +144,7 @@ export function useFileOpening(opts: {
           );
       };
       const existing = tabsRef.current.find(
-        (tab) =>
-          tab.path === path ||
-          tab.importedFrom === path ||
-          (!open.asDocument && tab.view?.resource === path),
+        (tab) => tab.path === path || tab.importedFrom === path,
       );
       if (existing) {
         // Opened on purpose (not a look): the preview tab stays.
@@ -225,13 +154,8 @@ export function useFileOpening(opts: {
               tab.id === existing.id ? { ...tab, preview: false } : tab,
             ),
           );
-        // A plugin's file editor is asked to show the place itself.
-        if (open.place && existing.view?.kind === "editor")
-          revealInPluginTab(existing.id, { path, ...open.place });
-        else if (open.place && !existing.sourceMode)
-          setTabJump(existing.id, { kind: "place", place: open.place }, true);
         // Source Mode has no headings to scroll to: the tab just comes up.
-        else if (open.anchor && !existing.sourceMode)
+        if (open.anchor && !existing.sourceMode)
           setTabJump(
             existing.id,
             { kind: "heading", anchor: open.anchor },
@@ -240,12 +164,11 @@ export function useFileOpening(opts: {
         show(existing.id);
         return;
       }
-      const doc = await readDocument(path, open.asDocument, open.place);
+      const doc = await readDocument(path);
       if (!doc) return;
-      // A plugin's tab has no source to show.
       const newTab: DocTab = {
         ...makeBlankTab(),
-        ...(doc.view ? {} : lastViewMode()),
+        ...lastViewMode(),
         ...doc,
         ...(open.preview ? { preview: true } : {}),
       };
@@ -269,7 +192,7 @@ export function useFileOpening(opts: {
   // prompt's resolution.
   const replaceTabWithFile = useCallback(
     async (tabId: string, path: string, open: OpenOptions = {}) => {
-      const doc = await readDocument(path, open.asDocument);
+      const doc = await readDocument(path);
       if (!doc) return;
       // Taken by the editor the new reloadKey mounts.
       const jump =
@@ -299,9 +222,7 @@ export function useFileOpening(opts: {
       const spare =
         open.preview &&
         !alreadyOpen &&
-        tabs.find(
-          (tab) => tab.preview && tab.content === tab.savedContent && !tab.view,
-        );
+        tabs.find((tab) => tab.preview && tab.content === tab.savedContent);
       if (spare) {
         await replaceTabWithFile(spare.id, path, open);
         setActiveTabId(spare.id);
@@ -331,22 +252,15 @@ export function useFileOpening(opts: {
     else void openPathInTab(path, { anchor });
   });
 
-  // A linked file: in a tab when Moxie shows it, or when an official plugin
-  // would and the user installs it; else, once the user agrees, in the
-  // system's app (a document's link shouldn't open things unseen; a program
-  // is only shown in its folder, which the backend decides).
+  // A linked file: in a tab when Moxie reads it; else, once the user agrees,
+  // in the system's app (a document's link shouldn't open things unseen).
   const openLinkedFile = async (path: string) => {
-    await loadPlugins().catch(() => {});
-    if (isWordDocument(path) || customEditorFor(path)) {
+    try {
       await openPathInTab(path);
       return;
+    } catch {
+      // Not text: ask before handing it to the system's app.
     }
-    const { offerPluginToOpen } = await import("../plugins/store/open-offer");
-    const offered = await offerPluginToOpen(path, t);
-    if (offered === "on") await openPathInTab(path);
-    // The card's "Open with system app" was the user's say-so.
-    if (offered === "system") await exportDoc.openLinkedFile(path);
-    if (offered !== "none") return;
     const open = await showConfirm(
       t.linkOpenFileConfirm.replace("{name}", basename(path)),
       { okLabel: t.linkOpenFileOk, cancelLabel: t.closePromptCancel },

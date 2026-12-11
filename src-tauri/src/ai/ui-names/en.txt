@@ -12,7 +12,6 @@ project folder
 project menu
 writing instructions
 global config folder
-skills
 library
 style profile
 Learn my style
@@ -29,21 +28,13 @@ Settings
 Project Folder (Settings row)
 Writing Instructions (agent.md)
 Edit agent.md
-Skills (Settings row)
-Import Skill…
-Built-in skills (Settings, under Skills)
-Customize… (a built-in skill)
-Reset (a customized built-in skill)
 Writing conventions (Settings row)
 Writing Assistance (Settings section)
 Enable AI completion
 Completion tone
 Write
 Review
-Create
 Accept
 Reject
 Editor & Appearance (Settings page)
-Get more themes (Settings row, under Theme)
-Import CSS… (Settings › Extensions › Themes, under ⋯)
-Use this theme (under a theme in a reply)
+Import CSS… (Settings › Editor & Appearance, under Theme)

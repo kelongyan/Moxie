@@ -11,49 +11,16 @@ import type {
   ChatAttachment,
   StreamEvent_Serialize,
 } from "../platform/bindings/ai-agent";
-import type { AgentSkill_Serialize } from "../platform/bindings/ai-project";
-import type { GalleryTheme_Serialize } from "../platform/bindings/app";
 import type { CustomEndpointStatus_Serialize } from "../platform/bindings/auth";
 import {
   CUSTOM_ENDPOINT_CHANGED,
   type CustomEndpointModel,
 } from "../platform/ipc-auth";
-import type { PluginsState_Serialize } from "../platform/bindings/plugins";
-import type { FsEntry_Serialize } from "../platform/bindings/plugin-access";
 import type { SentBlock } from "../ai/doc-blocks";
 import { namedCall, settledArguments, settledTurns } from "./settle-calls";
-import { forgetShimSecrets, pluginApiShim } from "./plugin-shim-api";
-import { webPageCommand } from "./native-web-pages";
-import { makeDevSchedule } from "./schedule-shim";
 import { pathIndex, resolveTarget } from "../links/link-resolve";
 import { emitMenuEvent } from "../platform/menu-events";
 import type { NativeMenuId } from "../app/menu/app-menu-model";
-
-/** The built-in skills as `list_skills` reports them (descriptions abridged). */
-const DEV_BUILTIN_SKILLS: [string, string, string, string, string][] = [
-  [
-    "proofread",
-    "check",
-    "both",
-    "review",
-    "Fixes typos, grammar and punctuation.",
-  ],
-  [
-    "theme",
-    "create",
-    "both",
-    "create",
-    "Designs an editor theme from a description.",
-  ],
-  [
-    "plugin",
-    "create",
-    "both",
-    "create",
-    "Makes a small plugin from a description.",
-  ],
-  ["skill", "create", "both", "create", "Saves a task you repeat as a skill."],
-];
 
 export function installDevTauriShim(): void {
   if (!import.meta.env.DEV) return;
@@ -143,55 +110,6 @@ export function installDevTauriShim(): void {
     switch (cmd) {
       case "settings_get":
         return Promise.resolve({ value: store.settings, rev: store.rev });
-      // MCP servers: each one on is ready with one tool; "missing" isn't installed.
-      case "mcp_status":
-      case "mcp_restart": {
-        // Settings live in localStorage when the page booted without the file store.
-        let local: Record<string, unknown> = {};
-        try {
-          local = JSON.parse(localStorage.getItem("catvinci-settings") ?? "{}");
-        } catch {
-          // Nothing saved.
-        }
-        const servers = (store.settings.mcpServers ??
-          local.mcpServers ??
-          []) as {
-          id: string;
-          name: string;
-          enabled: boolean;
-          command: string;
-        }[];
-        return Promise.resolve(
-          servers
-            .filter((s) => s.enabled)
-            .map((s) =>
-              s.command === "missing"
-                ? {
-                    id: s.id,
-                    state: "failed",
-                    server: "",
-                    tools: [],
-                    error: "`missing` isn't installed",
-                  }
-                : {
-                    id: s.id,
-                    state: "ready",
-                    server: `${s.name} 1.0`,
-                    tools: [{ name: "echo", description: "Says it back." }],
-                    error: null,
-                  },
-            ),
-        );
-      }
-      case "mcp_try": {
-        const server = args.server as { command: string; name: string };
-        return server.command === "missing"
-          ? Promise.reject("`missing` isn't installed, or isn't on the PATH")
-          : Promise.resolve({
-              server: `${server.name || "Server"} 1.0`,
-              tools: [{ name: "echo", description: "Says it back." }],
-            });
-      }
       case "settings_patch": {
         const patch = args.patch as Record<string, unknown>;
         store.settings = { ...store.settings, ...patch };
@@ -306,8 +224,6 @@ export function installDevTauriShim(): void {
       }
       case "chat_history_archived":
         return Promise.resolve(store.archivedChats);
-      case "floating_desktop_supported":
-        return answer(cmd, false);
       case "cli_command_status":
         return answer(cmd, "missing");
       case "ai_records_export":
@@ -386,48 +302,10 @@ export function installDevTauriShim(): void {
     return null;
   }
 
-  // Saved theme stylesheets and the theme gallery, in memory.
-  // `window.__devThemeGallery` is `{ offline, themes, files }`;
-  // `window.__devThemeFiles` is what was saved.
+  // Saved theme stylesheets, in memory. `window.__devThemeFiles` is what
+  // was saved.
   const themeFiles = new Map<string, string>();
   w.__devThemeFiles = themeFiles;
-  const gallery = {
-    offline: false,
-    themes: [] as GalleryTheme_Serialize[],
-    files: {} as Record<string, string>,
-  };
-  w.__devThemeGallery = gallery;
-  for (const [id, name, bg, text, accent] of [
-    ["paper-mint", "Paper Mint", "#eef7f1", "#183a2c", "#1f6f50"],
-    ["dusk", "Dusk", "#23202b", "#ece6f2", "#e0b26b"],
-  ]) {
-    gallery.themes.push({
-      id,
-      name,
-      author: "dev-shim",
-      description: `A canned theme from the dev shim's gallery.`,
-      license: "MIT",
-      source: "https://github.com/CatVinci-Studio/moxie-themes",
-      created: "2026-10-17T00:00:00Z",
-      updated: "2026-10-17T00:00:00Z",
-      css: `themes/${id}/theme.css`,
-      // Paper Mint has a dark form, as every gallery theme should.
-      darkCss: id === "paper-mint" ? `themes/${id}/theme-dark.css` : null,
-      previews: [`themes/${id}/preview.png`],
-      installs: null,
-      installs30: null,
-      // In Chinese, as the gallery gives its own themes words there.
-      l10n: { zh: { name: null, description: "开发用的示例主题。" } },
-    });
-    gallery.files[`themes/${id}/theme.css`] =
-      `:root { --doc-bg: ${bg}; --doc-text: ${text}; --doc-accent: ${accent}; }`;
-    gallery.files[`themes/${id}/theme-dark.css`] =
-      `:root { --doc-bg: #10241b; --doc-text: ${bg}; --doc-accent: ${accent}; }`;
-    gallery.files[`themes/${id}/preview.png`] =
-      `data:image/svg+xml,${encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect width="160" height="100" fill="${bg}"/><rect x="16" y="18" width="80" height="10" fill="${accent}"/><rect x="16" y="40" width="128" height="6" fill="${text}" opacity=".4"/></svg>`,
-      )}`;
-  }
   function themeCommand(
     cmd: string,
     args: Record<string, unknown> = {},
@@ -444,137 +322,6 @@ export function installDevTauriShim(): void {
         for (const key of [...themeFiles.keys()])
           if (key.startsWith(`${args.id}/`)) themeFiles.delete(key);
         return Promise.resolve(null);
-      case "theme_gallery_catalog":
-      case "theme_gallery_css":
-      case "theme_gallery_preview": {
-        if (gallery.offline) return Promise.reject("error sending request");
-        if (cmd === "theme_gallery_catalog")
-          return Promise.resolve(gallery.themes);
-        const file = gallery.files[String(args.path)];
-        return file === undefined
-          ? Promise.reject("the gallery answered 404 Not Found")
-          : Promise.resolve(file);
-      }
-    }
-    return null;
-  }
-
-  // Skills in memory: the 4 built-ins and one of the user's own.
-  // `window.__devSkills` exposes the state.
-  const skills = {
-    ownModes: ["write"] as string[],
-    ownOff: false,
-    customized: new Set<string>(),
-    // Copies made before the bundled built-in last changed.
-    outdated: new Set<string>(),
-    files: new Map<string, string>(),
-    log: [] as string[],
-  };
-  w.__devSkills = skills;
-  const skillCopyPath = (name: string) =>
-    `/home/dev/.config/moxie/agent/skills/${name}.md`;
-  function skillCommand(
-    cmd: string,
-    args: Record<string, unknown> = {},
-  ): Promise<unknown> | null {
-    const name = String(args.name ?? "");
-    switch (cmd) {
-      case "list_skills": {
-        // One item per name: a customized copy replaces its built-in.
-        const base = {
-          prompt: "",
-          packs: [] as string[],
-          version: null as string | null,
-          basedOn: null as string | null,
-          builtinUpdated: false,
-          off: false,
-          aliases: {},
-          labels: {},
-        };
-        const builtins = DEV_BUILTIN_SKILLS.map(
-          ([skill, category, invocation, mode, description]) => {
-            const modes = [mode] as AgentSkill_Serialize["modes"];
-            return skills.customized.has(skill)
-              ? {
-                  ...base,
-                  name: skill,
-                  description,
-                  category,
-                  invocation,
-                  source: "global",
-                  overridesBuiltin: true,
-                  modes,
-                  basedOn: `${skill}@${skills.outdated.has(skill) ? 0 : 1}`,
-                  builtinUpdated: skills.outdated.has(skill),
-                }
-              : {
-                  ...base,
-                  name: skill,
-                  description,
-                  category,
-                  invocation,
-                  source: "builtin",
-                  overridesBuiltin: false,
-                  modes,
-                  version: "1",
-                };
-          },
-        );
-        const own = {
-          ...base,
-          name: "house-style",
-          description: "Apply our house style guide to the selection",
-          category: null,
-          invocation: "both",
-          source: "global",
-          overridesBuiltin: false,
-          modes: skills.ownModes as AgentSkill_Serialize["modes"],
-          off: skills.ownOff,
-        } satisfies AgentSkill_Serialize;
-        return Promise.resolve([...builtins, own]);
-      }
-      // Save this skill (Create mode): the file and its modes, logged.
-      case "save_written_skill":
-        // As the app does: Create mode saves only once confirmed.
-        if ((args.modes as string[]).includes("create") && !args.confirmed)
-          return Promise.reject("SKILL_NEEDS_CONFIRM:create-mode");
-        skills.log.push(`${cmd}:${String(args.modes)}`);
-        skills.files.set(skillCopyPath("written"), String(args.text ?? ""));
-        return Promise.resolve(skillCopyPath("written"));
-      case "set_skill_modes":
-        skills.log.push(`${cmd}:${name}:${String(args.modes)}`);
-        skills.ownModes = [...((args.modes as string[]) ?? [])];
-        return Promise.resolve(null);
-      case "set_skill_off":
-        skills.log.push(`${cmd}:${name}:${String(args.off)}`);
-        skills.ownOff = !!args.off;
-        return Promise.resolve(null);
-      case "customize_builtin_skill": {
-        skills.log.push(`${cmd}:${name}`);
-        const path = skillCopyPath(name);
-        if (!skills.customized.has(name)) {
-          skills.customized.add(name);
-          skills.files.set(
-            path,
-            `---\nname: ${name}\ndescription: The built-in ${name} skill, to change as you like.\nmetadata:\n  moxie-based-on: "${name}@1"\n---\n\n# ${name}\n`,
-          );
-        }
-        return Promise.resolve(path);
-      }
-      case "reset_builtin_skill": {
-        skills.log.push(`${cmd}:${name}`);
-        const had = skills.customized.delete(name);
-        skills.outdated.delete(name);
-        skills.files.delete(skillCopyPath(name));
-        return Promise.resolve(had ? [skillCopyPath(name)] : []);
-      }
-      case "delete_global_skill":
-        skills.log.push(`${cmd}:${name}`);
-        return Promise.resolve([skillCopyPath(name)]);
-      case "read_text_file": {
-        const text = skills.files.get(String(args.path ?? ""));
-        return text === undefined ? null : Promise.resolve(text);
-      }
     }
     return null;
   }
@@ -894,462 +641,6 @@ export function installDevTauriShim(): void {
     return null;
   }
 
-  // Plugins in memory. Folder calls read `window.__devFs` (a lone document,
-  // `__devFiles`); installed plugins are `__devPlugins`, and `__devPluginState`
-  // starts some on. The catalog is served at /dev-plugins/; see also
-  // `__devCatalogInstalled`, `__devCatalogOlder`, `__devCatalogCache`,
-  // `__devCatalogFails` and `__devCatalogStats`.
-  type DevPluginEntry = {
-    enabled: boolean;
-    granted: string[];
-    official?: boolean;
-  };
-  const pluginState = (w.__devPluginState as
-    | { allOn: boolean; plugins: Record<string, DevPluginEntry> }
-    | undefined) ?? {
-    allOn: true,
-    plugins: {} as Record<string, DevPluginEntry>,
-  };
-  type CatalogEntry = {
-    id: string;
-    official: boolean;
-    manifest: unknown;
-    readme?: Record<string, string>;
-    icon?: string;
-  };
-  let catalogEntries: Promise<CatalogEntry[]> | null = null;
-  const devCatalog = () =>
-    (catalogEntries ??= fetch("/dev-plugins/index.json").then((r) =>
-      r.ok
-        ? (r.json() as Promise<{ plugins: CatalogEntry[] }>).then((c) =>
-            // `__devCatalogStats`: installs and dates by id, as the
-            // release's daily count adds them.
-            c.plugins.map((p) => ({
-              ...p,
-              ...((w.__devCatalogStats as Record<string, object> | undefined)?.[
-                p.id
-              ] ?? {}),
-            })),
-          )
-        : Promise.reject(new Error("No textus-plugins checkout to list.")),
-    ));
-  const installFromDevCatalog = async (id: string) => {
-    const entry = (await devCatalog()).find((e) => e.id === id);
-    if (!entry) throw new Error(`${id} isn't in the plugin catalog.`);
-    const list = ((w.__devPlugins ??= []) as Record<string, unknown>[]).filter(
-      (p) => p.id !== id,
-    );
-    const installed = {
-      id,
-      dir: `/dev-plugins/${id}`,
-      manifest: JSON.stringify(entry.manifest),
-      dev: false,
-      catalog: true,
-    };
-    w.__devPlugins = [...list, installed];
-    pluginState.plugins[id] = {
-      ...(pluginState.plugins[id] ?? { enabled: false, granted: [] }),
-      official: entry.official,
-    };
-    return installed;
-  };
-  let preinstalled: Promise<unknown> | null = null;
-  // `__devCatalogOlder`: preinstalled ids at 0.0.1, so the catalog has an
-  // update for them.
-  const preinstall = () =>
-    (preinstalled ??= Promise.all(
-      ((w.__devCatalogInstalled ?? []) as string[]).map(async (id) => {
-        const plugin = await installFromDevCatalog(id);
-        if (((w.__devCatalogOlder ?? []) as string[]).includes(id))
-          plugin.manifest = JSON.stringify({
-            ...JSON.parse(plugin.manifest),
-            version: "0.0.1",
-          });
-        return plugin;
-      }),
-    ));
-  const encoded = (text: string) => new TextEncoder().encode(text).buffer;
-  // Plugins' jobs and notifications: `window.__devSchedule` fires and clicks.
-  const schedule = makeDevSchedule({
-    allows: (plugin, permission) =>
-      pluginState.allOn &&
-      !!pluginState.plugins[plugin]?.enabled &&
-      !!pluginState.plugins[plugin]?.granted.includes(permission),
-    emit: (event, payload) => emitSoon(event, payload),
-  });
-  w.__devSchedule = schedule.devSchedule;
-  function pluginCommand(
-    cmd: string,
-    args: Record<string, unknown> = {},
-  ): Promise<unknown> | null {
-    const id = String(args.id ?? "");
-    const folder = (w.__devFs ?? {}) as Record<string, string>;
-    const documents = (w.__devFiles ?? {}) as Record<string, string>;
-    // `window.__devBinaryFiles = { path: base64 }`: a PDF, a picture.
-    const binary = (w.__devBinaryFiles ?? {}) as Record<string, string>;
-    const installed = (w.__devPlugins ?? []) as {
-      id: string;
-      files?: Record<string, string>;
-      catalog?: boolean;
-    }[];
-    const path = String(args.path ?? "");
-    const api = pluginApiShim(cmd, args, {
-      id,
-      folder,
-      write: (target, text) => {
-        ((w.__devFs ??= {}) as Record<string, string>)[target] = text;
-      },
-      granted: (permission) =>
-        !!pluginState.plugins[id]?.granted.includes(permission),
-    });
-    if (api) return api;
-    const scheduled = schedule.command(cmd, args);
-    if (scheduled) return scheduled;
-    const fileText = (p: string) =>
-      p in binary
-        ? Promise.resolve(
-            Uint8Array.from(atob(binary[p]), (c) => c.charCodeAt(0)).buffer,
-          )
-        : p in folder
-          ? Promise.resolve(encoded(folder[p]))
-          : p in documents
-            ? Promise.resolve(encoded(documents[p]))
-            : Promise.reject(`${p}: No such file`);
-    switch (cmd) {
-      case "plugins_state":
-        return Promise.resolve(
-          structuredClone(pluginState) satisfies PluginsState_Serialize,
-        );
-      case "plugins_set_all":
-        pluginState.allOn = !!args.on;
-        return Promise.resolve(null);
-      case "plugin_set":
-        // As Rust does: the rest of its entry (official) stays.
-        pluginState.plugins[id] = {
-          ...pluginState.plugins[id],
-          enabled: !!args.enabled,
-          granted: [...((args.granted as string[]) ?? [])],
-        };
-        return Promise.resolve(null);
-      case "plugins_installed":
-        return preinstall().then(() =>
-          ((w.__devPlugins ?? []) as typeof installed).map((plugin) => {
-            const listed: Record<string, unknown> = { ...plugin };
-            delete listed.files;
-            delete listed.catalog;
-            return listed;
-          }),
-        );
-      case "plugin_catalog":
-        if (typeof w.__devCatalogFails === "string")
-          return Promise.reject(new Error(w.__devCatalogFails));
-        return devCatalog().then((entries) => {
-          w.__devCatalogCache = entries;
-          return entries;
-        });
-      case "plugin_catalog_cached":
-        return Promise.resolve(
-          (w.__devCatalogCache as CatalogEntry[] | undefined) ?? null,
-        );
-      case "plugin_install_catalog":
-        return installFromDevCatalog(id);
-      case "plugin_catalog_icon":
-        return devCatalog().then(async (entries) => {
-          const url = entries.find((e) => e.id === id)?.icon;
-          if (!url) return null;
-          const blob = await (await fetch(url)).blob();
-          return new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result as string);
-            reader.readAsDataURL(blob);
-          });
-        });
-      // As Rust picks it: the language, its base, then English.
-      case "plugin_catalog_readme":
-        return devCatalog().then((entries) => {
-          const readme = entries.find((e) => e.id === id)?.readme ?? {};
-          const lang = String(args.language);
-          const url = [lang, lang.split("-")[0], "en"]
-            .map((l) => readme[l])
-            .find(Boolean);
-          return url ? fetch(url).then((r) => r.text()) : null;
-        });
-      // The catalog's skills: `window.__devCatalogSkills`, installed into
-      // `window.__devInstalledSkills`.
-      case "skill_catalog":
-        return Promise.resolve(w.__devCatalogSkills ?? []);
-      case "skill_install_catalog": {
-        const had = (w.__devInstalledSkills ??= []) as string[];
-        const name = String(args.name);
-        if (had.includes(name)) return Promise.reject("SKILL_EXISTS");
-        had.push(name);
-        return Promise.resolve(`/config/skills/${name}.md`);
-      }
-      case "plugin_file": {
-        const plugin = installed.find((p) => p.id === id);
-        if (plugin?.catalog)
-          return fetch(`/dev-plugins/${id}/${String(args.rel)}`).then((r) =>
-            r.ok
-              ? r.arrayBuffer()
-              : Promise.reject(`${String(args.rel)}: No such file`),
-          );
-        const text = plugin?.files?.[String(args.rel)];
-        return text === undefined
-          ? Promise.reject(`${String(args.rel)}: No such file`)
-          : Promise.resolve(encoded(text));
-      }
-      case "plugin_read_resource":
-      case "plugin_fs_read":
-        return fileText(path);
-      case "plugin_fs_list": {
-        const dir = path.replace(/\/$/, "");
-        const entries = new Map<string, boolean>();
-        for (const file of Object.keys(folder)) {
-          if (!file.startsWith(`${dir}/`)) continue;
-          const [name, ...rest] = file.slice(dir.length + 1).split("/");
-          if (!name.startsWith(".")) entries.set(name, rest.length > 0);
-        }
-        return Promise.resolve(
-          [...entries].map(([name, isDir]) => ({
-            name,
-            path: `${dir}/${name}`,
-            isDir,
-            size: isDir ? 0 : (folder[`${dir}/${name}`] ?? "").length,
-            modifiedMs: 1,
-          })) satisfies FsEntry_Serialize[],
-        );
-      }
-      case "plugin_fs_documents":
-      case "plugin_fs_search": {
-        const root = String(args.root).replace(/\/$/, "");
-        const docs = Object.keys(folder)
-          .filter(
-            (p) => p.startsWith(`${root}/`) && /\.(md|markdown)$/i.test(p),
-          )
-          .filter((p) => !p.slice(root.length).includes("/."))
-          .sort()
-          .map((p) => ({
-            path: p,
-            rel: p.slice(root.length + 1),
-            text: folder[p],
-          }));
-        if (cmd === "plugin_fs_documents")
-          return Promise.resolve({ documents: docs, truncated: false });
-        const needle = String(args.query).trim().toLowerCase();
-        const limit = Number(args.limit ?? 200);
-        const hits = docs.flatMap((doc) =>
-          doc.text.split("\n").flatMap((text, at) =>
-            needle && text.toLowerCase().includes(needle)
-              ? [
-                  {
-                    path: doc.path,
-                    rel: doc.rel,
-                    line: at + 1,
-                    text: text.trim(),
-                  },
-                ]
-              : [],
-          ),
-        );
-        return Promise.resolve({
-          hits: hits.slice(0, limit),
-          truncated: hits.length > limit,
-        });
-      }
-      // A file, or a folder with everything in it; and a path to the Trash.
-      case "plugin_fs_rename": {
-        const from = String(args.from);
-        const to = String(args.to);
-        const moved = Object.keys(folder).filter(
-          (p) => p === from || p.startsWith(`${from}/`),
-        );
-        if (!moved.length) return Promise.reject(`${from}: No such file`);
-        if (to in folder) return Promise.reject(`${to} is already there.`);
-        for (const p of moved) {
-          folder[to + p.slice(from.length)] = folder[p];
-          delete folder[p];
-        }
-        return Promise.resolve(null);
-      }
-      case "plugin_fs_trash":
-        for (const p of Object.keys(folder))
-          if (p === path || p.startsWith(`${path}/`)) delete folder[p];
-        return Promise.resolve(null);
-      case "plugin_fs_write":
-        ((w.__devFs ??= {}) as Record<string, string>)[path] = args.base64
-          ? atob(String(args.contents))
-          : String(args.contents);
-        return Promise.resolve(null);
-      case "plugin_http": {
-        const request = args.request as {
-          url: string;
-          method?: string;
-          body?: string;
-        };
-        // Every request, its body as text, in `window.__devHttpLog`;
-        // answers canned by URL: `window.__devHttp[url] = { status?, body }`.
-        ((w.__devHttpLog ??= []) as unknown[]).push({
-          url: request.url,
-          method: request.method ?? "GET",
-          body: request.body ? textOf(request.body) : null,
-        });
-        const canned = (
-          w.__devHttp as
-            Record<string, { status?: number; body: string }> | undefined
-        )?.[request.url];
-        if (!canned) return Promise.reject("The dev shim has no network.");
-        return Promise.resolve({
-          status: canned.status ?? 200,
-          headers: { "content-type": "text/html" },
-          body: btoa(unescape(encodeURIComponent(canned.body))),
-        });
-      }
-      // A plugin's global store and the project's per open folder, each
-      // `{ kv, files }`: `window.__devPluginStore`.
-      case "plugin_store_get":
-      case "plugin_store_set":
-      case "plugin_store_keys":
-      case "plugin_store_read":
-      case "plugin_store_write":
-      case "plugin_store_files":
-      case "plugin_store_delete": {
-        const scope = String(args.scope);
-        if (
-          scope === "project" &&
-          !pluginState.plugins[id]?.granted.includes("project.data")
-        )
-          return Promise.reject(`${id} was not granted project.data.`);
-        const stores = (w.__devPluginStore ??= {}) as Record<
-          string,
-          { kv: Record<string, unknown>; files: Record<string, string> }
-        >;
-        const place = (stores[
-          `${id}|${scope}|${scope === "project" ? args.root : ""}`
-        ] ??= { kv: {}, files: {} });
-        const key = String(args.key ?? "");
-        const file = String(args.path ?? "");
-        switch (cmd) {
-          case "plugin_store_get":
-            return Promise.resolve(place.kv[key] ?? null);
-          case "plugin_store_set":
-            if (args.value === null) delete place.kv[key];
-            else place.kv[key] = args.value;
-            return Promise.resolve(null);
-          case "plugin_store_keys":
-            return Promise.resolve(Object.keys(place.kv).sort());
-          case "plugin_store_read":
-            return file in place.files
-              ? Promise.resolve(place.files[file])
-              : Promise.reject(`No file ${file}.`);
-          case "plugin_store_write":
-            place.files[file] = String(args.text);
-            return Promise.resolve(null);
-          case "plugin_store_files":
-            return Promise.resolve(Object.keys(place.files).sort());
-          default:
-            delete place.files[file];
-            return Promise.resolve(null);
-        }
-      }
-      case "plugin_store_usage": {
-        const stores = (w.__devPluginStore ?? {}) as Record<string, unknown>;
-        const size = (key: string) =>
-          JSON.stringify(stores[key] ?? "").length - 2;
-        return Promise.resolve([
-          size(`${id}|global|`),
-          args.root ? size(`${id}|project|${args.root}`) : 0,
-        ]);
-      }
-      case "plugin_store_clear": {
-        const stores = (w.__devPluginStore ?? {}) as Record<string, unknown>;
-        delete stores[
-          `${id}|${args.scope}|${args.scope === "project" ? args.root : ""}`
-        ];
-        return Promise.resolve(null);
-      }
-      // `window.__devPluginStamps`; `__devStampReads` counts the looks.
-      case "plugin_dev_stamp":
-        w.__devStampReads = ((w.__devStampReads as number) ?? 0) + 1;
-        return Promise.resolve(
-          (w.__devPluginStamps as Record<string, number> | undefined)?.[id] ??
-            null,
-        );
-      // Tools for Moxie AI, and what each call answered.
-      case "plugin_ai_tools_set":
-        w.__devAiTools = args.tools;
-        return Promise.resolve(null);
-      case "plugin_ai_tool_result":
-        ((w.__devAiToolResults ??= {}) as Record<string, unknown>)[
-          String(args.callId)
-        ] = args.error ? { error: args.error } : { text: args.text };
-        return Promise.resolve(null);
-      // moxie:// links waiting for a window: `window.__devPluginUris`, taken once.
-      case "plugin_take_uris": {
-        const links = (w.__devPluginUris ?? []) as string[];
-        w.__devPluginUris = [];
-        return Promise.resolve(links);
-      }
-      case "plugin_uninstall": {
-        w.__devPlugins = installed.filter((p) => p.id !== id);
-        delete pluginState.plugins[id];
-        // Its global data and secrets go with it; a project's stays.
-        const stores = (w.__devPluginStore ?? {}) as Record<string, unknown>;
-        delete stores[`${id}|global|`];
-        forgetShimSecrets(id);
-        return Promise.resolve(null);
-      }
-      // A plugin Moxie AI wrote: listed with its files, over an earlier
-      // version of the same id.
-      case "plugin_install_files": {
-        const files = (args.files ?? []) as { path: string; text: string }[];
-        const manifestFile = files.find((f) => f.path === "textus-plugin.json");
-        if (!manifestFile)
-          return Promise.reject("No textus-plugin.json among the files.");
-        const pid = (JSON.parse(manifestFile.text) as { id: string }).id;
-        if (!pid.startsWith("local."))
-          return Promise.reject(
-            `A plugin written in the conversation needs an id starting with local. - ${pid} is someone else's.`,
-          );
-        const written = {
-          id: pid,
-          dir: `/plugins/${pid}`,
-          manifest: manifestFile.text,
-          dev: false,
-          files: Object.fromEntries(files.map((f) => [f.path, f.text])),
-        };
-        w.__devPlugins = [...installed.filter((p) => p.id !== pid), written];
-        const listed: Record<string, unknown> = { ...written };
-        delete listed.files;
-        return Promise.resolve(listed);
-      }
-      case "plugin_install":
-      case "plugin_load_dev":
-        return Promise.reject("The dev shim installs no plugin from a file.");
-      // A picker's answer (`window.__devPickPluginFolder`), and Export for
-      // Publishing's requests in `window.__devPluginExports`.
-      case "plugin_pick_package":
-        return Promise.resolve(
-          w.__devPickPluginFolder ? [w.__devPickPluginFolder] : null,
-        );
-      case "plugin_export": {
-        const asked = { id, publisher: args.publisher, folder: args.folder };
-        ((w.__devPluginExports ??= []) as unknown[]).push(asked);
-        const name = String(id).split(".").slice(1).join(".");
-        return Promise.resolve(`${args.folder}/${args.publisher}.${name}`);
-      }
-      case "set_plugin_menu":
-      case "set_tray_plugin_items":
-        return Promise.resolve(null);
-      // `window.__devPendingPluginCommand`: one picked in the tray, for this window.
-      case "take_pending_plugin_command": {
-        const command = (w.__devPendingPluginCommand as string) ?? null;
-        w.__devPendingPluginCommand = null;
-        return Promise.resolve(command);
-      }
-    }
-    return null;
-  }
-
   w.__TAURI_INTERNALS__ = {
     metadata: {
       currentWindow: { label: "main" },
@@ -1357,11 +648,8 @@ export function installDevTauriShim(): void {
     },
     // Tauri's Windows form of an asset URL, which a test can answer with
     // page.route - a custom scheme never reaches the network.
-    // No plugin files are served here: their frames get data: URLs.
     convertFileSrc: (path: string, protocol = "asset") =>
-      protocol === "textus-plugin"
-        ? ""
-        : `http://${protocol}.localhost/${encodeURIComponent(path)}`,
+      `http://${protocol}.localhost/${encodeURIComponent(path)}`,
     invoke: (
       cmd: string,
       args?: {
@@ -1398,20 +686,6 @@ export function installDevTauriShim(): void {
               filePath
             ] ?? 1,
           );
-      }
-      // Native web pages, as frames laid where they would be.
-      const page = webPageCommand(
-        cmd,
-        (args ?? {}) as Record<string, unknown>,
-        (event, payload) =>
-          (w.__devEmitTauriEvent as (event: string, payload: unknown) => void)(
-            event,
-            payload,
-          ),
-      );
-      if (page) {
-        ((w.__devInvokeCalls ??= []) as unknown[]).push({ cmd, ...args });
-        return page;
       }
       // `window.__devInvokeResults = { cmd: value }` answers a command with a
       // canned value.
@@ -1503,14 +777,10 @@ export function installDevTauriShim(): void {
       }
       const stored = storageCommand(cmd, args as Record<string, unknown>);
       if (stored) return stored;
-      const skill = skillCommand(cmd, args as Record<string, unknown>);
-      if (skill) return skill;
       const theme = themeCommand(cmd, args as Record<string, unknown>);
       if (theme) return theme;
       const file = fsCommand(cmd, args as Record<string, unknown>);
       if (file) return file;
-      const plugin = pluginCommand(cmd, args as Record<string, unknown>);
-      if (plugin) return plugin;
       // Null would make the manual completion trigger throw an error dialog.
       if (cmd === "ai_complete") {
         return Promise.resolve(
@@ -1616,15 +886,4 @@ export function installDevTauriShim(): void {
       });
     }
   };
-}
-
-/** A request body's base64 as text, or null when it isn't UTF-8 text. */
-function textOf(base64: string): string | null {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(
-      Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)),
-    );
-  } catch {
-    return null;
-  }
 }

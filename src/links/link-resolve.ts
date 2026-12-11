@@ -8,8 +8,8 @@ import { isNoteFile, noteStem, relativePath, slashed } from "../utils/path";
 
 /**
  * Where a link to a note leads, among a folder's files: the one resolver for
- * metadata, backlinks, Graph, rename and plugins. Rust's `vault.rs` answers
- * clicks with the same rules; `link-resolve.cases.json` holds both to them.
+ * metadata, backlinks and rename. Rust's `vault.rs` answers clicks with the
+ * same rules; `link-resolve.cases.json` holds both to them.
  */
 
 /** A folder's files by their path from its root ("a/Note.md"), looked up

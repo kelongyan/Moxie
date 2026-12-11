@@ -53,7 +53,7 @@ export interface FileReport {
   /** The file's blocks didn't line up with the editor's on opening, so
    *  every save serializes the whole document. */
   unpaired: boolean;
-  /** Blocks a plugin changed on load, written by the serializer on every
+  /** Blocks something changed on load, written by the serializer on every
    *  save (with a short sample of each). */
   unkept: string[];
   /** Kept blocks next to an edit that the join check serialized. */

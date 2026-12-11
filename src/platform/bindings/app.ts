@@ -51,53 +51,12 @@ export const commands = {
 	 */
 	start_floating_tab_drag: (tab: DetachedTab_Deserialize, title: string, dirty: boolean, destroySource: boolean) => __TAURI_INVOKE<null>("start_floating_tab_drag", { tab, title, dirty, destroySource }),
 	/**
-	 *  Where a floating view can float over the desktop: the platforms whose
-	 *  windows can be transparent without a compositor to ask.
-	 */
-	floating_desktop_supported: () => __TAURI_INVOKE<boolean>("floating_desktop_supported"),
-	/**
-	 *  Opens `view`'s floating window for the calling editor window, at `x`, `y`
-	 *  (screen points), or by the bottom-right corner of its screen; an open one
-	 *  stays where it is. Answers the window's label.
-	 */
-	open_floating_window: (view: string, x: number | null, y: number | null, width: number | null, height: number | null) => __TAURI_INVOKE<string>("open_floating_window", { view, x, y, width, height }),
-	close_floating_window: (view: string) => __TAURI_INVOKE<void>("close_floating_window", { view }),
-	/**
-	 *  The window takes the new size. Folded or unfolded, its top-left corner
-	 *  stays; resized by the user (`keep_right` given), its bottom and its
-	 *  outer edge do.
-	 */
-	resize_floating_window: (view: string, width: number | null, height: number | null, keepRight: boolean | null) => __TAURI_INVOKE<void>("resize_floating_window", { view, width, height, keepRight }),
-	/**  Where the window is now, in screen points, to open there next time. */
-	floating_window_position: (view: string) => __TAURI_INVOKE<[number | null, number | null] | null>("floating_window_position", { view }),
-	/**
-	 *  The editor window a floating view belongs to, brought to the front: a
-	 *  view on the desktop opens Moxie from its menu.
-	 */
-	show_floating_owner: (owner: string) => __TAURI_INVOKE<void>("show_floating_owner", { owner }),
-	/**
 	 *  Claimed by the chat window's frontend at mount, and again whenever
 	 *  CHAT_ADOPT_HANDOFF says another one is waiting. Destructive either way.
 	 */
 	take_chat_handoff: () => __TAURI_INVOKE<ChatHandoff | null>("take_chat_handoff"),
 	/**  Closes the detached chat serving this editor, if one is open (re-embedding the panel). */
 	close_chat_window: () => __TAURI_INVOKE<void>("close_chat_window"),
-	/**
-	 *  Shows tab `id`'s page at `bounds`, making it the first time; an existing
-	 *  page is moved and shown again where it was left.
-	 */
-	web_page_show: (id: string, url: string, bounds: PageBounds) => __TAURI_INVOKE<null>("web_page_show", { id, url, bounds }),
-	/**
-	 *  Hides tab `id`'s page: its tab went out of sight, or a menu or dialog is
-	 *  over it that a native page would cover.
-	 */
-	web_page_hide: (id: string) => __TAURI_INVOKE<null>("web_page_hide", { id }),
-	/**  Lets tab `id`'s page go: its tab closed. */
-	web_page_close: (id: string) => __TAURI_INVOKE<null>("web_page_close", { id }),
-	/**  Takes tab `id`'s page to `url`, typed in its address bar. */
-	web_page_navigate: (id: string, url: string) => __TAURI_INVOKE<null>("web_page_navigate", { id, url }),
-	/**  Loads tab `id`'s page again. */
-	web_page_reload: (id: string) => __TAURI_INVOKE<null>("web_page_reload", { id }),
 	/**
 	 *  Brings the detached chat serving this editor to the front without handing
 	 *  it anything, which would overwrite its newer conversation. Returns whether there was one.
@@ -118,11 +77,6 @@ export const commands = {
 	 *  None where the page reads it itself (everywhere but macOS).
 	 */
 	clipboard_text: () => __TAURI_INVOKE<string | null>("clipboard_text"),
-	/**
-	 *  Roman input sources only in this window (`on`), or all of them again.
-	 *  Nothing where the input method can't be set from here (all but macOS).
-	 */
-	set_roman_input: (on: boolean) => __TAURI_INVOKE<void>("set_roman_input", { on }),
 	system_info: () => __TAURI_INVOKE<SystemInfo>("system_info"),
 	system_font_families: () => __TAURI_INVOKE<string[]>("system_font_families"),
 	/**
@@ -207,18 +161,6 @@ export const commands = {
 	save_theme_css: (id: string, variant: string, css: string) => __TAURI_INVOKE<null>("save_theme_css", { id, variant, css }),
 	load_theme_css: (id: string, variant: string) => __TAURI_INVOKE<string | null>("load_theme_css", { id, variant }),
 	delete_theme: (id: string) => __TAURI_INVOKE<null>("delete_theme", { id }),
-	/**  The gallery's catalog (index.json). */
-	theme_gallery_catalog: () => __TAURI_INVOKE<GalleryTheme_Serialize[]>("theme_gallery_catalog"),
-	/**
-	 *  A gallery theme's stylesheet, by its catalog path. With `install`, the
-	 *  download counts as that theme's install.
-	 */
-	theme_gallery_css: (path: string, install: GalleryInstall | null) => __TAURI_INVOKE<string>("theme_gallery_css", { path, install }),
-	/**
-	 *  A gallery screenshot, by its catalog path, as a `data:` URL, so the page
-	 *  never loads from the network itself.
-	 */
-	theme_gallery_preview: (path: string) => __TAURI_INVOKE<string>("theme_gallery_preview", { path }),
 	cli_command_status: () => __TAURI_INVOKE<CliStatus>("cli_command_status"),
 	install_cli_command: () => __TAURI_INVOKE<null>("install_cli_command"),
 	/**  A window's frontend starts (`on`) or stops taking requests. */
@@ -321,108 +263,7 @@ export type DetachedTab_Serialize = {
 	importedFrom?: string,
 };
 
-/**  A stylesheet fetched to install the theme, which counts the install. */
-export type GalleryInstall = {
-	/**  The catalog's `updated`, which stands for a theme's version. */
-	version: string,
-	/**  It replaces the installed copy. */
-	update: boolean,
-};
-
-/**  A theme's words in one UI language; what is missing stays English. */
-export type GalleryText = GalleryText_Serialize | GalleryText_Deserialize;
-
-/**  A theme's words in one UI language; what is missing stays English. */
-export type GalleryText_Deserialize = {
-	name?: string | null,
-	description?: string | null,
-};
-
-/**  A theme's words in one UI language; what is missing stays English. */
-export type GalleryText_Serialize = {
-	name: string | null,
-	description: string | null,
-};
-
-/**  One theme of the catalog, as the frontend gets it. */
-export type GalleryTheme = GalleryTheme_Serialize | GalleryTheme_Deserialize;
-
-/**  One theme of the catalog, as the frontend gets it. */
-export type GalleryTheme_Deserialize = {
-	id: string,
-	name: string,
-	author?: string,
-	description?: string,
-	license?: string,
-	source?: string,
-	created?: string,
-	updated: string,
-	/**  Repository-relative, e.g. `themes/plain/theme.css`. */
-	css: string,
-	/**
-	 *  Its dark form, e.g. `themes/plain/theme-dark.css`; none for a theme
-	 *  with one design for both appearances.
-	 */
-	darkCss?: string | null,
-	/**  Repository-relative screenshots. */
-	previews?: string[],
-	/**
-	 *  How many devices installed it, ever and in the last 30 days (counted
-	 *  by services/ext-stats).
-	 */
-	installs?: number | null,
-	installs30?: number | null,
-	/**
-	 *  Its name and description in another UI language (`zh`), over the
-	 *  English ones.
-	 */
-	l10n?: { [key in string]: GalleryText_Deserialize },
-};
-
-/**  One theme of the catalog, as the frontend gets it. */
-export type GalleryTheme_Serialize = {
-	id: string,
-	name: string,
-	author: string,
-	description: string,
-	license: string,
-	source: string,
-	created: string,
-	updated: string,
-	/**  Repository-relative, e.g. `themes/plain/theme.css`. */
-	css: string,
-	/**
-	 *  Its dark form, e.g. `themes/plain/theme-dark.css`; none for a theme
-	 *  with one design for both appearances.
-	 */
-	darkCss: string | null,
-	/**  Repository-relative screenshots. */
-	previews: string[],
-	/**
-	 *  How many devices installed it, ever and in the last 30 days (counted
-	 *  by services/ext-stats).
-	 */
-	installs: number | null,
-	installs30: number | null,
-	/**
-	 *  Its name and description in another UI language (`zh`), over the
-	 *  English ones.
-	 */
-	l10n: { [key in string]: GalleryText_Serialize },
-};
-
 export type NativeEdit = "paste" | "undo" | "redo" | "select-all";
-
-/**
- *  Where the page goes in its window, in CSS pixels from the window's
- *  content's top left.
- */
-export type PageBounds = {
-	x: number | null,
-	y: number | null,
-	width: number | null,
-	height: number | null,
-};
 
 /**
  *  What a Pandoc export takes from Settings besides the Word template.

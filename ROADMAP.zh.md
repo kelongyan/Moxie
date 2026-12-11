@@ -44,19 +44,6 @@ Textus AI 能做的更多，编辑器更顺手，也修了很多问题。现在�
 - **Playground 已上线**：[textus.md/playground](https://textus.md/playground/)，不用安装就能在浏览器里试试编辑器。[#88](https://github.com/CatVinci-Studio/Textus/issues/88)
 - **主题分享已开放**：在置顶的 issue 里发一条评论，我们看过之后，你的主题就会出现在 [textus.md/themes](https://textus.md/themes/) 上，大家都能免费下载。[#89](https://github.com/CatVinci-Studio/Textus/issues/89)
 
-## 接下来：Textus 1.3.0，插件
-
-- **插件**，Textus AI 也能帮你写插件。插件可以添加命令和快捷键、右键菜单项、侧边栏标签和设置页，也能打开自己的视图：网页、PDF、Word 等文档。接口的第一版草稿在 [docs/dev/plugin-api.md](docs/dev/plugin-api.md)。每个插件都要遵守这些要求：
-  - 在沙盒里运行，只拿到你安装时允许的权限（读写某个文件夹、联网），更新后要更多权限会重新问你。
-  - 不装就不会运行；一个总开关能关掉所有插件，关掉后就和没有插件一样。
-  - 装好的插件在你第一次用到时才加载：装多少个，启动都和一个没装时一样快。
-  - 出错或拖慢 Textus 的插件会自动停用，并告诉你原因。
-  - Textus AI 只有在你允许时才会用插件，而且只能读取或提议：改你的文档仍然是由你确认的提议。
-  - 分享平台上的插件和主题一样，由我们看过之后才会上架，发现有害的可以下架。
-- **主题、插件、Skill 和 MCP 的统一市场**，放在一个单独的仓库里，写清楚收录什么、怎么提交、怎么审核。它会取代现在的主题分享页和用来分享主题的置顶 issue。
-- **第一批官方插件**，每一个都和 Textus 本身一样用心做好看：随时速记（[#193](https://github.com/CatVinci-Studio/Textus/issues/193)）、文档的版本历史、SVG 和 PDF 阅读器、图片查看器、日历和每日笔记、任务、看板，以及用于引用文献的 Zotero。
-- **第二版插件接口**，按第一批插件的实际需要来补。
-
 ## 想帮忙？
 
 带 [`good first issue`](https://github.com/CatVinci-Studio/Textus/labels/good%20first%20issue) 标签的 issue 适合上手。如果你有这里没写到的想法，到[许愿池](https://github.com/CatVinci-Studio/Textus/issues/196)许个愿，或者给已有的愿望点个 👍。每一条我们都会看，呼声高的会放进这里。怎么构建 Textus、怎么提 PR，见 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。

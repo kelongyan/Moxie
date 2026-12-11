@@ -16,7 +16,6 @@ import { useGrammarPopover } from "../ai/writing/useGrammarPopover";
 import type { Settings } from "../prefs/SettingsContext";
 import type { Strings } from "../i18n/strings";
 import type { TourAi } from "../utils/events";
-import { revealPlace } from "./plugins/plugin-edits";
 
 /** Where the caret goes as the tab or the view mode changes. */
 export function useEditorCarets({
@@ -34,7 +33,7 @@ export function useEditorCarets({
 }) {
   const { run, reporting } = setup;
   useModeSwitchCaret(run, isActive, initialValue);
-  useTabJump(run, tabId, isActive, initialValue, typewriter, revealPlace);
+  useTabJump(run, tabId, isActive, initialValue, typewriter);
   useTabCaret(
     run,
     tabId,

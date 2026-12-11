@@ -7,7 +7,6 @@ export const KINDS = { bug: "bug", idea: "enhancement", question: "question" };
 export const AREAS = [
   "editor",
   "ai",
-  "plugins",
   "panes",
   "export",
   "files",

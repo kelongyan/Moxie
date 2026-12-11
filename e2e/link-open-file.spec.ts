@@ -19,6 +19,14 @@ const calls = (page: Page, cmd: string) =>
 
 test.beforeEach(async ({ page }) => {
   await openApp(page, { settings: { language: "en" } });
+  await page.evaluate(() => {
+    (
+      window as unknown as { __devBinaryFiles?: Record<string, string> }
+    ).__devBinaryFiles = {
+      "/home/me/papers/a b.zip": "PK",
+      "/home/me/scan.pdf": "%PDF",
+    };
+  });
   await mockInvoke(page, {
     read_text_file:
       "See [the paper](<./papers/a b.zip>), [the report](./Report.docx) and [the scan](./scan.pdf).",
@@ -68,20 +76,5 @@ test("Ctrl/Cmd+click on a Word file opens it in a tab, without asking", async ({
   );
   await expect(page.locator(editor)).toContainText("Quarterly numbers.");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(await calls(page, "open_linked_file")).toEqual([]);
-});
-
-test("a file only an official plugin opens offers that plugin, and opens with it", async ({
-  page,
-}) => {
-  await page
-    .locator(`${editor} a`, { hasText: "the scan" })
-    .click({ modifiers: ["ControlOrMeta"] });
-  const card = page.locator(".suggest-card");
-  await expect(card).toContainText("Plugin suggestion:");
-  await card.getByRole("button", { name: "Install and open" }).click();
-  await expect(page.locator(".tab-pill-active .tab-pill-title")).toHaveText(
-    /scan\.pdf/,
-  );
   expect(await calls(page, "open_linked_file")).toEqual([]);
 });

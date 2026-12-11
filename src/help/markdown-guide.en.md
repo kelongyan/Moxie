@@ -160,9 +160,9 @@ Besides the WYSIWYG editor and source mode (`Cmd+/`), Moxie has three ways to wr
 
 All of them are in the **View** menu and in **Settings → Editor & Appearance → View**. Each is one setting for all of Moxie: switch it in any window and every tab of every window switches with it, the documents you open next come up in it, and Moxie opens in it again next time.
 
-**View → Read Only** (also in a tab's right-click menu) keeps a document from being changed - by typing, pasting, dropping, undo, Moxie AI or plugins. A padlock beside the title shows it; click it to make the document editable again.
+**View → Read Only** (also in a tab's right-click menu) keeps a document from being changed - by typing, pasting, dropping, undo or Moxie AI. A padlock beside the title shows it; click it to make the document editable again.
 
-**View → Command Palette…** (`Cmd+Shift+P`) finds anything the menus do, and every command a plugin adds, by typing a few letters of its name. It also changes the appearance (light, dark or the system's) and the editor theme, and turns Moxie AI on or off. **Edit → Find & Replace…** (`Cmd+F`) searches the document, **Edit → Replace…** (`Cmd+Option+F`) opens it with the replace row, and `Cmd+G` goes to the next match.
+**View → Command Palette…** (`Cmd+Shift+P`) finds anything the menus do by typing a few letters of its name. It also changes the appearance (light, dark or the system's) and the editor theme, and turns Moxie AI on or off. **Edit → Find & Replace…** (`Cmd+F`) searches the document, **Edit → Replace…** (`Cmd+Option+F`) opens it with the replace row, and `Cmd+G` goes to the next match.
 
 The **Outline** tab of the sidebar lists the document's headings; click one to go there. Right-click the outline for **Expand All** and **Collapse All**, or `Option`-click (`Alt`-click) a heading's arrow to fold or unfold them all at once.
 
@@ -189,7 +189,7 @@ The tree is a small file manager too. The parent folder's name above it takes yo
 
 Drag files from Finder or File Explorer onto the window to open them: documents open in tabs, pictures go into the document where you let go, and a folder opens in the sidebar. **File → Copy Path** copies the full path of the document in front.
 
-From a terminal, `textus notes.md` opens a file in Moxie; **Settings → General** installs the `textus` command if it isn't there yet. It does more without opening a window: `textus search <words>` finds them in a folder's files, `textus read` prints a PDF or Word file as Markdown, and `textus help` lists every command, plugins' included.
+From a terminal, `textus notes.md` opens a file in Moxie; **Settings → General** installs the `textus` command if it isn't there yet. It does more without opening a window: `textus search <words>` finds them in a folder's files, `textus read` prints a PDF or Word file as Markdown, and `textus help` lists every command.
 
 **File → Open…** also opens a Word document (`.docx`), and so does dropping one on the window: it becomes a new Markdown document of the same name, not yet saved, with its headings, lists, tables, links, footnotes and pictures. The pictures go where **Settings → Editor & Appearance → Images** puts pasted ones once you save it, and **Save** suggests a `.md` file next to the Word file. Some formatting may look different; the Word file itself is never changed. On the desktop only.
 
@@ -201,13 +201,13 @@ Turn on **Settings → General → Application → Keep running in the backgroun
 
 **File → Export** saves the document as HTML or PDF; with [Pandoc](https://pandoc.org) installed, also as Word (`.docx`), OpenDocument, RTF, EPUB, LaTeX and more. On a Mac, **Settings → Editor & Appearance → Export PDFs in light colors** prints a PDF on white in your theme's light colours, even while you write in dark mode.
 
-## Plugins, themes and skills
+## Themes
 
-**Settings → Extensions → Get more** lists plugins, themes and skills to add: Vim and Emacs keys, a PDF reader, charts, a knowledge graph, writing tools and more. Each has one button - **Install**, then **Update**, **Turn Off** or **Turn On** - and **Uninstall** in the menu beside it. A plugin's page shows how it is used, and its commands appear in the **Plugins** menu and the command palette.
+**Settings → Editor & Appearance → Editor theme** picks the document's theme, and **Appearance** above it chooses light, dark or the system's. **Import CSS…** adds a theme from a `.css` file; **Export as CSS…** saves the active theme as a starting point to edit, and **Custom CSS** applies your own rules on top.
 
 ## Getting help
 
-**Help → Report a Problem…** (also in **Settings → General**, under Help) opens a short form. Say what kind of report it is, what part of Moxie it is about and, for a bug, how bad it is, then what went wrong; Moxie adds its version, your system, your plugins, your settings without anything private, and recent errors - all shown before anything is sent. **Send** files it as an issue on GitHub for you, with no GitHub account needed, and tells you its number; **Submit on GitHub** opens GitHub's form instead; **Copy** puts it on the clipboard for a chat or an email. What you write becomes a public issue; an email or WeChat you leave, if we may ask you more, goes to the team only.
+**Help → Report a Problem…** (also in **Settings → General**, under Help) opens a short form. Say what kind of report it is, what part of Moxie it is about and, for a bug, how bad it is, then what went wrong; Moxie adds its version, your system, your settings without anything private, and recent errors - all shown before anything is sent. **Send** files it as an issue on GitHub for you, with no GitHub account needed, and tells you its number; **Submit on GitHub** opens GitHub's form instead; **Copy** puts it on the clipboard for a chat or an email. What you write becomes a public issue; an email or WeChat you leave, if we may ask you more, goes to the team only.
 
 **Settings → General → Help** also replays the welcome tour, opens the guides, and leads to **About Moxie**, with the version and **Check for Updates** (on a Mac also **Moxie → Check for Updates…**). **Help → Join the Community** opens the community page.
 

@@ -228,25 +228,6 @@
     box-shadow: none;
   }
 
-  /* A built-in skill: Customize… on its own line under what it does; beside the
-     switch it squeezed the text and was cut short. */
-  :root[data-window-chrome="mobile"] .settings-builtin-skill {
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
-
-  :root[data-window-chrome="mobile"]
-    .settings-builtin-skill
-    .settings-row-control {
-    display: contents;
-  }
-
-  :root[data-window-chrome="mobile"] .settings-skill-actions {
-    order: 3;
-    flex-basis: 100%;
-    margin: 0 0 0 -4px;
-  }
-
   /* No hover on glass: a tapped row stays as it was. */
   :root[data-window-chrome="mobile"] .settings-nav-item:hover:not(:active) {
     background: transparent;

@@ -31,10 +31,6 @@
   user-select: none;
 }
 
-.corner-toast:has(.plugin-icon) {
-  padding-left: 4px;
-}
-
 /* A plain row, not one of the card's pill buttons. */
 .corner-toast .corner-toast-summary {
   display: flex;
@@ -51,12 +47,6 @@
   color: inherit;
   font-weight: inherit;
   text-align: start;
-}
-
-.corner-toast-summary .plugin-icon {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
 }
 
 .corner-toast-line {

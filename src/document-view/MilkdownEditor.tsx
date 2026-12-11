@@ -1,5 +1,4 @@
 import { useEditorSetup } from "./useEditorSetup";
-import { useAskAi } from "../ai/chat/ask-ai";
 import { useEditorChat } from "./useEditorChat";
 import { useEditorCarets, useEditorPopups } from "./useEditorPopups";
 import { useEditorReview } from "./useEditorReview";
@@ -85,8 +84,6 @@ function EditorContents({
   const popups = useEditorPopups({ setup, chat, tour, ...context });
   const review = useEditorReview({ setup, chat, tour, ...context });
   const { grammar, lastTouchRef } = popups;
-  // "Edit with AI" on a plugin's page: this panel, in Create mode.
-  const askedMode = useAskAi(isActive, chat.agentPanel.setOpen);
   const { notes } = review;
 
   return (
@@ -136,7 +133,7 @@ function EditorContents({
         review={review}
         filePath={filePath}
         phone={phone}
-        tourMode={tourMode ?? askedMode}
+        tourMode={tourMode}
         settings={settings}
         t={t}
       />

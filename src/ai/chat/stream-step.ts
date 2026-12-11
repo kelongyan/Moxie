@@ -25,7 +25,7 @@ export interface StreamStep {
   next: StreamingState;
   /** Only text grew: drawn once a frame, not on every event. */
   textOnly?: boolean;
-  /** What the AI is now doing, for plugins watching it. */
+  /** What the AI is now doing. */
   phase?: "writing" | "proposing";
 }
 

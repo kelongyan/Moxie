@@ -15,11 +15,6 @@ import type { Settings } from "../prefs/SettingsContext";
 import type { Strings } from "../i18n/strings";
 import type { TourAi } from "../utils/events";
 import { configureEditorRoot } from "../editor/editor-extensions";
-import {
-  documentChangedForPlugins,
-  selectionChangedForPlugins,
-} from "./plugins/plugin-events";
-
 /** Ref-indirected callbacks the plugin chain reads at call time: the chain
  *  is built once on mount, before the hooks that own them exist. */
 export interface EditorBridges {
@@ -41,7 +36,6 @@ export function useMoxieEditor({
   reporting,
   settingsRef,
   filePathRef,
-  isActiveRef,
   tourRef,
   tRef,
   setQuickAskEl,
@@ -52,7 +46,6 @@ export function useMoxieEditor({
   // The chain is built once, so plugins read live values through these refs.
   settingsRef: { readonly current: Settings };
   filePathRef: { readonly current: string | null };
-  isActiveRef: { readonly current: boolean };
   tourRef: { readonly current: TourAi | null };
   tRef: { readonly current: Strings };
   setQuickAskEl: Dispatch<SetStateAction<HTMLElement | null>>;
@@ -100,17 +93,11 @@ export function useMoxieEditor({
             .updated((ctx, doc) => {
               reportedDocRef.current = doc;
               reportDoc(ctx, doc);
-              documentChangedForPlugins(
-                isActiveRef.current,
-                filePathRef.current,
-                ctx,
-              );
             })
             // Every new selection reaches the detached chat window as a fresh
             // selection chip.
-            .selectionUpdated((ctx) => {
+            .selectionUpdated(() => {
               onSelectionChangeRef.current();
-              selectionChangedForPlugins(isActiveRef.current, ctx);
             });
         }),
         settingsRef,

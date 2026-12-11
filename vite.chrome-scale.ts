@@ -16,13 +16,11 @@ const DOCUMENT = [
   /\/editor\/modes\/source-editor\.css$/,
   /\/editor\/embeds\/note-embed\.css$/,
   /\/editor\/diagram-zoom\.css$/,
-  /\/document-view\/plugins\/plugin-code-blocks\.css$/,
   /\/export\/print\.css$/,
   /\/playground\//,
 ];
 
-/** A length worth scaling: 3px and up; hairlines stay crisp. Plugin pages
- *  are scaled by src/ui/scale-lengths.ts: keep the two in step. */
+/** A length worth scaling: 3px and up; hairlines stay crisp. */
 const LENGTH = /(^|[\s(,/+*])(-?\d*\.?\d+)px\b/g;
 const SCALED = /--(chrome-scale|ui-text-scale|window-scale)\b/;
 

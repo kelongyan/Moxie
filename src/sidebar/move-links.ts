@@ -1,7 +1,7 @@
 import { notesRoot, renameRule } from "../links/link-style";
 import { fs } from "../platform/ipc";
 import type { Strings } from "../i18n/strings";
-import { getWindowAccess } from "../plugins/app-bridge";
+import { openDocumentAt } from "../document/open-documents";
 import { lazyModule } from "../lazy/lazy-module";
 import { showConfirm, showMessage } from "../ui/app-dialog";
 import { FILE_WRITTEN_EVENT } from "../utils/events";
@@ -45,7 +45,7 @@ export async function updateLinksAfterMove(
   const { linkPlanner } = await linkRewrite.load();
   const planner = linkPlanner(files, { root, from, to, linkRoot });
   // What is typed in a tab counts, not the copy on disk.
-  const tab = (path: string) => getWindowAccess()?.documentAt(path) ?? null;
+  const tab = (path: string) => openDocumentAt(path);
   const current = documents.map((d) => ({
     path: d.path,
     text: tab(d.path)?.text() ?? d.text,

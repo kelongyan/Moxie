@@ -147,36 +147,6 @@ export interface UserThemeMeta {
   id: string;
   name: string;
   hasDark: boolean;
-  /// Set when installed from the theme gallery, so a newer one shows as an
-  /// update. Rust reads only `id`, `hasDark` and, to count an uninstall,
-  /// `gallery` (commands/themes.rs).
-  gallery?: GalleryOrigin;
-}
-
-/** What Moxie AI made and the user installed from a reply's card: a
- *  plugin (its manifest id), a user theme (its `UserThemeMeta.id`) or a
- *  global skill (its name). Each still lives in its own store; this only
- *  remembers which of them came from Create, for its "Made here" list. */
-export interface Creation {
-  kind: CreationKind;
-  id: string;
-  name: string;
-  /** When it was last installed or updated, in ms. */
-  at: number;
-}
-
-export type CreationKind = "plugin" | "theme" | "skill";
-export const CREATION_KINDS: readonly CreationKind[] = [
-  "plugin",
-  "theme",
-  "skill",
-];
-
-export interface GalleryOrigin {
-  id: string;
-  /// The installed copy's `GalleryTheme.updated`.
-  updated: string;
-  source: string;
 }
 
 export type ImageStorageMode = "local" | "image-host";
@@ -185,12 +155,12 @@ export type ImageHost = "picgo" | "smms" | "imgur" | "custom";
 export const IMAGE_HOSTS: ImageHost[] = ["picgo", "smms", "imgur", "custom"];
 export type ImageNamingMode = "auto" | "original" | "ask";
 /** The AI conversation's mode: Write adds and changes text, Review only
- *  reads and comments, Create makes a theme, plugin or skill. In composer order. */
-export type AgentMode = "write" | "review" | "create";
-export const AGENT_MODES: readonly AgentMode[] = ["write", "review", "create"];
+ *  reads and comments. In composer order. */
+export type AgentMode = "write" | "review";
+export const AGENT_MODES: readonly AgentMode[] = ["write", "review"];
 /** The AI panel's modes: the agent's, then Research, which researches a
  *  topic and writes a paper (docs/design/ai-paper.md). Research never
- *  reaches the agent, so it is no skill's mode and no default. */
+ *  reaches the agent and is no default. */
 export type PanelMode = AgentMode | "research";
 
 /** A stored mode, or null for anything that isn't one of today's; the old

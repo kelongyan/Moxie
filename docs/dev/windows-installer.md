@@ -96,7 +96,7 @@ included (#183). Upgrading leaves an old `Markdown` key in place, since a
 default chosen in **Default apps** may still point at it; the uninstaller
 removes it while it still opens this copy of Moxie.
 
-The uninstaller removes all of the above except the extensions' keys
+The uninstaller removes all of the above except the file-association keys
 themselves, which other apps share; an uninstall run for an upgrade
 (`/UPDATE`) leaves them for the install that follows.
 

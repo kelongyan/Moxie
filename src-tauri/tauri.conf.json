@@ -33,44 +33,25 @@
           "'unsafe-inline'",
           "'wasm-unsafe-eval'",
           "data:",
-          "blob:",
-          "textus-plugin:",
-          "http://textus-plugin.localhost"
+          "blob:"
         ],
-        "style-src": [
-          "'self'",
-          "'unsafe-inline'",
-          "data:",
-          "textus-plugin:",
-          "http://textus-plugin.localhost"
-        ],
+        "style-src": ["'self'", "'unsafe-inline'", "data:"],
         "img-src": [
           "'self'",
           "data:",
           "blob:",
           "asset:",
           "http://asset.localhost",
-          "textus-plugin:",
-          "http://textus-plugin.localhost",
           "https:",
           "http:"
         ],
-        "font-src": [
-          "'self'",
-          "data:",
-          "asset:",
-          "http://asset.localhost",
-          "textus-plugin:",
-          "http://textus-plugin.localhost"
-        ],
+        "font-src": ["'self'", "data:", "asset:", "http://asset.localhost"],
         "media-src": [
           "'self'",
           "data:",
           "blob:",
           "asset:",
-          "http://asset.localhost",
-          "textus-plugin:",
-          "http://textus-plugin.localhost"
+          "http://asset.localhost"
         ],
         "connect-src": [
           "'self'",
@@ -79,17 +60,9 @@
           "data:",
           "blob:",
           "asset:",
-          "http://asset.localhost",
-          "textus-plugin:",
-          "http://textus-plugin.localhost"
+          "http://asset.localhost"
         ],
-        "worker-src": [
-          "'self'",
-          "data:",
-          "blob:",
-          "textus-plugin:",
-          "http://textus-plugin.localhost"
-        ],
+        "worker-src": ["'self'", "data:", "blob:"],
         "frame-src": ["'self'", "https:", "http:"],
         "object-src": ["'none'"],
         "base-uri": ["'self'"]
@@ -142,11 +115,6 @@
       "endpoints": [
         "https://github.com/kelongyan/Moxie/releases/latest/download/moxie-latest.json"
       ]
-    },
-    "deep-link": {
-      "desktop": {
-        "schemes": ["moxie"]
-      }
     }
   }
 }

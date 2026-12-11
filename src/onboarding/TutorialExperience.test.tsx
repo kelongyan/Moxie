@@ -238,7 +238,7 @@ describe("the lessons' copy", () => {
   });
 
   it("never locks the optional tips", () => {
-    resumeAt("plugins");
+    resumeAt("palette");
     render(<Harness />);
     expect(screen.getByRole("button", { name: t.tutorialNext })).toBeEnabled();
     expect(

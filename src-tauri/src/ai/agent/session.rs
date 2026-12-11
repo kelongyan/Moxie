@@ -128,7 +128,7 @@ impl<'a> Session<'a> {
             })
     }
 
-    /// The user's workspace: their instructions, memories, skills and
+    /// The user's workspace: their instructions, memories and
     /// style, and the project's.
     pub(crate) fn workspace(&self) -> AgentWorkspace {
         crate::ai::workspace::load(self.app, self.doc_path, self.workspace_root)

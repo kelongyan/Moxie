@@ -18,14 +18,8 @@ import { announce } from "../../ui/announce";
 import { useSettings, type AgentMode } from "../../prefs/SettingsContext";
 import { imageModelOf } from "../image-models";
 import type { DocumentSnapshot } from "../doc-markdown";
-import {
-  insertTurns,
-  memoryTurns,
-  passExchange,
-  skillOfferTurns,
-} from "./memory-pass";
+import { insertTurns, memoryTurns, passExchange } from "./memory-pass";
 import { useNextMessage } from "./next-message";
-import { reportAiState } from "../../plugins/ai-state";
 
 export interface AgentRequestOptions {
   mode: AgentMode;
@@ -184,8 +178,6 @@ export function useAgentConversation(
     };
     const requestId = crypto.randomUUID();
     const generation = generationRef.current;
-    reportAiState("thinking", provider, model || null);
-    let ended: "done" | "failed" | "stopped" = "stopped";
     requestIdRef.current = requestId;
     // add_comment arguments streaming in, by call id.
     const commentArgs = new Map<string, string>();
@@ -220,7 +212,6 @@ export function useAgentConversation(
             Date.now(),
           );
           if (!step) return;
-          if (step.phase) reportAiState(step.phase, provider, model || null);
           setStreaming(step.next, { textOnly: step.textOnly });
         },
       });
@@ -228,9 +219,7 @@ export function useAgentConversation(
       keepThought();
       setHistory((prev) => [...prev, ...newTurns]);
       void rememberAfter([...history, ...newTurns], at + newTurns.length);
-      void offerSkillAfter([...history, ...newTurns], at + newTurns.length);
       next.suggestAfter([...history, ...newTurns]);
-      ended = "done";
       return newTurns;
     } catch (err) {
       if (generation !== generationRef.current) return undefined;
@@ -247,12 +236,10 @@ export function useAgentConversation(
         setHistory((prev) => [...prev, ...kept]);
         return kept;
       }
-      ended = "failed";
       setError(errorText(err));
       setRetryable({ document, message: trimmed, images, options });
       return undefined;
     } finally {
-      reportAiState("idle", provider, model || null, ended);
       if (generation === generationRef.current) {
         setBusy(false);
         setStreaming(null);
@@ -283,26 +270,6 @@ export function useAgentConversation(
       setHistory((prev) => insertTurns(prev, at, turns));
     } catch {
       // Nothing remembered; the exchange itself is unaffected.
-    }
-  }
-
-  /** After an exchange, its request offered as a skill when it was a
-   *  procedure worth keeping, under the reply. */
-  async function offerSkillAfter(conversation: AgentTurn[], at: number) {
-    const generation = generationRef.current;
-    try {
-      const offer = await ai.offerSkill({
-        provider,
-        model: model || null,
-        docPath,
-        workspaceRoot,
-        exchange: passExchange(conversation),
-      });
-      if (!offer || generation !== generationRef.current) return;
-      const turns = skillOfferTurns(offer, () => crypto.randomUUID());
-      setHistory((prev) => insertTurns(prev, at, turns));
-    } catch {
-      // No offer; the exchange itself is unaffected.
     }
   }
 

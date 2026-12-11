@@ -187,13 +187,6 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "About Moxie" }).click();
       await expect(page.getByRole("region", { name: "About" })).toBeVisible();
       await scan(page, `about ${colorScheme}`);
-
-      await page.locator(".settings-nav-item").nth(1).click();
-      await page.getByRole("button", { name: "Get more themes" }).click();
-      await expect(
-        page.getByRole("tabpanel", { name: "Themes" }),
-      ).toBeVisible();
-      await scan(page, `themes ${colorScheme}`);
     });
 
     test("a dialog", async ({ page }) => {
@@ -311,7 +304,6 @@ test.describe("axe, newer surfaces", () => {
     const workspace = {
       instructions: [],
       project_instructions: "",
-      skills: [],
       root: null,
       style: null,
       library: [],

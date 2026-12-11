@@ -5,7 +5,7 @@ import { listenToThisWindow } from "../platform/events";
 import { lazyModule } from "../lazy/lazy-module";
 import type { CliRequest, CliWindow } from "./cli-requests";
 
-// What answers a request reaches the palette and the plugin store: loaded
+// What answers a request reaches the palette and the theme store: loaded
 // with the first one, not at startup.
 const answers = lazyModule("cli-requests", () => import("./cli-requests"));
 

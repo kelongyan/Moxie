@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { iosFiles } from "../platform/ios-files";
 import { forgetIOSDocument } from "../document/ios-recents";
 import { moveConversations } from "../ai/chat/chat-history";
-import { makeBlankTab, statMtime, tabIsDirty } from "../document/doc-tabs";
+import { tabIsDirty } from "../document/doc-tabs";
 import type { TabState } from "./tabs/useTabState";
 import { isInside } from "../utils/path";
-import { notePathMoved, setPathMoveHooks } from "../plugins/app-bridge";
 
 /**
  * What happens to open tabs when the app itself renames, moves or deletes
@@ -14,11 +13,10 @@ import { notePathMoved, setPathMoveHooks } from "../plugins/app-bridge";
 export function useDocumentActions(opts: {
   tabState: TabState;
   openFile: (path: string) => Promise<void>;
-  removeTab: (tabId: string) => void;
   saveTab: (tabId: string) => Promise<boolean>;
 }) {
-  const { tabState, openFile, removeTab, saveTab } = opts;
-  const { tabsRef, setTabs, activeTabId, setActiveTabId, liveTabs } = tabState;
+  const { tabState, openFile, saveTab } = opts;
+  const { tabsRef, setTabs, activeTabId, liveTabs } = tabState;
 
   // iPhone: the document list. An entry that no longer exists is dropped.
   const [documentsOpen, setDocumentsOpen] = useState(false);
@@ -53,7 +51,6 @@ export function useDocumentActions(opts: {
         const next = moved(tab.path);
         if (tab.path && next) moveConversations(tab.path, next);
       }
-      void notePathMoved(from, to);
       setTabs((prev) =>
         prev.map((tab) => {
           const next = moved(tab.path);
@@ -63,43 +60,6 @@ export function useDocumentActions(opts: {
     },
     [tabsRef, setTabs],
   );
-  // A plugin moving a page (the page tree making it a folder for its
-  // sub-pages): its tab saved first, then following it.
-  useEffect(() => {
-    setPathMoveHooks({
-      async before(from) {
-        // Read through the editors: the last words typed may not have
-        // reached the tab yet.
-        for (const tab of liveTabs())
-          if (
-            tab.path &&
-            (tab.path === from || isInside(tab.path, from)) &&
-            tabIsDirty(tab)
-          )
-            await saveTab(tab.id);
-      },
-      after(from, to) {
-        entryMoved(from, to);
-        // Read again where it is now, so its next save isn't taken for a
-        // change made on disk behind its back.
-        for (const tab of tabsRef.current) {
-          const at =
-            tab.path === from
-              ? to
-              : tab.path && isInside(tab.path, from)
-                ? to + tab.path.slice(from.length)
-                : null;
-          if (!at) continue;
-          void statMtime(at).then((diskMtime) =>
-            setTabs((prev) =>
-              prev.map((t) => (t.path === at ? { ...t, diskMtime } : t)),
-            ),
-          );
-        }
-      },
-    });
-    return () => setPathMoveHooks(null);
-  }, [tabsRef, liveTabs, setTabs, saveTab, entryMoved]);
   const documentDeleted = useCallback(
     (path: string) => {
       setTabs((prev) =>
@@ -112,26 +72,6 @@ export function useDocumentActions(opts: {
     },
     [setTabs],
   );
-  // A reset skill's file was deleted, so a tab showing it must not write it
-  // back: an unedited one closes, an edited one becomes an unsaved draft.
-  const skillFilesDeleted = useCallback(
-    (paths: string[]) => {
-      for (const tab of tabsRef.current) {
-        if (!tab.path || !paths.includes(tab.path)) continue;
-        if (tabIsDirty(tab)) {
-          documentDeleted(tab.path);
-        } else if (tabsRef.current.length > 1) {
-          removeTab(tab.id);
-        } else {
-          const blank = makeBlankTab();
-          setTabs([blank]);
-          setActiveTabId(blank.id);
-        }
-      }
-    },
-    [documentDeleted, removeTab, tabsRef, setTabs, setActiveTabId],
-  );
-
   // iPhone Share needs a file, so an unsaved document is saved first.
   const shareActiveTab = useCallback(async () => {
     const tab = liveTabs().find((tb) => tb.id === activeTabId);
@@ -150,7 +90,6 @@ export function useDocumentActions(opts: {
     documentRenamed,
     entryMoved,
     documentDeleted,
-    skillFilesDeleted,
     shareActiveTab,
   };
 }

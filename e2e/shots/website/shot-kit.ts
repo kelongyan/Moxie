@@ -8,7 +8,6 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { openApp } from "../../helpers";
-import { pluginsAtStart, type PluginsAtStart } from "../../plugin-helpers";
 
 /** One language's texts, all Markdown. `anchor`, `commentAnchor`,
  *  `zenFocus` and `tourCaret` are quoted verbatim from their documents. */
@@ -48,8 +47,8 @@ export interface Sample {
   /** The AI panel's width in the hero, wider where the labels need it to
    *  keep the proposal's buttons on one row. */
   panelWidth?: number;
-  /** The notes of the plugins shot, by title (each <title>.md in the
-   *  folder), linked to each other with [[title]]: the first is open. */
+  /** Notes by title (each <title>.md in the folder), linked to each other
+   *  with [[title]]: the first is open. */
   notes: Record<string, string>;
   /** The [[link]] whose card is shown: its last time in the first note,
    *  in the last paragraph, so the card opens below the text. */
@@ -729,9 +728,6 @@ interface Launch {
   project?: { root: string; library: string[] };
   settings?: Record<string, unknown>;
   storage?: Record<string, string>;
-  /** Plugins on from the start, and the files on disk: the document is
-   *  then read from them. */
-  plugins?: PluginsAtStart;
 }
 
 /** Opens the app on a Mac, in the language's UI, with `file` open. */
@@ -755,8 +751,8 @@ export async function launch(page: Page, options: Launch) {
       );
       return route.fulfill({ path: fontFaces[index].file });
     });
-    // A plugin's frame may load fonts only from data: the small Latin faces
-    // go in as data, so its text (and canvas) has them too.
+    // The small Latin faces go in as data, so rendered text and canvas keep
+    // them too.
     const sources = fontFaces.map((face, index) =>
       statSync(face.file).size < 1_000_000
         ? `data:font/otf;base64,${readFileSync(face.file).toString("base64")}`
@@ -785,10 +781,9 @@ export async function launch(page: Page, options: Launch) {
     );
   }
   const project = options.project;
-  if (options.plugins) await pluginsAtStart(page, options.plugins);
   await cannedFromStart(page, {
     take_pending_window_paths: [options.file.path],
-    ...(options.plugins ? {} : { read_text_file: options.file.content }),
+    read_text_file: options.file.content,
     file_mtime_ms: 1_760_000_000_000,
     // The canned dev-shim issue would underline every first letter.
     ai_grammar_check: [],
@@ -797,7 +792,6 @@ export async function launch(page: Page, options: Launch) {
     load_agent_workspace: project && {
       instructions: [],
       project_instructions: null,
-      skills: [],
       root: project.root,
       style: "# Style profile\n\n- Plain words, short sentences.",
       library: project.library.map((name) => ({

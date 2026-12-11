@@ -5,9 +5,9 @@ import { LESSON_DONE, WRITE_PART, WYSIWYG_PART } from "./tutorial-evaluation";
 
 /**
  * The first-run tour, short on purpose: Markdown typed for real, the command
- * palette and the store, connecting an AI, then Moxie AI working on the
- * learner's notes about a classic, never on the classic. Each lesson is one
- * card; the rest is on the website's tutorials page.
+ * palette, connecting an AI, then Moxie AI working on the learner's notes
+ * about a classic, never on the classic. Each lesson is one card; the rest is
+ * on the website's tutorials page.
  */
 
 type TutorialChapterId = "start" | "writing" | "connect" | "ai" | "done";
@@ -16,7 +16,6 @@ export type TutorialStepId =
   | "welcome"
   | "wysiwyg"
   | "palette"
-  | "plugins"
   | "connect"
   | "write"
   | "continuation"
@@ -34,7 +33,6 @@ export const TUTORIAL_CLIPS = [
   "grammar",
   "revision",
   "review",
-  "skills",
   "memory",
 ] as const;
 
@@ -116,16 +114,6 @@ const ALL_STEPS: TutorialStep[] = [
     tasks: [
       { key: "tutorialPaletteTask", phoneKey: "tutorialPaletteTaskPhone" },
     ],
-    optional: true,
-  },
-  {
-    // A pointer to the store, nothing to do there.
-    id: "plugins",
-    chapter: "writing",
-    layout: "card",
-    titleKey: "tutorialPluginsTitle",
-    bodyKey: "tutorialPluginsBody",
-    tasks: [{ key: "tutorialPluginsTask" }],
     optional: true,
   },
   {

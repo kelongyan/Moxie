@@ -81,10 +81,6 @@ export interface ChatBodyProps {
   onResearch?: ChatComposerProps["onResearch"];
   kind?: ChatComposerProps["kind"];
   kinds?: ChatComposerProps["kinds"];
-  autoTools?: boolean;
-  /** What a message becomes before it is sent: Create's first one calls
-   *  its kind's skill. */
-  prepareMessage?: (message: string) => string;
   /** Lets the caller fill in the box. */
   composerRef?: React.RefObject<ChatComposerHandle | null>;
   /** Rendered above the composer - the popup's close-confirmation bar. */
@@ -98,8 +94,6 @@ export interface ChatBodyProps {
   /** "quick" (the in-document Quick Ask bar) renders no conversation: a
    *  one-line reply summary, the pending bar and the composer. */
   variant?: "quick" | "full";
-  /** The composer offers this mode alone. */
-  onlyMode?: AgentMode;
   /** Detached window only: fetches the editor's document and selection just
    *  before a send, since the user may have moved on since the last push.
    *  Resolves null if the editor doesn't answer; the last push is used. */

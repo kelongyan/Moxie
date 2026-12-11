@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 
 /**
- * Views that are heavy to keep (a web page's WebKit process, a plugin's
- * page) and cheap to load again: one out of sight for `hiddenMs` is let
- * go, and no more than `max` of a kind stay loaded, the longest unseen
- * going first. Shown again, it loads afresh.
+ * Views that are heavy to keep and cheap to load again: one out of sight
+ * for `hiddenMs` is let go, and no more than `max` of a kind stay loaded,
+ * the longest unseen going first. Shown again, it loads afresh.
  */
 export const KEEP_HIDDEN_MS = 5 * 60_000;
 

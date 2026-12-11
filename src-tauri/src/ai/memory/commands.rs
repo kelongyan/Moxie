@@ -1,6 +1,6 @@
-//! The memory commands: the pass after an exchange, a skill offered, and
-//! what the Memory tab does - restore, undo, move, delete, remember - plus
-//! the revision choices kept beside memory.
+//! The memory commands: the pass after an exchange, and what the Memory tab
+//! does - restore, undo, move, delete, remember - plus the revision choices
+//! kept beside memory.
 
 use super::*;
 use crate::commands::args::Args;
@@ -51,74 +51,6 @@ pub async fn memory_pass(
     // exchange's own changes.
     made.extend(tidy_if_due(&dirs, &source, call).await.unwrap_or_default());
     Ok(made)
-}
-
-/// ai_offer_skill's inputs, as memory_pass's.
-#[derive(Deserialize)]
-#[cfg_attr(test, derive(specta::Type))]
-#[serde(rename_all = "camelCase")]
-pub struct OfferRequest {
-    provider: String,
-    model: Option<String>,
-    doc_path: Option<String>,
-    workspace_root: Option<String>,
-    exchange: Exchange,
-}
-
-/// After an exchange: its request offered as a skill to save, when it was a
-/// procedure of its own.
-#[tauri::command]
-pub async fn ai_offer_skill(
-    app: tauri::AppHandle,
-    request: Args<OfferRequest>,
-) -> Result<Option<SkillOffer>, String> {
-    let Args(OfferRequest {
-        provider,
-        model,
-        doc_path,
-        workspace_root,
-        exchange,
-    }) = request;
-    crate::ai::ensure_on(&app)?;
-    if !may_offer(&exchange) {
-        return Ok(None);
-    }
-    let skills =
-        crate::ai::workspace::load(&app, doc_path.as_deref(), workspace_root.as_deref()).skills;
-    offer_skill(&exchange, &skills, |instructions, input| async {
-        crate::ai::client::call(&app, &provider, instructions, input, model.as_deref()).await
-    })
-    .await
-}
-
-/// The offered skill saved, for every document or this project's. Returns
-/// its file's path.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn save_offered_skill(
-    app: tauri::AppHandle,
-    offer: SkillOffer,
-    // "personal" or "project".
-    scope: String,
-    doc_path: Option<String>,
-    workspace_root: Option<String>,
-    // The panel modes it is to apply in.
-    modes: Vec<crate::ai::agent::AgentMode>,
-    // The warnings it was saved with were shown and saved through.
-    confirmed: bool,
-) -> Result<String, String> {
-    let dir = match Scope::parse(&scope).ok_or("Unknown scope.")? {
-        Scope::Personal => global_agent_dir(&app)?.join("skills"),
-        Scope::Project => crate::ai::workspace::project_dir(
-            &project_root(doc_path.as_deref(), workspace_root.as_deref())
-                .ok_or("This document has no project folder.")?,
-        )
-        .join("skills"),
-    };
-    tauri::async_runtime::spawn_blocking(move || save_offer_in(&dir, &offer, &modes, confirmed))
-        .await
-        .map_err(|e| e.to_string())?
-        .map(|p| p.to_string_lossy().into_owned())
 }
 
 /// Restore in the Memory tab's Recently forgotten: puts a forgotten memory

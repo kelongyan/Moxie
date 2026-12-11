@@ -26,7 +26,6 @@ import { CheckIcon, ChevronIcon } from "../../ui/icons";
 import { usePresenceProps } from "../../ui/usePresence";
 import { usePhoneLayout } from "../../ui/usePhoneLayout";
 import "./app-menu.css";
-import { usePluginMenuEntries } from "../../plugins/contributions/usePluginMenu";
 import { trackingShown } from "../../ai/margin/track-changes-state";
 
 /**
@@ -48,7 +47,6 @@ interface AppMenuProps {
 
 export function AppMenu({ x, y, onClose, checks, section }: AppMenuProps) {
   const { t, settings } = useSettings();
-  const pluginEntries = usePluginMenuEntries(settings.language);
   const ref = useRef<HTMLDivElement>(null);
   const pos = useViewportClamp(ref, x, y);
   const phone = usePhoneLayout();
@@ -57,14 +55,12 @@ export function AppMenu({ x, y, onClose, checks, section }: AppMenuProps) {
   const { recents, fullscreen } = useMenuOpening();
 
   const menu = hasAppMenu
-    ? buildAppMenu(
-        t,
-        settings.shortcuts,
-        recents,
-        { ...checks, fullscreen, trackChanges: trackingShown() },
-        pluginEntries,
-      )
-    : buildMobileMenu(t, checks, pluginEntries, hasMoxieAi);
+    ? buildAppMenu(t, settings.shortcuts, recents, {
+        ...checks,
+        fullscreen,
+        trackChanges: trackingShown(),
+      })
+    : buildMobileMenu(t, checks, hasMoxieAi);
   const items =
     section === undefined
       ? menu

@@ -413,14 +413,3 @@ export function encodeDestSpaces(text: string): string {
   const fixed = `${match[1]}${match[2].trim().replace(/\s/g, "%20")}${match[3] ?? ""})`;
   return parseLink(fixed) ? fixed : text;
 }
-
-/** `text` with its percent-escapes read, for showing a path or URL. */
-export function readEscapes(text: string): string {
-  let out = "";
-  let at = 0;
-  for (const run of encodedRuns(text)) {
-    out += text.slice(at, run.from) + run.text;
-    at = run.to;
-  }
-  return out + text.slice(at);
-}

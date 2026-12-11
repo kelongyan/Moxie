@@ -1,5 +1,5 @@
 /**
- * A large folder of notes for the plugin benchmark: front matter, wikilinks
+ * A large folder of notes for the editor benchmark: front matter, wikilinks
  * between notes, tags, dated tasks and sections, generated from a fixed seed.
  */
 import { mixedDoc, type LargeDoc } from "./large-docs";
@@ -64,7 +64,7 @@ export function largeFolder(
   return files;
 }
 
-/** One small block of each kind the drawing plugins draw. */
+/** One small block of each kind the editor draws. */
 const DRAWN = [
   "```markmap\n# 城市更新\n## 访谈\n- 居民\n- 店主\n## 数据\n- 年鉴\n```",
   '```echarts\n{ xAxis: { type: "category", data: ["一月", "二月", "三月"] }, yAxis: { type: "value" }, series: [{ type: "bar", data: [120, 200, 150] }] }\n```',

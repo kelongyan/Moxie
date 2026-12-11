@@ -28,7 +28,7 @@ file change. Now only the edited block does.
    its offsets in the text (`position`) and the top-level blocks it became.
    No second parse is needed. When the editor has mounted,
    `readSourceBlocks` pairs those blocks with the editor's document. A
-   block that doesn't match (a plugin changed it on load, and it no longer
+   block that doesn't match (the editor changed it on load, and it no longer
    serializes the same) is never written from the file. A block's stretch
    starts at the beginning of its first line, so its indent goes with it
    (` -    one` and the indented code under it stay a list and code), and

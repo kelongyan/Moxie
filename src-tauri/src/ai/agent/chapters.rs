@@ -429,7 +429,7 @@ mod tests {
         let model = Seen(Default::default());
         let workspace = AgentWorkspace::default();
         let conventions = Conventions::default();
-        let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false)
+        let tools = ToolRegistry::builtin(false, AgentMode::Write, false)
             .only(crate::ai::tools::PROPOSE_EDIT_TOOL_NAME);
         let tool_ctx = ToolContext::for_document(&document);
         let helpers = HelperTurns::default();

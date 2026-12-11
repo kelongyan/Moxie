@@ -26,7 +26,7 @@ export function observeStartup(onDocument?: () => void): void {
       markStartup("shell");
     }
     const content = document.querySelector(
-      '[data-active-tab="true"] :is(.ProseMirror, .cm-content, .start-page, .plugin-tab-pane)',
+      '[data-active-tab="true"] :is(.ProseMirror, .cm-content, .start-page)',
     );
     if (!content) return;
     observer.disconnect();

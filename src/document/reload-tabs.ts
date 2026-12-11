@@ -30,15 +30,14 @@ export interface KeptTabs {
   active: number;
 }
 
-/** The tabs worth keeping, plugin views aside; `withText` false keeps paths
- *  only (draft recovery switched off). */
+/** The tabs worth keeping; `withText` false keeps paths only (draft recovery
+ *  switched off). */
 export function keptTabs(
   tabs: DocTab[],
   activeTabId: string,
   withText: boolean,
 ): KeptTabs {
-  const shown = tabs.filter((tab) => !tab.view);
-  const kept = shown.map((tab): KeptTab => {
+  const kept = tabs.map((tab): KeptTab => {
     const needsText = !tab.path || tabIsDirty(tab);
     return {
       path: tab.path,
@@ -60,7 +59,7 @@ export function keptTabs(
     tabs: kept,
     active: Math.max(
       0,
-      shown.findIndex((tab) => tab.id === activeTabId),
+      tabs.findIndex((tab) => tab.id === activeTabId),
     ),
   };
 }

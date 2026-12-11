@@ -387,10 +387,10 @@ test("a long step result opens in a box of its own, its summary at hand to close
     storage: { "moxie-agent-panel-open": "1" },
   });
   await pasteMarkdown(page, "One line.");
-  // A whole skill's text, as use_skill returns it.
-  const skill = Array.from(
+  // A whole file's text, as read_file returns it.
+  const fileText = Array.from(
     { length: 120 },
-    (_, i) => `${i + 1}. A rule of the skill, written out in full.`,
+    (_, i) => `${i + 1}. A line of the file, written out in full.`,
   ).join("\n");
   await mockInvoke(page, {
     ai_agent_message: [
@@ -398,10 +398,10 @@ test("a long step result opens in a box of its own, its summary at hand to close
       {
         kind: "ToolCall",
         call_id: "s1",
-        name: "use_skill",
-        arguments: JSON.stringify({ name: "translate" }),
+        name: "read_file",
+        arguments: JSON.stringify({ path: "notes.md" }),
       },
-      { kind: "ToolResult", call_id: "s1", output: skill },
+      { kind: "ToolResult", call_id: "s1", output: fileText },
       { kind: "Assistant", text: "Done." },
     ],
   });

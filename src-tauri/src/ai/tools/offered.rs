@@ -1,6 +1,5 @@
-//! The built-in tools a request offers, by mode and by what it has to
-//! work on (skills, a project folder, memory, sight), with what each tells
-//! the model.
+//! The built-in tools a request offers, by mode and by what it has to work
+//! on (a project folder, memory, sight), with what each tells the model.
 
 use super::*;
 
@@ -221,38 +220,11 @@ pub(super) fn document_tools<'a>() -> Vec<Tool<'a>> {
     tools
 }
 
-/// The tools that work on the project rather than the document: skills and
-/// the project folder's files. Each is only offered when there's something
-/// for it to work on, or it would waste the model's steps reporting
-/// "nothing there".
-pub(super) fn project_tools<'a>(
-    has_skills: bool,
-    has_root: bool,
-    sees_images: bool,
-) -> Vec<Tool<'a>> {
+/// The tools that work on the project rather than the document: its files.
+/// Each is only offered when there's something for it to work on, or it
+/// would waste the model's steps reporting "nothing there".
+pub(super) fn project_tools<'a>(has_root: bool, sees_images: bool) -> Vec<Tool<'a>> {
     let mut tools = Vec::new();
-    if has_skills {
-        tools.push(Tool {
-            spec: ToolSpec {
-                name: USE_SKILL_TOOL_NAME.into(),
-                description: "Load the full instructions of one of the available skills (listed in the system prompt), or a reference pack a skill names. Call this before following a skill whenever the user's request matches its description, or when the user invokes it by name.".into(),
-                parameters: json!({
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "description": "The skill's name, exactly as listed, or a reference pack such as standards-fr or standards-fr#dialogue"
-                        }
-                    },
-                    "required": ["name"],
-                }),
-            },
-            access: Access::ReadOnly,
-            modes: EVERY_MODE,
-            run: Run::Text(use_skill),
-        });
-    }
-
     if has_root {
         tools.push(Tool {
             spec: ToolSpec {

@@ -40,9 +40,9 @@ import { resolveStrings } from "../i18n/strings";
 import { useLatest } from "../utils/hooks/useLatest";
 import { announce } from "../ui/announce";
 import { plural } from "../i18n/plural";
-import { usePluginDocumentAccess } from "./plugins/usePluginDocumentAccess";
 import { useKeptProposals } from "../ai/revision/useKeptProposals";
 import { explainError } from "../utils/error-explain";
+import { useOpenDocument } from "./useOpenDocument";
 
 /** The editor's side of AI edits: pending previews, the two conversations
  *  that propose them, and streaming proposals into the document. */
@@ -52,7 +52,6 @@ export function useEditorProposals({
   settingsRef,
   settings,
   filePath,
-  isActive,
   onDecided,
   requestImageName,
 }: {
@@ -61,8 +60,6 @@ export function useEditorProposals({
   settingsRef: { readonly current: Settings };
   settings: Settings;
   filePath: string | null;
-  /** The active tab's editor: the one plugins read and propose edits to. */
-  isActive: boolean;
   /** The writer decided a proposal. */
   onDecided?: (callId: string, changes: DecidedChange[]) => void;
   /** Asks for an accepted picture's file name, when the settings say to. */
@@ -123,6 +120,7 @@ export function useEditorProposals({
     },
   });
   const undecided = pendingEdits.decidable.length;
+  useOpenDocument(run, filePath);
   useEffect(() => {
     if (filePath) reportUndecided(filePath, "ai", undecided);
   }, [filePath, undecided]);
@@ -402,9 +400,6 @@ export function useEditorProposals({
     },
     [addPreviews],
   );
-  // A plugin's edits are proposals too, shown as Moxie AI's are.
-  usePluginDocumentAccess({ run, isActive, filePath, addPreviews });
-
   return {
     pendingEdits,
     conversation,

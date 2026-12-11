@@ -2,7 +2,7 @@ import type { Strings } from "../../i18n/strings";
 import { siteOf } from "../citations";
 
 /** What each tool call is doing, by tool name, for the chat and Research's
- *  card alike; "{arg}" is its main argument (query, heading, path, skill),
+ *  card alike; "{arg}" is its main argument (query, heading, path),
  *  "*" any other tool. */
 export function toolActivityLabels(t: Strings): Record<string, string> {
   return {
@@ -17,7 +17,6 @@ export function toolActivityLabels(t: Strings): Record<string, string> {
     "find_files:whole": t.toolListFiles,
     list_files: t.toolListFiles,
     read_file: t.toolReadFile,
-    use_skill: t.toolUseSkill,
     add_comment: t.toolAddComment,
     check_conventions: t.toolCheckConventions,
     measure_text: t.toolMeasureText,
@@ -32,8 +31,6 @@ export function toolActivityLabels(t: Strings): Record<string, string> {
     add_note: t.toolAddNote,
     // …and a part of its question handed to a helper of its own.
     delegate_task: t.toolDelegateTask,
-    // Any MCP server's tool.
-    mcp: t.toolMcp,
     // Any tool without its own line: a word, not its internal name.
     "*": t.toolWorking,
     // The edit being written, in words, not the raw "propose_edit". The
@@ -63,10 +60,6 @@ export function toolActivityText(
         .join("”, “")
     : undefined;
   const site = typeof args.url === "string" ? siteOf(args.url) : undefined;
-  // An MCP server's tool, named as the model knows it (mcp_<server>_<tool>),
-  // which says whose tool it is.
-  if (name.startsWith("mcp_") && labels.toolActivity.mcp)
-    return labels.toolActivity.mcp.replace("{arg}", name.slice(4));
   const arg =
     [
       args.query,

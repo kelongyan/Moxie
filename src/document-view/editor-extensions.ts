@@ -1,8 +1,6 @@
 import type { Editor } from "@milkdown/kit/core";
 import { withEditorCore } from "../editor/editor-extensions";
 import { withAiPlugins, type PendingEditCallbacks } from "../ai/editor-plugins";
-import { pluginCodeBlocks } from "./plugins/plugin-code-blocks";
-import { pluginDecorations } from "./plugins/plugin-decorations";
 import type { ReviewNote } from "../ai/margin/review-notes-plugin";
 import type { Settings } from "../prefs/SettingsContext";
 import type { TourAi } from "../utils/events";
@@ -43,10 +41,5 @@ export function withEditorExtensions(
       requestImageName,
     }),
     { settings, docPath, pendingEdits, quickAskWidget, tour, reviewNotes },
-  )
-    .use(pluginCodeBlocks(docPath))
-    .use(pluginDecorations);
+  );
 }
-// Registers the editor's plugin hooks before its chain is built, without
-// making a window that has no editor import ProseMirror at startup.
-import "../plugins/contributions/editor-extensions";

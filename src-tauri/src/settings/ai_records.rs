@@ -212,7 +212,6 @@ mod tests {
             "projects/../memory/a.md",
             "memory/sub/a.md",
             "memory/.hidden.md",
-            "projects/k/skills/a.md",
         ] {
             assert!(memory_target(global, bad).is_none(), "{bad}");
         }

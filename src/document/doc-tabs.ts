@@ -4,7 +4,6 @@ import { basename } from "../utils/path";
 import { lazyModule } from "../lazy/lazy-module";
 import { fs } from "../platform/ipc";
 import { detectFormat, toEditorText, toFileText } from "./file-format";
-import type { PluginTabView } from "../plugins/app-bridge";
 
 // Every bundled guide, by file name. A language without its own copy gets
 // the English one.
@@ -52,9 +51,6 @@ export interface DocTab {
   /** View › Read Only: nothing may change it. Kept by path
    *  (document/read-only.ts). */
   readOnly?: boolean;
-  /** A plugin's view or custom editor shown instead of a document; a custom
-   *  editor's file is its `resource`, which the plugin saves itself. */
-  view?: PluginTabView;
   /** The start page, shown until something opens in this tab. */
   start?: boolean;
   /** Opened by a single click, to look: the next such click shows its file
@@ -84,11 +80,6 @@ export function helpDocContent(doc: HelpDoc, lang: string): Promise<string> {
 export function tabTitle(tab: DocTab, t: Strings): string {
   if (tab.path) return basename(tab.path);
   if (showsStartPage(tab)) return t.startPageTab;
-  if (tab.view)
-    return (
-      tab.view.title ??
-      (tab.view.resource ? basename(tab.view.resource) : t.untitledTab)
-    );
   if (tab.helpDoc === "markdown") return t.markdownGuideTab;
   if (tab.helpDoc === "agent") return t.agentGuideTab;
   if (tab.importedFrom)
@@ -126,13 +117,7 @@ export function tabIsDirty(tab: DocTab): boolean {
 /** A new Untitled tab nobody has written in, so opening something here
  *  loses nothing. */
 export function tabIsUntouchedDraft(tab: DocTab): boolean {
-  return (
-    !tab.path &&
-    !tab.helpDoc &&
-    !tab.view &&
-    tab.content === "" &&
-    !tabIsDirty(tab)
-  );
+  return !tab.path && !tab.helpDoc && tab.content === "" && !tabIsDirty(tab);
 }
 
 /** A window holding only untouched drafts - what a fresh window shows. Pass

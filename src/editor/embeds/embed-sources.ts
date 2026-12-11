@@ -1,9 +1,4 @@
-/**
- * Who gives the content of `![[note]]` embeds: plugins register here
- * (contributes.embeds) and the editor draws what the owner of each kind
- * answers. Who owns a kind is the plugin host's call (its one registry);
- * without one, the first registered.
- */
+/** Who gives the content of `![[note]]` embeds. */
 
 export type EmbedKind = "note" | "heading" | "block";
 
@@ -22,7 +17,7 @@ export interface EmbedContent {
 }
 
 export interface EmbedProvider {
-  /** The plugin's id. */
+  /** The owner's id. */
   owner: string;
   id: string;
   kinds: readonly EmbedKind[];
@@ -51,35 +46,9 @@ export function addEmbedProvider(provider: EmbedProvider): () => void {
   };
 }
 
-/** Starts a plugin that declares embeds of a kind and isn't running yet. */
-let starter: ((kind: EmbedKind) => void) | null = null;
-
-export function setEmbedStarter(start: ((kind: EmbedKind) => void) | null) {
-  starter = start;
-}
-
-let ownerOf: (kind: EmbedKind) => string | null = () => null;
-
-export function setEmbedOwners(owner: (kind: EmbedKind) => string | null) {
-  ownerOf = owner;
-}
-
-/** The provider that draws embeds of `kind`; null leaves them as source,
- *  until a plugin that declares the kind has started. */
+/** The provider that draws embeds of `kind`; null leaves them as source. */
 export function embedProvider(kind: EmbedKind): EmbedProvider | null {
-  const owner = ownerOf(kind);
-  const found =
-    providers.find(
-      (p) => p.kinds.includes(kind) && (!owner || p.owner === owner),
-    ) ?? null;
-  if (!found) starter?.(kind);
-  return found;
-}
-
-/** The embeds showing `path` (every one without it) are asked again: a
- *  file was saved, a plugin called refresh(). */
-export function refreshEmbeds(path?: string): void {
-  changed(path);
+  return providers.find((p) => p.kinds.includes(kind)) ?? null;
 }
 
 export function onEmbedsChange(listener: Listener): () => void {

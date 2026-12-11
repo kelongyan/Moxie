@@ -44,14 +44,6 @@ browser. A dev-only shim (`src/dev/tauri-shim.ts`) stubs the Tauri IPC so the
 editor still mounts, which makes UI work fast to iterate on - but anything
 touching the backend (attachments, windows, AI requests) needs the real app.
 
-The official plugins no longer ship with the app. The dev server serves
-them from a checkout of
-[textus-plugins](https://github.com/CatVinci-Studio/textus-plugins) in a
-folder named `textus-plugins` beside (or above) this repository, or at
-`MOXIE_PLUGINS_DIR` (`vite.dev-plugins.ts`); without one the plugin
-catalog is empty and the plugin e2e flows fail or skip. Run `npm ci` in
-that checkout once.
-
 `npm run tauri build` makes the installers for your platform (`.dmg`,
 `-setup.exe`, `.AppImage`/`.deb`/`.rpm`).
 
@@ -206,8 +198,8 @@ it usually means it slipped past us, not that we're ignoring you.
 maps the folders and the layers they sit in. A folder never imports from a
 layer above it; `npm run lint` fails if one does.
 [docs/dev/recipes.md](docs/dev/recipes.md) walks through the common
-additions (a setting, a menu item, a backend command, a string, a plugin
-API call, an e2e test), and [docs/dev/reuse.md](docs/dev/reuse.md) lists
+additions (a setting, a menu item, a backend command, a string, an e2e
+test), and [docs/dev/reuse.md](docs/dev/reuse.md) lists
 the one place for each common need. Interface rules (spacing, type sizes,
 buttons, menus, motion) are in
 [docs/design/design-language.md](docs/design/design-language.md).

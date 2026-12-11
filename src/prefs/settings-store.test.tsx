@@ -229,26 +229,6 @@ describe("file-backed settings", () => {
     expect(loadSettings().languageChosen).toBe(false);
   });
 
-  it("treats a new profile's seeded settings as no choices yet", async () => {
-    vi.mocked(storage.settingsFillDefaults).mockImplementation(
-      async (defaults) => ({
-        value: { ...defaults, disabledBuiltinSkills: ["poem"] },
-        rev: 2,
-      }),
-    );
-    // What Rust seeds a new profile with: the optional skills off.
-    boot({ disabledBuiltinSkills: ["poem"] }, { newProfile: true, rev: 1 });
-    const settings = loadSettings();
-    expect(settings.languageChosen).toBe(false);
-    expect(settings.onboardingShown).toBe(false);
-    const sent = vi.mocked(storage.settingsFillDefaults).mock.calls[0][0];
-    expect(sent.languageChosen).toBe(false);
-    expect(sent.disabledBuiltinSkills).toBeUndefined();
-    expect(storage.settingsGet).not.toHaveBeenCalled();
-    await act(async () => {});
-    expect(loadSettings().languageChosen).toBe(false);
-  });
-
   it("doesn't put the defaults back over changes when it reloads with an empty snapshot", async () => {
     // A window booted after a corrupt settings.json replays an empty snapshot on
     // every reload; Rust only fills missing fields and answers with the live ones.

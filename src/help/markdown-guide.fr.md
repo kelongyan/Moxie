@@ -160,9 +160,9 @@ Outre l'éditeur WYSIWYG et le mode source (`Cmd+/`), Moxie offre trois façons 
 
 Tous se trouvent dans le menu **Présentation** et dans **Réglages → Éditeur et apparence → Affichage**. Chacun est un seul réglage pour tout Moxie : changez-le dans n'importe quelle fenêtre et chaque onglet de chaque fenêtre change avec lui, les documents que vous ouvrez ensuite s'y affichent, et Moxie s'y rouvre la fois suivante.
 
-**Présentation → Lecture seule** (aussi dans le menu contextuel d'un onglet) empêche toute modification d'un document : frappe, collage, dépôt, annulation, Moxie AI ou extensions. Un cadenas à côté du titre l'indique ; cliquez dessus pour rendre le document de nouveau modifiable.
+**Présentation → Lecture seule** (aussi dans le menu contextuel d'un onglet) empêche toute modification d'un document : frappe, collage, dépôt, annulation ou Moxie AI. Un cadenas à côté du titre l'indique ; cliquez dessus pour rendre le document de nouveau modifiable.
 
-**Présentation → Palette de commandes…** (`Cmd+Shift+P`) trouve tout ce que font les menus, ainsi que chaque commande ajoutée par une extension, en tapant quelques lettres de son nom. Elle change aussi l'apparence (claire, sombre ou celle du système) et le thème de l'éditeur, et active ou désactive Moxie AI. **Édition → Rechercher et remplacer…** (`Cmd+F`) cherche dans le document, **Édition → Remplacer…** (`Cmd+Option+F`) l'ouvre avec la ligne de remplacement, et `Cmd+G` passe à l'occurrence suivante.
+**Présentation → Palette de commandes…** (`Cmd+Shift+P`) trouve tout ce que font les menus en tapant quelques lettres de son nom. Elle change aussi l'apparence (claire, sombre ou celle du système) et le thème de l'éditeur, et active ou désactive Moxie AI. **Édition → Rechercher et remplacer…** (`Cmd+F`) cherche dans le document, **Édition → Remplacer…** (`Cmd+Option+F`) l'ouvre avec la ligne de remplacement, et `Cmd+G` passe à l'occurrence suivante.
 
 L'onglet **Plan** de la barre latérale liste les titres du document ; cliquez sur l'un d'eux pour vous y rendre. Un clic droit sur le plan propose **Tout déplier** et **Tout replier**, ou `Option`-clic (`Alt`-clic) sur la flèche d'un titre les déplie ou les replie tous d'un coup.
 
@@ -189,7 +189,7 @@ L'arbre est aussi un petit gestionnaire de fichiers. Le nom du dossier parent, a
 
 Faites glisser des fichiers depuis le Finder ou l'Explorateur de fichiers sur la fenêtre pour les ouvrir : les documents s'ouvrent dans des onglets, les images vont dans le document là où vous les lâchez, et un dossier s'ouvre dans la barre latérale. **Fichier → Copier le chemin** copie le chemin complet du document au premier plan.
 
-Depuis un terminal, `textus notes.md` ouvre un fichier dans Moxie ; **Réglages → Général** installe la commande `textus` si elle n'est pas encore là. Elle en fait plus sans ouvrir de fenêtre : `textus search <mots>` les trouve dans les fichiers d'un dossier, `textus read` affiche un PDF ou un fichier Word en Markdown, et `textus help` liste toutes les commandes, y compris celles des plugins.
+Depuis un terminal, `textus notes.md` ouvre un fichier dans Moxie ; **Réglages → Général** installe la commande `textus` si elle n'est pas encore là. Elle en fait plus sans ouvrir de fenêtre : `textus search <mots>` les trouve dans les fichiers d'un dossier, `textus read` affiche un PDF ou un fichier Word en Markdown, et `textus help` liste toutes les commandes.
 
 **Fichier → Ouvrir…** ouvre aussi un document Word (`.docx`), tout comme le déposer sur la fenêtre : il devient un nouveau document Markdown du même nom, pas encore enregistré, avec ses titres, listes, tableaux, liens, notes de bas de page et images. Les images vont, à l'enregistrement, là où **Réglages → Éditeur et apparence → Images** place les images collées, et **Enregistrer** propose un fichier `.md` à côté du fichier Word. Une partie de la mise en forme peut différer ; le fichier Word lui-même n'est jamais modifié. Sur ordinateur uniquement.
 
@@ -201,13 +201,13 @@ Activez **Réglages → Général → Application → Rester ouvert en arrière-
 
 **Fichier → Exporter** enregistre le document en HTML ou en PDF ; avec [Pandoc](https://pandoc.org) installé, aussi en Word (`.docx`), OpenDocument, RTF, EPUB, LaTeX et d'autres formats. Sur Mac, **Réglages → Éditeur et apparence → Exporter les PDF en couleurs claires** imprime un PDF sur fond blanc dans les couleurs claires de votre thème, même quand vous écrivez en mode sombre.
 
-## Extensions, thèmes et compétences
+## Thèmes
 
-**Réglages → Extensions → En obtenir plus** liste des extensions, des thèmes et des compétences à ajouter : touches Vim et Emacs, lecteur PDF, graphiques, graphe de connaissances, outils d'écriture et plus encore. Chacun a un seul bouton, **Installer**, puis **Mettre à jour**, **Désactiver** ou **Activer**, et **Désinstaller** dans le menu à côté. La page d'une extension montre comment s'en servir, et ses commandes apparaissent dans le menu **Extensions** et dans la palette de commandes.
+**Réglages → Éditeur et apparence → Thème de l'éditeur** choisit le thème du document, et **Apparence** au-dessus choisit clair, sombre ou celui du système. **Importer du CSS…** ajoute un thème depuis un fichier `.css` ; **Exporter en CSS…** enregistre le thème actif comme point de départ à modifier, et **CSS personnalisé** applique vos propres règles par-dessus.
 
 ## Obtenir de l'aide
 
-**Aide → Signaler un problème…** (aussi dans **Réglages → Général**, sous Aide) ouvre un court formulaire. Indiquez de quel type de signalement il s'agit, quelle partie de Moxie il concerne et, pour un bug, sa gravité, puis ce qui n'a pas marché ; Moxie ajoute sa version, votre système, vos extensions, vos réglages sans rien de privé et les erreurs récentes, le tout affiché avant tout envoi. **Envoyer** le dépose pour vous comme ticket sur GitHub, sans compte GitHub, et vous donne son numéro ; **Envoyer sur GitHub** ouvre plutôt le formulaire de GitHub ; **Copier** le met dans le presse-papiers pour une discussion ou un e-mail. Ce que vous écrivez devient un ticket public ; l'e-mail ou l'identifiant WeChat que vous laissez, si nous pouvons vous poser d'autres questions, ne va qu'à l'équipe.
+**Aide → Signaler un problème…** (aussi dans **Réglages → Général**, sous Aide) ouvre un court formulaire. Indiquez de quel type de signalement il s'agit, quelle partie de Moxie il concerne et, pour un bug, sa gravité, puis ce qui n'a pas marché ; Moxie ajoute sa version, votre système, vos réglages sans rien de privé et les erreurs récentes, le tout affiché avant tout envoi. **Envoyer** le dépose pour vous comme ticket sur GitHub, sans compte GitHub, et vous donne son numéro ; **Envoyer sur GitHub** ouvre plutôt le formulaire de GitHub ; **Copier** le met dans le presse-papiers pour une discussion ou un e-mail. Ce que vous écrivez devient un ticket public ; l'e-mail ou l'identifiant WeChat que vous laissez, si nous pouvons vous poser d'autres questions, ne va qu'à l'équipe.
 
 **Réglages → Général → Aide** permet aussi de revoir le tutoriel de bienvenue, d'ouvrir les guides et d'accéder à **À propos de Moxie**, avec la version et **Rechercher les mises à jour** (sur Mac, aussi **Moxie → Rechercher les mises à jour…**). **Aide → Rejoindre la communauté** ouvre la page de la communauté.
 

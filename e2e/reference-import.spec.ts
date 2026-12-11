@@ -7,7 +7,6 @@ import { openApp } from "./helpers";
 const workspace = {
   instructions: [],
   project_instructions: "",
-  skills: [],
   root: "/Users/me/Paper",
   style: null,
   library: [],

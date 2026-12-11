@@ -36,8 +36,7 @@ export function useSessionPaths(tabs: DocTab[]): void {
       writes.current = null;
     };
   }, []);
-  // A plugin's tab of a file (a PDF) reopens through its plugin.
-  const pathOf = (tab: DocTab) => tab.path ?? tab.view?.resource ?? null;
+  const pathOf = (tab: DocTab) => tab.path;
   const sessionPathsKey = tabs.map((tab) => pathOf(tab) ?? "").join("\n");
   useEffect(() => {
     if (!canUseWindows || !ready) return;

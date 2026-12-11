@@ -1,8 +1,7 @@
-// Settings › Export › Numbered headings, numbered as the Heading Numbers
-// plugin numbers them (catvinci.heading-numbers, `startOf`): from the
-// highest level, or the next one down when that level holds one heading,
-// the title, which stays unnumbered. Pandoc numbers from level 1, so the
-// numbered levels move up to start there.
+// Settings › Export › Numbered headings: from the highest level, or the next
+// one down when that level holds one heading, the title, which stays
+// unnumbered. Pandoc numbers from level 1, so the numbered levels move up to
+// start there.
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const HEADING = /^ {0,3}(#{1,6})(?=[ \t]|$)/;

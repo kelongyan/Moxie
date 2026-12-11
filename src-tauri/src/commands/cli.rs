@@ -8,7 +8,7 @@
 //!   otherwise (the AppImage) `~/.local/bin/textus`.
 //!
 //! The command keeps the name `textus`: it is what the packages install and
-//! what the plugin ecosystem's own scripts call.
+//! what the packages' own scripts call.
 //!
 //! Startup installs it quietly where no password is needed; Settings ›
 //! General retries. On Windows startup only writes the script: the user's

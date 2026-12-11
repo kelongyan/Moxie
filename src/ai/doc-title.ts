@@ -39,11 +39,7 @@ export function wantsAiTitle(markdown: string): boolean {
 /** A plain untitled draft the AI may name. */
 function namable(tab: DocTab): boolean {
   return (
-    !tab.path &&
-    !tab.view &&
-    !tab.helpDoc &&
-    !tab.importedFrom &&
-    wantsAiTitle(tab.content)
+    !tab.path && !tab.helpDoc && !tab.importedFrom && wantsAiTitle(tab.content)
   );
 }
 

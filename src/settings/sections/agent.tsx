@@ -21,7 +21,7 @@ import { SettingRow, VERBATIM_INPUT } from "./controls";
 import { explainError } from "../../utils/error-explain";
 
 // The AI category's model pickers, and rows for the project folder, global
-// writing instructions, skills and config folder. Those are files, so these
+// writing instructions and config folder. Those are files, so these
 // rows open them rather than embedding editors.
 
 /** Fired after a model list is fetched, so both pickers (writing and
@@ -276,7 +276,7 @@ export function ModelListRow({ t }: { t: Strings }) {
   );
 }
 
-/// The global config folder (agent.md and skills/, for every document),
+/// The global config folder (agent.md, for every document),
 /// opened in the file manager and created on first use.
 export function AgentWorkspaceSection({ t }: { t: Strings }) {
   const [error, setError] = useState<string | null>(null);

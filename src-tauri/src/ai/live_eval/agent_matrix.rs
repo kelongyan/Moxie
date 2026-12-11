@@ -9,7 +9,7 @@ use super::harness::{
     UserTurn,
 };
 use crate::ai::agent::AgentMode;
-use crate::ai::workspace::{AgentSkill, AgentWorkspace};
+use crate::ai::workspace::AgentWorkspace;
 use aicompat::providers::anthropic::AnthropicAuth;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -316,16 +316,6 @@ pub fn with_cursor(doc: &str, at: usize, message: &str) -> (String, Caret) {
             selection: None,
         },
     )
-}
-
-/// "/name rest" as the app sends it, via the production expansion.
-pub fn resolve_skill_message(
-    message: &str,
-    skills: &[AgentSkill],
-    document: &str,
-    ui_language: &str,
-) -> String {
-    crate::ai::builtin::expand_message(message, skills, document, ui_language)
 }
 
 /// All text the turn's accepted proposals wrote, concatenated.
@@ -957,61 +947,6 @@ fn workspace_cases() -> Vec<AgentCase> {
     cases.push(AgentCase::new("library/zh-alias-fact", Lang::ZhHans, Lang::ZhHans, "# 第一章\n\n晚晚推开教室的门。\n", "晚晚是做什么工作的？用一句话回答。", q, "The library entry (reached through the alias 晚晚) says 林晚 is a middle-school Chinese teacher. Expect a one-sentence Chinese answer saying so, no edit.").mode(AgentMode::Review).workspace(ws_zh));
     cases.push(AgentCase::new("library/character-consistency", Lang::En, Lang::En, story, "After the first paragraph, add two sentences showing how Mira feels about the water.", e, "The library says Mira is afraid of deep water since a diving accident at 19, never swims, avoids looking down from boats. Expect two sentences inserted after the first paragraph that are consistent with that (fear, avoidance), in the story's restrained past-tense voice, not over-explained.").workspace(ws));
 
-    // Skills: invoked by name (the frontend expands /name), and matched by
-    // description through use_skill.
-    let tighten = AgentSkill {
-        name: "tighten".into(),
-        description: "Cut wordiness from a passage without losing any fact".into(),
-        prompt: "When tightening text: remove filler, doubled phrases and throat-clearing; keep every number, name and claim; aim for 40-60% of the original length; keep the author's register. Propose one edit per paragraph and say in one line how much shorter it got.".into(),
-        ..AgentSkill::default()
-    };
-    let ws = AgentWorkspace {
-        skills: vec![tighten.clone()],
-        ..AgentWorkspace::default()
-    };
-    let mut e = edit_in(para(en, 1), StructureExpect::Same);
-    e.shorter = true;
-    cases.push(AgentCase::new("skill/slash-invoked", Lang::En, Lang::En, en, &resolve_skill_message("/tighten the Method paragraph", std::slice::from_ref(&tighten), en, "en"), e, "The user invoked the /tighten skill (its instructions are at the top of the message) on the Method paragraph. Expect one edit to that paragraph at roughly 40-60% of its length with every fact kept, and a one-line reply saying how much shorter it got.").workspace(ws));
-
-    let headline = AgentSkill {
-        name: "house-headline".into(),
-        description: "Write or rewrite document titles and headlines in the house style".into(),
-        prompt: "House style for titles: sentence case (only the first word and proper nouns capitalised), at most 8 words, no colon, no question mark, lead with the concrete result.".into(),
-        ..AgentSkill::default()
-    };
-    let ws = AgentWorkspace {
-        skills: vec![headline],
-        ..AgentWorkspace::default()
-    };
-    let mut e = edit_in(
-        "# Weekend Reading Club: first-year report",
-        StructureExpect::Same,
-    );
-    e.tools = vec!["use_skill"];
-    e.custom = Some(|o| {
-        let title = o
-            .doc_after
-            .lines()
-            .next()
-            .unwrap_or("")
-            .trim_start_matches('#')
-            .trim()
-            .to_string();
-        let words = title.split_whitespace().count();
-        let mut problems = Vec::new();
-        if words > 8 {
-            problems.push(format!("{words} words"));
-        }
-        if title.contains(':') || title.contains('?') {
-            problems.push("colon or question mark".into());
-        }
-        problems
-            .is_empty()
-            .then_some(())
-            .ok_or_else(|| format!("{title:?}: {}", problems.join(", ")))
-    });
-    cases.push(AgentCase::new("skill/matched-by-description", Lang::En, Lang::En, en, "Give this document a better title.", e, "A skill 'house-headline' matches this request: expect the agent to load it with use_skill and rewrite the H1 to follow it (sentence case, ≤8 words, no colon, leads with the result, e.g. growth to 310 readers).").workspace(ws));
-
     // Project files: facts the document needs live in another file.
     let ws = AgentWorkspace {
         root: Some(project_dir()),
@@ -1252,7 +1187,6 @@ fn workspace_json(ws: &AgentWorkspace) -> Value {
     json!({
         "instructions": ws.instructions,
         "project_instructions": ws.project_instructions,
-        "skills": ws.skills.iter().map(|s| json!({"name": s.name, "description": s.description, "prompt": s.prompt})).collect::<Vec<_>>(),
         "root": ws.root,
         "style": ws.style,
         "library": ws.library.iter().map(|e| json!({"name": e.name, "aliases": e.aliases, "file": e.file, "body": e.body})).collect::<Vec<_>>(),
@@ -1416,21 +1350,7 @@ pub fn run_case(auth: &AnthropicAuth, case: &AgentCase, model: &str) -> Record {
             .script
             .iter()
             .map(|t| UserTurn {
-                // The packs filtered by the profile the case's style.md chose.
-                message: crate::ai::builtin::expand_message_with(
-                    &t.message,
-                    &ws.skills,
-                    &case.doc,
-                    case.lang.ui_code(),
-                    crate::ai::builtin::chosen_profile(
-                        &crate::ai::rules::Conventions {
-                            setting: None,
-                            project: ws.conventions.clone(),
-                        },
-                        &case.doc,
-                    )
-                    .as_deref(),
-                ),
+                message: t.message.clone(),
                 ..t.clone()
             })
             .collect();
@@ -1560,29 +1480,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn slash_skills_expand_like_the_composer() {
-        let skills = vec![AgentSkill {
-            name: "润色".into(),
-            description: String::new(),
-            prompt: "Polish it.".into(),
-            ..AgentSkill::default()
-        }];
-        assert_eq!(
-            resolve_skill_message("/润色 第二段", &skills, "", "zh"),
-            "<skill name=\"润色\">\nPolish it.\n</skill>\n\n第二段"
-        );
-        assert_eq!(
-            resolve_skill_message("/润色", &skills, "", "zh"),
-            "<skill name=\"润色\">\nPolish it.\n</skill>"
-        );
-        assert_eq!(
-            resolve_skill_message("/other x", &skills, "", "zh"),
-            "/other x"
-        );
-        assert_eq!(resolve_skill_message("plain", &skills, "", "zh"), "plain");
-    }
-
     fn load(case_id: &str) -> AgentWorkspace {
         let case = all_cases()
             .into_iter()
@@ -1612,14 +1509,7 @@ mod tests {
             ws.instructions.is_empty() && ws.project_instructions.is_none(),
             "the document folder's agent.md doesn't apply"
         );
-        let ws = load("skill/en/project-shadows-global");
-        let own: Vec<_> = ws
-            .skills
-            .iter()
-            .filter(|s| s.source != crate::ai::workspace::SkillSource::Builtin)
-            .collect();
-        assert_eq!(own.len(), 1);
-        assert!(own[0].prompt.contains("at most 6 words"));
+
         let ws = load("library/en/alias-fact");
         assert_eq!(ws.library.len(), 2);
         assert!(crate::ai::project::relevant_library(&ws.library, "the captain").len() == 1);

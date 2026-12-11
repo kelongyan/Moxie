@@ -132,9 +132,9 @@ const onKeepIntersect = (entries: IntersectionObserverEntry[]) => {
 };
 
 /**
- * `drawWhenVisible` for heavy views (a plugin's frame): drawn as it comes
- * near, and undrawn again once it is three screens away, its height kept.
- * Without an IntersectionObserver or a scroller it draws once and stays.
+ * `drawWhenVisible` for heavy views: drawn as it comes near, and undrawn
+ * again once it is three screens away, its height kept. Without an
+ * IntersectionObserver or a scroller it draws once and stays.
  */
 export function drawWhileNear(
   el: HTMLElement,

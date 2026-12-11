@@ -4,7 +4,7 @@ import type { Settings } from "../prefs/SettingsContext";
 import { loadSettings } from "../prefs/settings-store";
 import { showQuickPick, type QuickPickItem } from "../ui/quick-pick";
 import { sendTourSignal } from "../utils/events";
-import { commands, commandShortcut, runCommand } from "./commands";
+import { commands, runCommand } from "./commands";
 import { runMenuAction } from "./menu/app-menu-actions";
 import {
   buildAppMenu,
@@ -14,7 +14,7 @@ import {
 } from "./menu/app-menu-model";
 
 /**
- * The command palette: every menu item and plugin command, found by typing.
+ * The command palette: every menu item and registered command, found by typing.
  * Read from the menu model and command registry, so nothing is listed twice.
  */
 export interface PaletteEntry {
@@ -46,11 +46,9 @@ export function paletteEntries(
     }
   };
   walk(menu, []);
-  const inMenu = new Set(
+  const inMenu = new Set<string>(
     out.flatMap(({ run }) =>
-      "menu" in run && "native" in run.menu
-        ? [run.menu.native.replace(/^plugin-command:/, "")]
-        : [],
+      "menu" in run && "native" in run.menu ? [run.menu.native] : [],
     ),
   );
   for (const c of registered)
@@ -69,10 +67,7 @@ function skipped(action: MenuAction): boolean {
 }
 
 /** The palette's entries as the app is now. */
-function currentEntries(
-  t: Strings,
-  { shortcuts, commandShortcuts }: Settings,
-): PaletteEntry[] {
+function currentEntries(t: Strings, { shortcuts }: Settings): PaletteEntry[] {
   return paletteEntries(
     buildAppMenu(t, shortcuts, NO_RECENTS),
     commands()
@@ -80,7 +75,7 @@ function currentEntries(
       .map((c) => ({
         id: c.id,
         title: c.title(t),
-        shortcut: commandShortcut(c, commandShortcuts) || undefined,
+        shortcut: c.shortcut || undefined,
       })),
   );
 }
@@ -96,10 +91,9 @@ export async function openCommandPalette(): Promise<void> {
 }
 
 /**
- * The palette with a plugin's own items first (Vim's Ex commands), for
- * textus.ui.pick's `commands`: one of those resolves its value, an entry of
- * the palette runs and resolves null, and Enter on text that matches nothing
- * resolves { typed: text }.
+ * The palette with caller-owned items first: one of those resolves its
+ * value, an entry of the palette runs and resolves null, and Enter on text
+ * that matches nothing resolves { typed: text }.
  */
 export async function pickWithCommands(
   own: QuickPickItem[],

@@ -124,9 +124,7 @@ test("an edit the debounce still holds is kept on leaving", async ({
   await page.keyboard.type("!");
   // Straight away, before the listener reports it.
   await page.reload();
-  await expect(page.locator(`${editor} h1`)).toContainText(
-    "Welcome to Moxie!",
-  );
+  await expect(page.locator(`${editor} h1`)).toContainText("Welcome to Moxie!");
 });
 
 test("Open adds a file as a document of its own, and the Documents menu goes back", async ({

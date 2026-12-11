@@ -6,14 +6,13 @@ import { parseRememberResult, type RememberResult } from "./MemoryChip";
 import { proposalRuns } from "./ProposalGroup";
 import { noteRunsOf } from "./CommentCard";
 import { memoryRunsOf } from "./memory-pass";
-import { OFFER_SKILL, parseSkillOffer } from "./SkillOfferChip";
 import { PAPER_TURN, parsePaperCard } from "../paper/paper-store";
 import { OUT_OF_STEPS } from "./out-of-steps";
 
 /**
  * A conversation's turns read for the panel: which tool calls are edit
- * proposals, notes, memories, a paper, a skill offered, and how several in a
- * row show as one card. Then each turn's item - what it shows as, or nothing.
+ * proposals, notes, memories, a paper, and how several in a row show as one
+ * card. Then each turn's item - what it shows as, or nothing.
  */
 
 /** A proposal, and the selection its request went out with: the live one
@@ -94,10 +93,6 @@ export type ChatItem =
       kind: "notes";
       run: Transcript["noteRuns"] extends Map<string, infer R> ? R : never;
     }
-  | {
-      kind: "skillOffer";
-      offer: NonNullable<ReturnType<typeof parseSkillOffer>>;
-    }
   | { kind: "paper"; info: NonNullable<ReturnType<typeof parsePaperCard>> }
   | { kind: "memories"; callIds: string[] }
   /** The model stopped at its step limit. */
@@ -130,15 +125,12 @@ export function itemOf(turn: AgentTurn, t: Transcript): ChatItem {
       return run.length ? { kind: "notes", run } : NONE;
     }
     // Shown by their results.
-    if ([OFFER_SKILL, PAPER_TURN, "remember"].includes(turn.name)) return NONE;
+    if ([PAPER_TURN, "remember"].includes(turn.name)) return NONE;
   }
   if (turn.kind === "ToolResult") {
     const id = turn.call_id;
     // A proposal's or a note's card is its result.
     if (t.proposals.has(id) || t.noteRuns.has(id)) return NONE;
-    const offer =
-      id.startsWith(`${OFFER_SKILL}-`) && parseSkillOffer(turn.output);
-    if (offer) return { kind: "skillOffer", offer };
     const paper = parsePaperCard(id, turn.output);
     if (paper) return { kind: "paper", info: paper };
     // A remember that saved nothing (a duplicate) shows as any result.

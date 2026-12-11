@@ -30,7 +30,6 @@ import { Select } from "../../ui/Select";
 import { appDrawsWindowFrame } from "../../platform/window-chrome";
 import { canExportPdf, canExportWithPandoc } from "../../platform/capabilities";
 import { isMacPlatform } from "../../platform/os";
-import { openExtensionsTab } from "./extensions-tab";
 
 /** Editor & Appearance: the theme, the window's layout and view modes, and how Markdown is typed and shown. */
 export function EditorPage({
@@ -39,7 +38,6 @@ export function EditorPage({
   setSettings,
   phone,
   percent,
-  openPage,
   docPath = null,
 }: SettingsPageProps) {
   const tracking = useSyncExternalStore(subscribeTracking, trackingShown);
@@ -47,13 +45,7 @@ export function EditorPage({
   return (
     <>
       <SettingsGroup title={t.navTheme}>
-        <ThemeSection
-          t={t}
-          onMore={() => {
-            openExtensionsTab("themes");
-            openPage("extensions");
-          }}
-        />
+        <ThemeSection t={t} />
       </SettingsGroup>
       {/* How the text is set, and the window's own. */}
       <SettingsGroup title={t.settingsTextGroup}>

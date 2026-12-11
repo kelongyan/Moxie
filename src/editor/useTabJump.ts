@@ -5,8 +5,6 @@ import { useLatest } from "../utils/hooks/useLatest";
 import { revealHeading, revealNthHeading } from "./markdown/heading-jump";
 import { applyEditorCaret, placeEditorCaret } from "./modes/mode-switch";
 import { onTabJump, takeTabJump, type TabJump } from "./tab-jump";
-import type { Ctx } from "@milkdown/kit/ctx";
-import type { DocumentPlace } from "../plugins/app-bridge";
 
 /** This tab's editor carries out the jump its opener left once mounted and
  *  on screen. `initialValue` is the markdown a caret offset counts into. */
@@ -16,8 +14,6 @@ export function useTabJump(
   isActive: boolean,
   initialValue: string,
   typewriter: boolean,
-  /** Goes to a place a plugin opened the document at. */
-  revealPlace: (ctx: Ctx, place: DocumentPlace) => void,
 ) {
   const runReady = run(() => true) === true;
   const mountedValue = useRef(initialValue);
@@ -30,7 +26,6 @@ export function useTabJump(
           revealHeading(ctx.get(editorViewCtx), jump.anchor);
         else if (jump.kind === "outline")
           revealNthHeading(ctx.get(editorViewCtx), jump.index);
-        else if (jump.kind === "place") revealPlace(ctx, jump.place);
         // An offset past the end lands at the end. In Typewriter Mode the caret's
         // line goes to the middle.
         else if ("pos" in jump.at)
@@ -48,7 +43,7 @@ export function useTabJump(
             typewriterRef.current,
           );
       }),
-    [run, typewriterRef, revealPlace],
+    [run, typewriterRef],
   );
   useEffect(() => {
     if (!isActive || !runReady) return;

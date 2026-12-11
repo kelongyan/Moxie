@@ -33,16 +33,15 @@ The pieces:
 | A long press on touch                      | `utils/hooks/useLongPress.ts`                                                                                        |
 | Telling a screen reader                    | `announce` (`ui/announce.ts`)                                                                                        |
 
-## Loading, platforms and plugins
+## Loading and platforms
 
-| Need                                          | Use                                                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Loading code on first use                     | `lazyModule` (`lazy/lazy-module.ts`), `lazyComponent` (`lazy/lazy-component.ts`)                 |
-| Whether this platform can do something        | a flag in `platform/capabilities.ts`, never a check of the OS                                    |
-| The phone layout                              | `usePhoneLayout` (`ui/usePhoneLayout.ts`)                                                        |
-| Calling the backend                           | the areas in `platform/ipc.ts` ([recipes.md](recipes.md#add-a-backend-command))                  |
-| Telling plugins about something in the window | `emitPluginEvent` (`plugins/app-bridge.ts`), as `plugins/panels-state.ts` does                   |
-| Letting go of what is out of sight            | `keepLoaded` / `useKeptLoaded` (`utils/kept-loaded.ts`), `onMemoryIdle` (`utils/memory-idle.ts`) |
+| Need                                   | Use                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Loading code on first use              | `lazyModule` (`lazy/lazy-module.ts`), `lazyComponent` (`lazy/lazy-component.ts`)                 |
+| Whether this platform can do something | a flag in `platform/capabilities.ts`, never a check of the OS                                    |
+| The phone layout                       | `usePhoneLayout` (`ui/usePhoneLayout.ts`)                                                        |
+| Calling the backend                    | the areas in `platform/ipc.ts` ([recipes.md](recipes.md#add-a-backend-command))                  |
+| Letting go of what is out of sight     | `keepLoaded` / `useKeptLoaded` (`utils/kept-loaded.ts`), `onMemoryIdle` (`utils/memory-idle.ts`) |
 
 ## Text, links and folders
 
@@ -59,7 +58,7 @@ The pieces:
 | Rewriting links when a note moves                        | `links/link-rewrite.ts`                                                                                        |
 | Front matter                                             | `utils/frontmatter.ts`                                                                                         |
 | `\|` in a table cell                                     | `editor/tables/cell-pipes.ts`                                                                                  |
-| How the folder is written, whichever app made it         | `conventions` (Rust `src-tauri/src/conventions/`, `fs.folderConventions`; plugins `files.conventions`)         |
+| How the folder is written, whichever app made it         | `conventions` (Rust `src-tauri/src/conventions/`, `fs.folderConventions`)                                      |
 
 ## Moxie AI
 
@@ -77,4 +76,3 @@ To build on it:
 | Streaming text in                          | `ai/stream-reveal.ts`                                                                              |
 | Sources as footnotes                       | `ai/citations.ts`                                                                                  |
 | A provider and its models                  | `ai/provider-catalog.ts`, Rust `crates/aicompat` (no Tauri inside)                                 |
-| From a plugin                              | `textus.ai.registerTool` (a tool the AI may call), `ai.state()` / `ai.onDidChangeState`            |

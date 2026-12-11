@@ -1,5 +1,5 @@
-//! The tools that reach past the document: comments, skills, memory, and
-//! the project folder's files.
+//! The tools that reach past the document: comments and the project
+//! folder's files.
 
 use super::*;
 
@@ -17,59 +17,6 @@ pub(super) fn add_comment(ctx: &ToolContext, arguments: &str) -> String {
     match crate::ai::doc_blocks::check_target(ctx.document, &parsed) {
         Ok(()) => format!("{COMMENT_ADDED} - the user sees it with a button that jumps to the passage. Don't repeat it in your reply."),
         Err(problem) => problem,
-    }
-}
-
-pub(super) const USE_SKILL_TOOL_NAME: &str = "use_skill";
-
-/// Returns a skill's full instructions on demand, with its declared
-/// reference-pack sections; the system prompt carries only names and
-/// descriptions. A pack loads by name too (`standards-fr#dialogue`).
-pub(super) fn use_skill(ctx: &ToolContext, arguments: &str) -> String {
-    let name = serde_json::from_str::<serde_json::Value>(arguments)
-        .ok()
-        .and_then(|v| {
-            v.get("name")
-                .and_then(|n| n.as_str())
-                .map(|s| s.trim().to_string())
-        })
-        .unwrap_or_default();
-
-    let skill = ctx.skills.iter().find(|s| s.name == name);
-    match skill {
-        Some(skill) if skill.invocation == Invocation::UserOnly => format!(
-            "The skill `{name}` runs only when the user types /{name}. Handle this request without it."
-        ),
-        Some(skill) => format!(
-            "Instructions for skill `{name}` - follow them for this request:\n\n{}",
-            builtin::expand_skill(
-                skill,
-                ctx.document,
-                ctx.ui_language,
-                "",
-                builtin::chosen_profile(ctx.conventions, ctx.document).as_deref(),
-            )
-        ),
-        None if name == crate::ai::agent::APP_GUIDE => format!(
-            "The app guide - answer from it:\n\n{}",
-            crate::ai::agent::app_guide()
-        ),
-        None => match builtin::load_reference(&name, ctx.document, ctx.ui_language) {
-            Some(text) => format!("Reference `{name}` - apply it to this request:\n\n{text}"),
-            None => {
-                let available: Vec<&str> = ctx
-                    .skills
-                    .iter()
-                    .filter(|s| s.offered_to_model())
-                    .map(|s| s.name.as_str())
-                    .collect();
-                format!(
-                    "No skill named `{name}`. Available skills: {}. Reference packs: {} (add #section for one section).",
-                    available.join(", "),
-                    builtin::reference_pack_names().join(", ")
-                )
-            }
-        },
     }
 }
 

@@ -147,12 +147,12 @@ pub struct Note {
 #[serde(rename_all = "camelCase")]
 pub enum Grounding {
     /// None of them was shown to the researcher (a page the provider's own
-    /// search cited, an address from a plugin), or the note is older than
+    /// search cited, an address from a tool), or the note is older than
     /// the checks.
     #[default]
     Unchecked,
     /// Cited by an address nothing showed it: no search, read or the
-    /// provider's own search (a plugin's or a tool's, or one made up).
+    /// provider's own search (a tool's, or one made up).
     Unread,
     /// Search snippets or abstracts only.
     Snippet,
@@ -259,7 +259,6 @@ pub struct PaperRequest {
 #[cfg_attr(test, specta::specta)]
 pub async fn ai_paper_run(
     app: tauri::AppHandle,
-    window: tauri::Window,
     request: PaperRequest,
     channel: Channel<PaperEvent>,
 ) -> Result<Paper, String> {
@@ -364,7 +363,6 @@ pub async fn ai_paper_run(
                 project.as_deref(),
                 paper_folder.is_some(),
                 entry.supports_vision,
-                crate::ai::agent::installed_tools(&app, window.label()).await,
             );
             let kit = research::Kit {
                 tools: &tools,

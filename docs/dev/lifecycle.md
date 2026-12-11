@@ -1,12 +1,11 @@
 # Launching, closing and quitting
 
 How a Moxie process starts, what keeps it running, and how it ends:
-background mode and its tray icon, plugins' scheduled jobs, and updates.
+background mode and its tray icon, and updates.
 The code is `src-tauri/src/lib.rs` (setup and the run loop),
 `src-tauri/src/launch.rs` (files to open), `src-tauri/src/editor_windows.rs`
-(the windows), `src-tauri/src/background/`, `src-tauri/src/schedule/` and
-`src-tauri/src/menu.rs` (`quit`). The desktop app only; iOS has one
-window that the system manages.
+(the windows), `src-tauri/src/background/` and `src-tauri/src/menu.rs`
+(`quit`). The desktop app only; iOS has one window that the system manages.
 
 ## Launching
 
@@ -82,15 +81,6 @@ adds it, from the `-dev` package CI installs), the AppImage carries the
 library, the `.rpm` recommends it, and the Arch package lists it as an
 optional dependency. GNOME shows no tray icons without the AppIndicator
 extension.
-
-## Plugins' scheduled jobs
-
-A plugin can schedule a job (`textus.schedule`; desktop only). Rust keeps
-the jobs in `plugins/schedule.json` and one timer for the soonest
-(`src-tauri/src/schedule/`). A due job shows its notification from Rust
-and hands its `run` to a window's plugins; with no window open, Rust opens
-the hidden `background-host` window to run it (`src/plugins/background/`,
-`schedule/host.rs`) and closes it once the jobs have run.
 
 ## Updates
 

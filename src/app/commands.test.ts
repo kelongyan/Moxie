@@ -5,7 +5,7 @@ import {
   registerCommand,
   runCommand,
 } from "./commands";
-import { registerSidebarTab, sidebarTab, sidebarTabs } from "./sidebar-tabs";
+import { sidebarTab, sidebarTabs } from "./sidebar-tabs";
 import { resolveStrings } from "../i18n/strings";
 
 describe("commands", () => {
@@ -35,18 +35,10 @@ describe("commands", () => {
 });
 
 describe("sidebar tabs", () => {
-  it("are Files and Outline, then any added", () => {
+  it("are Files and Outline, and an id no longer there is Files", () => {
     const t = resolveStrings("en");
     expect(sidebarTabs().map((tab) => tab.id)).toEqual(["tree", "outline"]);
-    const remove = registerSidebarTab({
-      id: "example",
-      label: () => "Example",
-      Icon: () => null,
-      Panel: () => null,
-    });
-    expect(sidebarTabs().at(-1)?.label(t)).toBe("Example");
-    remove();
-    // One no longer there is Files.
+    expect(sidebarTab("tree").label(t)).toBe(t.treeTab);
     expect(sidebarTab("example").id).toBe("tree");
   });
 });

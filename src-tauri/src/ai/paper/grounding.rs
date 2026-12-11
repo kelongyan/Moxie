@@ -2,7 +2,7 @@
 //! its figures among theirs, and the passage it rests on kept beside it. The
 //! words are what the sources showed the researcher (`WebPlan::seen`); a
 //! source never shown (one the provider's own search cited, an address a
-//! plugin gave) can't be checked, and isn't.
+//! tool gave) can't be checked, and isn't.
 
 use super::checks::{cited_link, Problem};
 use super::Note;

@@ -1,7 +1,7 @@
 import { fs } from "../platform/ipc";
 
-/** A project's own settings, which go with the folder: plugin values under
- *  "plugins", the folder's conventions under "conventions". */
+/** A project's own settings, which go with the folder: the folder's
+ *  conventions under "conventions". */
 export const projectSettingsFile = (root: string) =>
   `${root.replace(/[\\/]+$/, "")}/.moxie/settings.json`;
 

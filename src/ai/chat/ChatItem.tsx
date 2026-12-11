@@ -5,7 +5,6 @@ import { MemoryChip } from "./MemoryChip";
 import { ProposalCard, notMadeLine } from "./ProposalCard";
 import { ProposalGroup } from "./ProposalGroup";
 import { CommentCard, CommentGroup } from "./CommentCard";
-import { SkillOfferChip } from "./SkillOfferChip";
 import { PaperCard } from "../paper/lazy";
 import type { ChatItem as Item, Transcript } from "./chat-transcript";
 import type { ChatMessagesProps } from "./chat-messages-types";
@@ -14,8 +13,8 @@ import "../revision/pending-picture.css";
 
 /**
  * One item of the conversation, drawn as its kind is: a proposal's card or
- * a run of them, notes, memories, a paper, a skill offered, the step limit,
- * or a plain turn with its thinking. What every item needs - the words, the
+ * a run of them, notes, memories, a paper, the step limit, or a plain turn
+ * with its thinking. What every item needs - the words, the
  * actions on proposals and notes - comes from the list, not through each.
  */
 
@@ -150,12 +149,6 @@ export function ChatItem({
           labels={labels}
           onLocateText={c.onLocateText}
         />
-      );
-    case "skillOffer":
-      return (
-        <div className={revealed("agent-memory-group")} style={style}>
-          <SkillOfferChip offer={item.offer} docPath={c.docPath} />
-        </div>
       );
     case "paper":
       return (

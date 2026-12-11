@@ -49,19 +49,19 @@ const entry = (over: Partial<LibraryEntry>): LibraryEntry => ({
   ...over,
 });
 
-const workspace = (over: Partial<AgentWorkspaceInfo>): AgentWorkspaceInfo => ({
-  instructions: [],
-  project_instructions: null,
-  skills: [],
-  root: "/novel",
-  root_source: "chosen",
-  style: null,
-  library: [],
-  conventions: { profiles: [], options: {} },
-  memories: { items: [], chars: 0, cap: 4000, forgotten: [] },
-  remember: true,
-  ...over,
-});
+const workspace = (over: Partial<AgentWorkspaceInfo>): AgentWorkspaceInfo =>
+  ({
+    instructions: [],
+    project_instructions: null,
+    root: "/novel",
+    root_source: "chosen",
+    style: null,
+    library: [],
+    conventions: { profiles: [], options: {} },
+    memories: { items: [], chars: 0, cap: 4000, forgotten: [] },
+    remember: true,
+    ...over,
+  }) as AgentWorkspaceInfo;
 
 function renderTab(info: AgentWorkspaceInfo, libraryUse = null as never) {
   const handlers = {
@@ -114,17 +114,6 @@ describe("the Project tab", () => {
       t.memoryRememberedHint,
     ])
       expect(screen.getByText(hint)).toBeInTheDocument();
-  });
-
-  it("leaves the skills to the slash menu", () => {
-    renderTab(
-      workspace({
-        skills: [
-          { name: "outline", description: "Outline the piece" },
-        ] as never,
-      }),
-    );
-    expect(screen.queryByText("/outline")).not.toBeInTheDocument();
   });
 });
 

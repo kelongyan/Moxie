@@ -33,8 +33,6 @@ export function nativeMenuLabels(t: Strings): Record<string, string> {
     "menu:format": t.menuFormat,
     "menu:view": t.menuView,
     "menu:view-mode": t.menuViewMode,
-    "menu:plugins": t.menuPlugins,
-    "plugin-commands-none": t.menuNoPluginCommands,
     "menu:window": t.menuWindow,
     "menu:help": t.menuHelp,
     "predefined:about": named(t.menuAbout),

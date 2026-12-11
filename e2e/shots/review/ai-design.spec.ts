@@ -150,11 +150,6 @@ for (const scheme of ["light", "dark"] as const) {
       load_agent_workspace: {
         instructions: ["- 人名第一次出现时写全名"],
         project_instructions: "- 引用原文时一字不改\n- 笔记用短句",
-        skills: [
-          { name: "tighten", description: "", prompt: "", source: "builtin" },
-          { name: "proofread", description: "", prompt: "", source: "builtin" },
-          { name: "translate", description: "", prompt: "", source: "builtin" },
-        ],
         root: "/notes/红楼梦笔记",
         style:
           "---\nconventions: zh\n---\n# 文风\n\n- 短句为主，少用“其实”“可以说”\n- 引文保持原文用字\n- 每段先下判断，再给依据\n",

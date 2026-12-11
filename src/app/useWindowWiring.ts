@@ -128,7 +128,6 @@ export function useWindowWiring({
   const actions = useDocumentActions({
     tabState,
     openFile,
-    removeTab: docs.removeTab,
     saveTab: docs.saveTab,
   });
 
@@ -159,14 +158,9 @@ export function useWindowWiring({
     pandocSettings: settings,
     onOpenSettings: shell.settingsOpening.openSettings,
     onCheckUpdates: shell.settingsOpening.openUpdates,
-    onOpenPluginSettings: shell.settingsOpening.openPluginSettings,
     onToggleTypewriter: () =>
       setSettings({ typewriterMode: !settings.typewriterMode }),
     onToggleSidebar: panels.toggleSidebar,
-    showSidebarTab: (id: string) => {
-      panels.setPanelMode(id);
-      panels.setPanelOpen(true);
-    },
     onToggleAgentPanel: panels.toggleAgentPanel,
     onOpenAgentPanel: () => {
       if (!panels.agentPanel.open) panels.toggleAgentPanel();

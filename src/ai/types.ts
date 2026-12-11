@@ -4,7 +4,6 @@ import type {
   ThinkingLevel as Thinking,
   WebSource as Source,
 } from "../platform/bindings/ai-agent";
-import type { AgentMode } from "../prefs/settings-values";
 
 /** The operations a propose_edit call can carry. Keep in step with the
  *  backend's EDIT_ACTIONS, which validates proposals against it. */
@@ -52,26 +51,6 @@ export interface EditProposal {
     /** Still being made: the document shows its frame until it comes. */
     pending?: boolean;
   };
-}
-
-/** One skill, from the global or the project's skills folder. The prompt is
- *  used when the user forces a skill manually. */
-export interface AgentSkill {
-  name: string;
-  description: string;
-  prompt: string;
-  /** Optional so a minimal skill still type-checks. */
-  category?: string | null;
-  invocation?: "both" | "userOnly" | "hidden";
-  source?: "builtin" | "global" | "project";
-  overridesBuiltin?: boolean;
-  modes?: AgentMode[];
-  labels?: Record<string, { label: string; hint: string }>;
-  aliases?: Record<string, string[]>;
-  packs?: string[];
-  version?: string | null;
-  basedOn?: string | null;
-  builtinUpdated?: boolean;
 }
 
 /**

@@ -79,22 +79,18 @@ describe("which CI jobs a pull request needs", () => {
     ).toEqual(NONE);
   });
 
-  it("runs native for the Markdown skills Rust embeds", () => {
+  it("runs native for the Markdown Rust embeds", () => {
     expect(
       edit([
-        "src-tauri/src/ai/skills/de-ai.md",
-        "src-tauri/src/ai/skills/packs/README.md",
+        "src-tauri/src/ai/live_eval/docs/product-en.md",
+        "src-tauri/src/ai/live_eval/docs/story-en.md",
       ]),
     ).toEqual(NATIVE);
   });
 
   it("runs e2e for the Markdown the frontend imports", () => {
     expect(
-      edit([
-        "src/help/markdown-guide.en.md",
-        "src/playground/samples/zh.md",
-        "src/theme/fixtures/theme-skill-reply.md",
-      ]),
+      edit(["src/help/markdown-guide.en.md", "src/playground/samples/zh.md"]),
     ).toEqual(E2E);
   });
 
@@ -220,7 +216,6 @@ describe("whether a pull request runs macOS, Windows and iOS", () => {
 
   it("runs them for code that differs between platforms", () => {
     for (const file of [
-      "src-tauri/src/schedule/notify/windows.rs",
       "src-tauri/src/commands/export/pdf_macos.rs",
       "src-tauri/src/lib.rs",
       "src-tauri/Cargo.toml",
@@ -234,11 +229,7 @@ describe("whether a pull request runs macOS, Windows and iOS", () => {
   });
 
   it("leaves them for after the merge otherwise", () => {
-    for (const file of [
-      "src-tauri/src/plugins/catalog.rs",
-      "src/editor/editor.ts",
-      "e2e/writing.spec.ts",
-    ])
+    for (const file of ["src/editor/editor.ts", "e2e/writing.spec.ts"])
       expect(onAll(file), file).toBe(false);
   });
 

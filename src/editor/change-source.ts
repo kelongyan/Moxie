@@ -1,29 +1,23 @@
 import { isHistoryTransaction } from "@milkdown/kit/prose/history";
-import {
-  Plugin,
-  PluginKey,
-  type EditorState,
-  type Transaction,
-} from "@milkdown/kit/prose/state";
+import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 
 /**
  * Who changed the document: the user typing, pasting or using the keyboard;
  * Moxie AI (an accepted proposal, a completion, a grammar fix); the file
- * reloaded from disk; a plugin through its API; or undo and redo. Where the
- * change is made marks its transaction; anything unmarked is the user's.
+ * reloaded from disk; or undo and redo. Where the change is made marks its
+ * transaction; anything unmarked is the user's.
  */
-export type ChangeSource = "user" | "ai" | "disk" | "plugin" | "history";
+export type ChangeSource = "user" | "ai" | "disk" | "history";
 
 const META = "moxie-change-source";
 
 /** Which of several changes since the last report is told: the user's
- *  first, so a plugin timing the user's writing never misses it. */
+ *  first, so anything timing the user's writing never misses it. */
 const RANK: Record<ChangeSource, number> = {
   user: 4,
   history: 3,
   ai: 2,
-  plugin: 1,
   disk: 0,
 };
 
@@ -82,9 +76,3 @@ export const changeSourcePlugin = $prose(() => {
     },
   } as ConstructorParameters<typeof Plugin>[0] & SourceSpec);
 });
-
-/** The source of the changes since this was last asked. */
-export function takeChangeSource(state: EditorState): ChangeSource {
-  const spec = key.get(state)?.spec as Partial<SourceSpec> | undefined;
-  return spec?.take?.() ?? "user";
-}
