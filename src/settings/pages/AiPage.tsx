@@ -31,17 +31,13 @@ import {
   AgentSystemPromptSection,
 } from "../sections/agent";
 import { SearchServiceSection } from "../sections/search-service";
-import {
-  BuiltinSkillsSection,
-  WritingConventionsRow,
-} from "../sections/skills";
+import { WritingConventionsRow } from "../sections/writing-conventions-row";
 import { Select } from "../../ui/Select";
 import {
   canDetachChat,
   canPickFolder,
   canRevealInFileManager,
 } from "../../platform/capabilities";
-import { openExtensionsTab } from "./extensions-tab";
 
 /** Moxie AI: its own switch, then the account and each feature beside the
  *  model it drives. With Moxie AI off every other row is hidden, so none
@@ -54,9 +50,7 @@ export function AiPage({
   marginAvailable,
   noMargin,
   onOpenFile,
-  onFilesDeleted,
   onClose,
-  openPage,
 }: SettingsPageProps) {
   return (
     <>
@@ -141,12 +135,7 @@ export function AiPage({
                   <Select
                     className="settings-select"
                     aria-label={t.agentDefaultModeLabel}
-                    // Create is made in Settings › Extensions now.
-                    value={
-                      settings.agentDefaultMode === "create"
-                        ? "write"
-                        : settings.agentDefaultMode
-                    }
+                    value={settings.agentDefaultMode}
                     onChange={(e) =>
                       setSettings({
                         agentDefaultMode: e.target.value as AgentMode,
@@ -213,8 +202,8 @@ export function AiPage({
             </SettingsGroup>
           )}
 
-          {/* Project files, instructions and skills only reach conversations, so
-              with chat off there is nothing here to set. */}
+          {/* Project files and instructions only reach conversations, so with
+              chat off there is nothing here to set. */}
           {settings.enableAskAi && (
             <>
               <SettingsGroup title={t.agentPersonalizationGroupLabel}>
@@ -232,32 +221,7 @@ export function AiPage({
                   onOpenFile={onOpenFile}
                   onClose={onClose}
                 />
-                {/* Skills are extensions, beside plugins and themes. */}
-                <SettingRow
-                  label={t.agentSkillsLabel}
-                  hint={t.extensionsSkillsMoved}
-                >
-                  <button
-                    type="button"
-                    className="text-button settings-inline-button"
-                    onClick={() => {
-                      openExtensionsTab("skills");
-                      openPage("extensions");
-                    }}
-                  >
-                    {t.extensionsSkillsOpen}
-                  </button>
-                </SettingRow>
               </SettingsGroup>
-
-              {/* Each mode's own skills, always on: with the modes, not
-                  among the skills added in Extensions. */}
-              <BuiltinSkillsSection
-                t={t}
-                onOpenFile={onOpenFile}
-                onFilesDeleted={onFilesDeleted}
-                onClose={onClose}
-              />
             </>
           )}
 

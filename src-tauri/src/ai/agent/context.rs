@@ -206,11 +206,10 @@ pub(super) fn asks_for_a_length(message: &str) -> bool {
 /// The language of what the user typed, in English ("Chinese"), or None
 /// when there is too little of it to tell. Text the message carries but the
 /// user didn't write - a selection, the text around the cursor, attached
-/// files, an expanded skill's instructions - is left out.
+/// files - is left out.
 pub(crate) fn message_language(message: &str) -> Option<&'static str> {
     let mut typed = message.to_string();
     for (open, close) in [
-        ("<skill name=", "</skill>"),
         ("<selected-text>", "</selected-text>"),
         ("<cursor>", "</cursor>"),
         ("<attached-file", "</attached-file>"),

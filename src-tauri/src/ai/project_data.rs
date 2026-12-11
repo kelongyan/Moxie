@@ -1,7 +1,7 @@
 //! What Moxie AI makes for a project folder - its memories and research
 //! papers - kept in Moxie's own config folder, not the user's:
 //! `<config>/textus/projects/<key>/`. The project's `.moxie/` keeps only
-//! what the user writes (agent.md, skills, style profile, library).
+//! what the user writes (agent.md, style profile, library).
 
 use crate::ai::workspace::project_dir;
 use sha2::{Digest, Sha256};

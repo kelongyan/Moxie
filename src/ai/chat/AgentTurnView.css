@@ -427,8 +427,7 @@ button.agent-context-chip:hover {
   color: var(--ui-muted);
 }
 
-.agent-memory-chip,
-.agent-theme-chip {
+.agent-memory-chip {
   align-self: flex-start;
   display: flex;
   flex-wrap: wrap;
@@ -456,26 +455,7 @@ button.agent-context-chip:hover {
   gap: 8px;
 }
 
-/* Why a skill the reply wrote needs a second look before it is saved. */
-.skill-offer-warning {
-  color: var(--ui-warning);
-}
-
-/* What a plugin the reply wrote asks to do, before Install: one line each,
-   on a row of their own under the buttons. */
-.agent-plugin-permissions {
-  flex-basis: 100%;
-  color: var(--ui-muted);
-}
-
-.agent-plugin-permissions ul {
-  margin: 0;
-  padding-left: var(--space-4);
-  color: var(--ui-text);
-}
-
-.agent-memory-chip-actions > button,
-.agent-theme-chip button {
+.agent-memory-chip-actions > button {
   padding: 0;
   border: 0;
   background: none;
@@ -484,86 +464,19 @@ button.agent-context-chip:hover {
   cursor: pointer;
 }
 
-/* The modes a skill is saved in, before Save. */
-/* The modes a skill applies in, quiet until clicked; ticked in a menu
-   beside it, which stays open for another. */
-.skill-mode-choice {
-  position: relative;
-  display: inline-flex;
-  margin-right: 8px;
-}
-
-.skill-mode-choice-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 4px;
-  border: none;
-  border-radius: var(--shape-pill);
-  corner-shape: round;
-  background: transparent;
-  color: var(--ui-muted);
-  font: inherit;
-  font-size: var(--text-secondary);
-  cursor: pointer;
-}
-
-.skill-mode-choice-button:disabled {
-  cursor: default;
-}
-
-.skill-mode-choice-button:hover:not(:disabled),
-.skill-mode-choice-button[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--ui-text) 6%, transparent);
-  color: var(--ui-text);
-}
-
-.skill-mode-choice-chevron {
-  transform: rotate(90deg);
-}
-
-.skill-mode-choice-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  min-width: 140px;
-  padding: 4px;
-}
-
-.skill-mode-choice-menu-up {
-  top: auto;
-  bottom: calc(100% + 4px);
-}
-
-.agent-memory-chip-actions > button + button::before,
-.agent-plugin-chip button + button::before {
+.agent-memory-chip-actions > button + button::before {
   content: "·";
   margin-right: 8px;
   color: var(--ui-muted);
 }
 
-.agent-memory-chip-actions > button:hover:not(:disabled),
-.agent-theme-chip button:hover:not(:disabled) {
+.agent-memory-chip-actions > button:hover:not(:disabled) {
   text-decoration: underline;
 }
 
-.agent-memory-chip-actions > button:disabled,
-.agent-theme-chip button:disabled {
+.agent-memory-chip-actions > button:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-/* Inside the reply, under the code block it installs. */
-.agent-theme-chip {
-  display: inline-flex;
-  margin-top: 8px;
-}
-
-.agent-theme-chip-name {
-  color: var(--ui-text);
 }
 
 .agent-memory-chip-error {
@@ -622,19 +535,4 @@ button.agent-context-chip:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ui-muted);
-}
-
-/* What the plugin's code shows will go wrong, under its install chip. */
-.agent-plugin-problems {
-  flex-basis: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  color: var(--ui-danger);
-}
-
-.agent-plugin-problems ul {
-  margin: 0;
-  padding-left: var(--space-4);
 }

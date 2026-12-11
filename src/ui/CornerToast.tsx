@@ -12,7 +12,7 @@ export interface CornerToastAction {
 
 /**
  * The one card in a window corner that tells or offers something without
- * stopping the user: an update, a plugin suggestion, drafts brought back.
+ * stopping the user: an update, a suggestion, drafts brought back.
  * One line, its buttons, an optional × and, with `details`, a line that
  * opens to say more. Never takes the focus. Placed in a CornerStack.
  */

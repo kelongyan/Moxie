@@ -63,23 +63,6 @@ pub fn read_setting(app: &AppHandle, key: &str) -> Option<Value> {
     settings.get(key).cloned()
 }
 
-/// Changes settings fields on Rust's own initiative and tells every window,
-/// as settings_patch does (`from` names no window, so every one applies it).
-pub fn patch_from_backend(app: &AppHandle, patch: Map<String, Value>) -> Option<u64> {
-    let stores = app.try_state::<Stores>()?;
-    let rev = stores.patch_settings(&patch);
-    emit_to_all(
-        app,
-        "settings-changed",
-        SettingsChanged {
-            rev,
-            patch,
-            from: String::new(),
-        },
-    );
-    Some(rev)
-}
-
 /// Delivers an event to every window, one by one: every event is
 /// window-addressed.
 pub(crate) fn emit_to_all<S: Serialize + Clone>(app: &AppHandle, event: &str, payload: S) {
@@ -221,9 +204,8 @@ pub(crate) fn apply_window_backgrounds(app: &AppHandle) {
     let color = pinned_background(&stores.settings.snapshot().0);
     for (label, window) in app.webview_windows() {
         // Only the windows the user sees: not the transparent tab-drag
-        // pill, the hidden PDF-export renderers or background host.
+        // pill or the hidden PDF-export renderers.
         if label == crate::tab_drag::DRAG_PILL_LABEL
-            || label == crate::schedule::HOST_LABEL
             || label.starts_with(crate::commands::export::PDF_EXPORT_LABEL_PREFIX)
         {
             continue;

@@ -23,6 +23,69 @@ pub struct FolderIndex {
     truncated: bool,
 }
 
+/// A document larger than this is left out: no notes file is.
+const MAX_DOCUMENT_BYTES: u64 = 4 * 1024 * 1024;
+/// The most text `folder_documents` hands over at once.
+const MAX_TOTAL_BYTES: u64 = 64 * 1024 * 1024;
+
+fn is_markdown(path: &Path) -> bool {
+    matches!(
+        crate::extract::extension_of(path).as_str(),
+        "md" | "markdown"
+    )
+}
+
+/// One document and its text.
+#[derive(Serialize)]
+#[cfg_attr(test, derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceDocument {
+    path: String,
+    /// From the folder, `/`-separated.
+    rel: String,
+    text: String,
+}
+
+#[derive(Serialize)]
+#[cfg_attr(test, derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceDocuments {
+    documents: Vec<WorkspaceDocument>,
+    /// The folder holds more than was read: a limit was reached.
+    truncated: bool,
+}
+
+fn documents_in(root: &Path) -> WorkspaceDocuments {
+    let walk = walk(root, &LIMITS, is_markdown);
+    let mut truncated = walk.truncated;
+    let mut total = 0;
+    let mut documents = Vec::new();
+    for file in walk.files {
+        let size = std::fs::metadata(&file.path).map_or(0, |m| m.len());
+        if size > MAX_DOCUMENT_BYTES {
+            continue;
+        }
+        if total + size > MAX_TOTAL_BYTES {
+            truncated = true;
+            break;
+        }
+        // Not UTF-8: not a document of ours.
+        let Ok(text) = std::fs::read_to_string(&file.path) else {
+            continue;
+        };
+        total += size;
+        documents.push(WorkspaceDocument {
+            path: file.path.to_string_lossy().to_string(),
+            rel: file.rel,
+            text,
+        });
+    }
+    WorkspaceDocuments {
+        documents,
+        truncated,
+    }
+}
+
 /// Every file under `root`, the way fd finds them (see crate::walk).
 fn index(root: &Path, limits: &Limits) -> FolderIndex {
     let walk = walk(root, limits, |_| true);
@@ -69,10 +132,8 @@ pub async fn index_folder(root: String) -> Result<FolderIndex, String> {
 /// in the sidebar updates. Refuses what `index_folder` refuses.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn folder_documents(
-    root: String,
-) -> Result<crate::plugins::workspace::WorkspaceDocuments, String> {
-    read_folder(root, crate::plugins::workspace::documents_in).await
+pub async fn folder_documents(root: String) -> Result<WorkspaceDocuments, String> {
+    read_folder(root, documents_in).await
 }
 
 /// File > Open Folder…: a folder picker. The home folder or a drive root is

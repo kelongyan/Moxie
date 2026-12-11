@@ -32,7 +32,7 @@ export interface SidebarTabProps {
 
 /**
  * A sidebar tab: an id (what ui-state remembers), its button's name and
- * icon, and the panel it opens. Plugins add tabs of the same shape.
+ * icon, and the panel it opens.
  */
 export interface SidebarTabDef {
   id: string;
@@ -91,28 +91,14 @@ const BUILT_IN: SidebarTabDef[] = [
   },
 ];
 
-const added: SidebarTabDef[] = [];
-
 /** The first tab, Files: where the sidebar opens with nothing remembered. */
 export const DEFAULT_SIDEBAR_TAB = "tree";
-
-/** Adds a tab after the built-in ones; the returned function takes it
- *  away again. An id already taken is refused. */
-export function registerSidebarTab(tab: SidebarTabDef): () => void {
-  if (sidebarTabs().some((t) => t.id === tab.id))
-    throw new Error(`A sidebar tab "${tab.id}" is already registered.`);
-  added.push(tab);
-  return () => {
-    const at = added.indexOf(tab);
-    if (at >= 0) added.splice(at, 1);
-  };
-}
 
 /** The tabs, in the header's order: as the user dragged them, a tab new
  *  since then where it comes. */
 export function sidebarTabs(): SidebarTabDef[] {
   const kept = getUiState("sidebarTabOrder");
-  return orderTabs([...BUILT_IN, ...added], Array.isArray(kept) ? kept : []);
+  return orderTabs(BUILT_IN, Array.isArray(kept) ? kept : []);
 }
 
 /** `tabs` in `order`, those it doesn't name kept after the one before them. */

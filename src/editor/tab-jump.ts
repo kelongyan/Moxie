@@ -1,5 +1,4 @@
 import type { CaretPlace } from "./tab-caret";
-import type { DocumentPlace } from "../plugins/app-bridge";
 
 /**
  * Where a tab's editor should put the reader once it is on screen, handed
@@ -12,9 +11,7 @@ export type TabJump =
   /** The outline's row: the document's `index`-th top-level heading. */
   | { kind: "outline"; index: number }
   /** A document reopened: the caret where it was left. */
-  | { kind: "caret"; at: CaretPlace }
-  /** A plugin opened it at a place: a block, a line, some words, a heading. */
-  | { kind: "place"; place: DocumentPlace };
+  | { kind: "caret"; at: CaretPlace };
 
 const pending = new Map<string, TabJump>();
 const listeners = new Set<(tabId: string) => void>();

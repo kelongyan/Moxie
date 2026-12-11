@@ -32,15 +32,6 @@ export default defineConfig({
       },
     },
     {
-      name: "plugins",
-      testDir: "./e2e/shots/plugins",
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 1200, height: 750 },
-        colorScheme: "light",
-      },
-    },
-    {
       name: "review",
       testDir: "./e2e/shots/review",
       use: {

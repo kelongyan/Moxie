@@ -1,5 +1,5 @@
 //! The `textus` terminal command. `main` asks `entry` first: a command runs
-//! here and the process exits before Tauri, a webview or a plugin starts;
+//! here and the process exits before Tauri or a webview starts;
 //! paths and a bare `textus` go on to the app as they always did.
 
 pub mod app;
@@ -9,7 +9,6 @@ mod local;
 mod table;
 #[cfg(test)]
 mod tests;
-pub mod tool_args;
 
 use ipc::{Reply, Request};
 use std::io::Write;
@@ -23,7 +22,7 @@ pub use handoff::SCRIPT_ENV;
 pub enum Mode {
     /// Files, folders, links or nothing: the app window.
     Gui,
-    /// A command (or a word that may be a plugin's).
+    /// A command from the table, a help flag, or a bare word.
     Cli,
 }
 
@@ -192,7 +191,10 @@ pub fn run(args: &[String], cwd: &Path, io: &mut Io, app: &dyn App) -> i32 {
         json: take_flag(&mut rest, &["--json"]),
     };
     let Some(command) = table::find(first) else {
-        return plugin_command(first, rest, &ctx, help_asked, io, app);
+        io.warn(&format!(
+            "'{first}' is not a textus command. See 'textus help'."
+        ));
+        return 2;
     };
     if help_asked {
         io.text(&table::usage(command));
@@ -240,74 +242,15 @@ fn to_app(
         .unwrap_or_else(|| Err("Moxie isn't running.".into()))
 }
 
-/// A word that is no command of the table's: a plugin's tool while the app
-/// runs, else a mistake.
-fn plugin_command(
-    word: &str,
-    mut args: Vec<String>,
-    ctx: &Ctx,
-    help_asked: bool,
-    io: &mut Io,
-    app: &dyn App,
-) -> i32 {
-    if help_asked {
-        args.push("--help".into());
-    }
-    let request = Request {
-        command: format!("{}{word}", tool_args::PLUGIN_PREFIX),
-        args,
-        cwd: ctx.cwd.to_string_lossy().into_owned(),
-        json: ctx.json,
-    };
-    match app.send(&request, false, io) {
-        Some(Ok(code)) => code,
-        Some(Err(why)) => {
-            io.warn(&why);
-            1
-        }
-        None => {
-            io.warn(&format!(
-                "'{word}' is not a textus command. See 'textus help'. \
-                 (Plugins' commands work while Moxie is running.)"
-            ));
-            2
-        }
-    }
-}
-
-fn help(topic: Option<&String>, io: &mut Io, app: &dyn App) -> i32 {
+fn help(topic: Option<&String>, io: &mut Io, _app: &dyn App) -> i32 {
     if let Some(topic) = topic {
         if let Some(command) = table::find(topic).filter(|c| c.runs != Runs::NotYet) {
             io.text(&table::usage(command));
             return 0;
         }
-        let ctx = Ctx {
-            cwd: PathBuf::new(),
-            json: false,
-        };
-        return plugin_command(topic, Vec::new(), &ctx, true, io, app);
+        io.warn(&format!("'{topic}' is not a textus command."));
+        return 2;
     }
-    let mut plugins = Vec::new();
-    let request = Request {
-        command: tool_args::LIST_TOOLS.into(),
-        args: Vec::new(),
-        cwd: String::new(),
-        json: false,
-    };
-    let mut buffer = Io {
-        out: &mut plugins,
-        err: &mut std::io::sink(),
-    };
-    let listed = match app.send(&request, false, &mut buffer) {
-        Some(Ok(0)) => String::from_utf8_lossy(&plugins).trim_end().to_string(),
-        Some(_) => "  (Moxie didn't say which plugins add commands.)".to_string(),
-        None => "  (Shown while Moxie is running: start it with 'textus'.)".to_string(),
-    };
-    let listed = if listed.is_empty() {
-        "  (None: no plugin that is on adds one.)".to_string()
-    } else {
-        listed
-    };
-    io.text(&table::overview(&listed));
+    io.text(&table::overview());
     0
 }

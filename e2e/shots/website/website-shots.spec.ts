@@ -6,7 +6,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { tabFrame } from "../../plugin-helpers";
 import {
   CHECKOUT,
   FONT_FACES,
@@ -46,7 +45,6 @@ const NEEDS = {
   "math-live": ["folder", "mathTitle", "mathDoc"],
   markdown: ["folder", "tourTitle", "tourDoc", "tourCaret"],
   settings: ["title", "folder", "doc"],
-  plugins: ["folder", "notes", "previewLink"],
 } satisfies Record<string, (keyof Sample)[]>;
 type Shot = keyof typeof NEEDS;
 
@@ -298,81 +296,12 @@ for (const lang of LANGS) {
       await launch(page, { lang, file: heroFile(s) });
       await caretAtEnd(page);
       await emit(page, "menu-open-settings");
-      await page
-        .locator(".settings-nav-item", { hasText: "Moxie AI" })
-        .click();
+      await page.locator(".settings-nav-item", { hasText: "Moxie AI" }).click();
       await page.locator(".provider-picker .combobox-trigger").click();
       await expect(page.locator(".combobox-option")).toHaveCount(
         PROVIDERS.length,
       );
       await shoot(page, browser, lang, "settings");
-    });
-
-    test("plugins", async ({ page, browser }) => {
-      const s = textsFor("plugins");
-      const titles = Object.keys(s.notes);
-      const folder = Object.fromEntries(
-        titles.map((title) => [fileIn(s.folder, title), s.notes[title]]),
-      );
-      await launch(page, {
-        lang,
-        file: { path: fileIn(s.folder, titles[0]), content: "" },
-        plugins: {
-          plugins: {
-            "catvinci.graph": ["files.read", "editor.read"],
-            "catvinci.split-panes": [],
-            "catvinci.quick-preview": ["editor.read", "files.read"],
-          },
-          folder,
-        },
-      });
-      await canned(page, {
-        resolve_note_link: {
-          path: fileIn(s.folder, s.previewLink),
-          exists: true,
-        },
-      });
-      const editor = page.locator('[data-active-tab="true"] .ProseMirror');
-      await expect(editor.locator("h1")).toContainText(titles[0]);
-      // The whole folder's graph in a tab, then beside the note.
-      await emit(page, "menu-plugin-command", "catvinci.graph.open");
-      await expect(tabFrame(page).locator("canvas")).toBeVisible();
-      await page.locator(".tab-bar [role='tab']").first().click();
-      await emit(page, "menu-plugin-command", "catvinci.split-panes.right");
-      await expect(page.locator(".split-divider")).toBeVisible();
-      const graph = page.frameLocator(".plugin-webview-frame");
-      // Read: the notes and the ones they name but don't have yet.
-      await expect(graph.locator("#stats")).toHaveText(/\d/);
-      // The layout settles, then fills the pane as Fit does.
-      await page.waitForTimeout(5000);
-      await graph.locator("#fit").click();
-      await caretAtEnd(page);
-      // The link's card, pinned and drawn aside, while the pointer is away.
-      const link = editor.locator('[data-type="wikilink"]', {
-        hasText: s.previewLink,
-      });
-      const card = page.locator(".hover-card");
-      await expect(async () => {
-        await page.mouse.move(0, 450);
-        await link.last().hover();
-        await expect(card).toBeVisible({ timeout: 1500 });
-      }).toPass();
-      await card.locator(".hover-card-button").click();
-      await expect(card).toHaveClass(/hover-card-pinned/);
-      // Clear of the text and of the line between the panes.
-      const head = await card.locator(".hover-card-head").boundingBox();
-      const box = await card.boundingBox();
-      const pane = await page.locator(".split-divider").boundingBox();
-      await page.mouse.move(head!.x + 40, head!.y + head!.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(
-        head!.x + 40 - Math.max(0, box!.x + box!.width - pane!.x + 48),
-        head!.y + head!.height / 2 + 24,
-        { steps: 8 },
-      );
-      await page.mouse.up();
-      await page.mouse.move(0, 450);
-      await shoot(page, browser, lang, "plugins");
     });
   });
 }

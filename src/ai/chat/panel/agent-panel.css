@@ -131,12 +131,12 @@
 
 /* Short of room (a phone's keyboard under a half sheet) the list scrolls
    inside, after the empty state has gone, rather than cover the sheet's top. */
-.agent-panel-body .inline-chat-skill-menu {
+.agent-panel-body .composer-picker-menu {
   flex: 0 1 auto;
   min-height: 0;
 }
 
-.agent-panel-body .inline-chat-skill-menu {
+.agent-panel-body .composer-picker-menu {
   border-top: 1px solid var(--chat-hairline, var(--ui-border));
 }
 

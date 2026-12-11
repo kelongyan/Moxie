@@ -1,4 +1,3 @@
-import type { SkillCategory } from "../ai/skills/builtin";
 import type { WebSearchStatus_Serialize } from "./bindings/ai";
 import type {
   GeneratedImageData as GeneratedImage,
@@ -10,15 +9,12 @@ import type {
   Remembering_Serialize,
 } from "./bindings/ai-memory";
 import type {
-  AgentMode_Serialize as AgentMode,
-  AgentSkill_Serialize,
   AgentWorkspace_Serialize,
   LibraryEntry_Serialize,
   MemoryKind as Kind,
   Memory_Serialize,
   Remembered_Serialize,
   Scope,
-  SkillLabel,
 } from "./bindings/ai-project";
 
 /**
@@ -154,42 +150,3 @@ export const WRITING_CONVENTIONS: Record<
     profiles: ["pt-BR", "pt-BR/official", "pt-PT", "pt/eu"],
   },
 };
-
-/**
- * One skill as the `/` menu and Settings list it; later layers replace
- * same-named skills. Hand-written: the frontend builds some itself, and
- * `category` is narrower than Rust's string.
- */
-export interface SkillListItem {
-  /** Canonical, ASCII kebab-case for a built-in; what follows the `/`. */
-  name: string;
-  description: string;
-  /** The body sent to the model (comments stripped, packs not in it). */
-  prompt?: string;
-  /** The `/` menu's group; null for a user skill that doesn't say. */
-  category: SkillCategory | null;
-  /** "userOnly": offered in the `/` menu but never picked up by the model
-   *  on its own. */
-  invocation: AgentSkill_Serialize["invocation"];
-  source: AgentSkill_Serialize["source"];
-  /** A global or project skill sharing a built-in's name: a Customize… copy
-   *  (`basedOn` set) or the user's own. */
-  overridesBuiltin: boolean;
-  /** The panel modes it applies in; only those offer it in the `/` menu.
-   *  Write's for a skill that doesn't say. */
-  modes: AgentMode[];
-  /** Turned off for now in Settings, its modes kept: offered nowhere. */
-  off?: boolean;
-  /** A market or user skill's name and one-line hint, by UI language code. */
-  labels?: Record<string, SkillLabel>;
-  /** Extra words typed after `/` for it, by UI language code. */
-  aliases: Record<string, string[]>;
-  /** Reference-pack sections Rust appends when it is used. */
-  packs?: string[];
-  /** A built-in's `moxie-version`. */
-  version?: string | null;
-  /** "tighten@1" on a Customize… copy; only then can Reset delete it. */
-  basedOn?: string | null;
-  /** That copy is older than the bundled built-in. */
-  builtinUpdated?: boolean;
-}

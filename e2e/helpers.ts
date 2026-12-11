@@ -177,6 +177,40 @@ export async function openApp(
   );
 }
 
+/** Seeds the dev shim's in-memory folder before `openApp`. */
+export async function seedFolder(
+  page: Page,
+  folder: Record<string, string>,
+  pickFolder?: string,
+) {
+  await page.addInitScript(
+    ({ folder, pickFolder }) => {
+      const w = window as unknown as Record<string, unknown>;
+      w.__devFs = folder;
+      if (pickFolder) w.__devPickFolder = pickFolder;
+    },
+    { folder, pickFolder },
+  );
+}
+
+/** Opens `path` as Open Recent would, once the window listens for it. */
+export async function openPath(page: Page, path: string) {
+  await page.waitForFunction(() =>
+    (
+      window as unknown as { __devListening: (n: string) => boolean }
+    ).__devListening("menu-open-recent"),
+  );
+  await page.evaluate(
+    (p) =>
+      (
+        window as unknown as {
+          __devEmitTauriEvent: (n: string, payload: unknown) => void;
+        }
+      ).__devEmitTauriEvent("menu-open-recent", p),
+    path,
+  );
+}
+
 /** Puts markdown into the active editor the way a paste does. */
 export async function pasteMarkdown(page: Page, markdown: string) {
   // The paste may land a moment later: wait until the document changed.

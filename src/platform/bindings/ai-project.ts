@@ -9,8 +9,8 @@ import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 /** Commands */
 export const commands = {
 	/**
-	 *  The workspace as the frontend needs it: skills, the resolved project
-	 *  folder, style profile and library. Loaded fresh each time so edits show.
+	 *  The workspace as the frontend needs it: the resolved project folder,
+	 *  style profile, library and memories. Loaded fresh each time so edits show.
 	 */
 	load_agent_workspace: (docPath: string | null, rootOverride: string | null) => __TAURI_INVOKE<AgentWorkspace_Serialize>("load_agent_workspace", { docPath, rootOverride }),
 	/**
@@ -19,8 +19,8 @@ export const commands = {
 	 */
 	pick_workspace_root: () => __TAURI_INVOKE<string | null>("pick_workspace_root"),
 	/**
-	 *  Creates the global config folder (with a starter agent.md and skills/) and
-	 *  reveals it in the file manager. Desktop only: iOS has no file manager.
+	 *  Creates the global config folder (with a starter agent.md) and reveals it
+	 *  in the file manager. Desktop only: iOS has no file manager.
 	 */
 	open_global_agent_dir: (template: string) => __TAURI_INVOKE<null>("open_global_agent_dir", { template }),
 	/**
@@ -57,179 +57,6 @@ export const commands = {
 };
 
 /* Types */
-/**
- *  The conversation's mode, picked in the composer. It decides what
- *  propose_edit may do, which skills apply and what the prompt says.
- */
-export type AgentMode = AgentMode_Serialize | AgentMode_Deserialize;
-
-/**
- *  The conversation's mode, picked in the composer. It decides what
- *  propose_edit may do, which skills apply and what the prompt says.
- */
-export type AgentMode_Deserialize = 
-/**  Reads, answers and comments: no propose_edit. */
-"review" | 
-/**
- *  Adds text and changes the text that is there: every propose_edit action.
- *  The old Revise mode reads as this one.
- */
-"write" | 
-/**
- *  Adds text and changes the text that is there: every propose_edit action.
- *  The old Revise mode reads as this one.
- */
-"revise" | 
-/**
- *  Makes things for the app itself - a theme, a plugin, a skill - as
- *  files in the reply, which the chat offers to install: no
- *  propose_edit, no comments.
- */
-"create";
-
-/**
- *  The conversation's mode, picked in the composer. It decides what
- *  propose_edit may do, which skills apply and what the prompt says.
- */
-export type AgentMode_Serialize = 
-/**  Reads, answers and comments: no propose_edit. */
-"review" | 
-/**
- *  Adds text and changes the text that is there: every propose_edit action.
- *  The old Revise mode reads as this one.
- */
-"write" | 
-/**
- *  Makes things for the app itself - a theme, a plugin, a skill - as
- *  files in the reply, which the chat offers to install: no
- *  propose_edit, no comments.
- */
-"create";
-
-/**
- *  One skill as the app sees it: the frontmatter's name and description, the
- *  body (`prompt`, comments stripped) and the Moxie-only `metadata:` keys.
- */
-export type AgentSkill = AgentSkill_Serialize | AgentSkill_Deserialize;
-
-/**
- *  One skill as the app sees it: the frontmatter's name and description, the
- *  body (`prompt`, comments stripped) and the Moxie-only `metadata:` keys.
- */
-export type AgentSkill_Deserialize = {
-	name: string,
-	description: string,
-	prompt: string,
-	/**
-	 *  `moxie-category`: write, revise, check or format (the `/` menu's
-	 *  groups). None for a user skill that doesn't say.
-	 */
-	category?: string | null,
-	/**
-	 *  `moxie-modes`: the panel modes the skill applies in. Write for a skill
-	 *  that doesn't say.
-	 */
-	modes: AgentMode_Deserialize[],
-	/**
-	 *  `moxie-off`: turned off in Settings for now, its modes kept for when
-	 *  it is turned on again. Neither the model nor the `/` menu offers it.
-	 */
-	off: boolean,
-	invocation: Invocation,
-	source: SkillSource,
-	/**
-	 *  A global or project skill with a built-in skill's name, which it
-	 *  replaces.
-	 */
-	overridesBuiltin: boolean,
-	/**
-	 *  What people see it called, and its one-line hint, per UI language code
-	 *  (`moxie-label-<code>`, `moxie-hint-<code>`), for market or user skills.
-	 */
-	labels: { [key in string]: SkillLabel },
-	/**
-	 *  Extra words the user can type after `/`, per UI language code
-	 *  (`moxie-aliases-<code>`, comma-separated).
-	 */
-	aliases: { [key in string]: string[] },
-	/**
-	 *  `moxie-packs`: the reference-pack sections appended to the body when the
-	 *  skill is used ("craft#fiction", "standards#dialogue").
-	 */
-	packs: string[],
-	/**
-	 *  `moxie-version` of a built-in skill (bumped when its behaviour
-	 *  changes).
-	 */
-	version?: string | null,
-	/**
-	 *  `moxie-based-on: "<name>@<version>"`, written into a Customize… copy;
-	 *  what allows Reset to delete it.
-	 */
-	basedOn?: string | null,
-	/**  A customized copy whose built-in has a newer version since. */
-	builtinUpdated: boolean,
-};
-
-/**
- *  One skill as the app sees it: the frontmatter's name and description, the
- *  body (`prompt`, comments stripped) and the Moxie-only `metadata:` keys.
- */
-export type AgentSkill_Serialize = {
-	name: string,
-	description: string,
-	prompt: string,
-	/**
-	 *  `moxie-category`: write, revise, check or format (the `/` menu's
-	 *  groups). None for a user skill that doesn't say.
-	 */
-	category: string | null,
-	/**
-	 *  `moxie-modes`: the panel modes the skill applies in. Write for a skill
-	 *  that doesn't say.
-	 */
-	modes: AgentMode_Serialize[],
-	/**
-	 *  `moxie-off`: turned off in Settings for now, its modes kept for when
-	 *  it is turned on again. Neither the model nor the `/` menu offers it.
-	 */
-	off: boolean,
-	invocation: Invocation,
-	source: SkillSource,
-	/**
-	 *  A global or project skill with a built-in skill's name, which it
-	 *  replaces.
-	 */
-	overridesBuiltin: boolean,
-	/**
-	 *  What people see it called, and its one-line hint, per UI language code
-	 *  (`moxie-label-<code>`, `moxie-hint-<code>`), for market or user skills.
-	 */
-	labels: { [key in string]: SkillLabel },
-	/**
-	 *  Extra words the user can type after `/`, per UI language code
-	 *  (`moxie-aliases-<code>`, comma-separated).
-	 */
-	aliases: { [key in string]: string[] },
-	/**
-	 *  `moxie-packs`: the reference-pack sections appended to the body when the
-	 *  skill is used ("craft#fiction", "standards#dialogue").
-	 */
-	packs: string[],
-	/**
-	 *  `moxie-version` of a built-in skill (bumped when its behaviour
-	 *  changes).
-	 */
-	version: string | null,
-	/**
-	 *  `moxie-based-on: "<name>@<version>"`, written into a Customize… copy;
-	 *  what allows Reset to delete it.
-	 */
-	basedOn: string | null,
-	/**  A customized copy whose built-in has a newer version since. */
-	builtinUpdated: boolean,
-};
-
 export type AgentWorkspace = AgentWorkspace_Serialize | AgentWorkspace_Deserialize;
 
 export type AgentWorkspace_Deserialize = {
@@ -243,12 +70,6 @@ export type AgentWorkspace_Deserialize = {
 	 *  the global ones and winning where the two conflict.
 	 */
 	project_instructions?: string | null,
-	/**
-	 *  Merged skills: the built-ins (turned-off ones too, so Settings can list
-	 *  them), then the global folder's, then the project's, each replacing
-	 *  same-named ones before it.
-	 */
-	skills: AgentSkill_Deserialize[],
 	/**
 	 *  The project folder, the sandbox root for the agent's file tools. None for
 	 *  an unsaved draft, and for a folder too broad to expose.
@@ -282,12 +103,6 @@ export type AgentWorkspace_Serialize = {
 	 *  the global ones and winning where the two conflict.
 	 */
 	project_instructions: string | null,
-	/**
-	 *  Merged skills: the built-ins (turned-off ones too, so Settings can list
-	 *  them), then the global folder's, then the project's, each replacing
-	 *  same-named ones before it.
-	 */
-	skills: AgentSkill_Serialize[],
 	/**
 	 *  The project folder, the sandbox root for the agent's file tools. None for
 	 *  an unsaved draft, and for a folder too broad to expose.
@@ -344,13 +159,6 @@ export type ImportedReferences = {
 	/**  Files left out: not a kind the tools read, too large, or past a limit. */
 	skipped: number,
 };
-
-/**
- *  Who may start a skill (`metadata.moxie-invocation`). `Both`: the model and
- *  /name. `UserOnly`: /name only. `Hidden`: neither; loaded by exact name with
- *  use_skill (the reference packs).
- */
-export type Invocation = "both" | "userOnly" | "hidden";
 
 export type LibraryEntry = LibraryEntry_Serialize | LibraryEntry_Deserialize;
 
@@ -518,16 +326,4 @@ export type RootSource =
  *  this project's (its `.moxie/`).
  */
 export type Scope = "project" | "personal";
-
-/**  A skill's name and one-line hint in one UI language. */
-export type SkillLabel = {
-	label: string,
-	hint: string,
-};
-
-/**
- *  Which layer a skill comes from: built in, the global config folder, or the
- *  project. Each layer replaces same-named skills of the ones before it.
- */
-export type SkillSource = "builtin" | "global" | "project";
 

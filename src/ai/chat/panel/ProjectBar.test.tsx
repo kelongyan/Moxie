@@ -36,18 +36,18 @@ vi.mock("../../../platform/ipc", async () => {
 
 const { ProjectBar } = await import("./ProjectBar");
 
-const workspace = (root: string | null): AgentWorkspaceInfo => ({
-  instructions: [],
-  project_instructions: null,
-  skills: [],
-  root,
-  root_source: "chosen",
-  style: null,
-  library: [],
-  conventions: { profiles: [], options: {} },
-  memories: { items: [], chars: 0, cap: 4000, forgotten: [] },
-  remember: true,
-});
+const workspace = (root: string | null): AgentWorkspaceInfo =>
+  ({
+    instructions: [],
+    project_instructions: null,
+    root,
+    root_source: "chosen",
+    style: null,
+    library: [],
+    conventions: { profiles: [], options: {} },
+    memories: { items: [], chars: 0, cap: 4000, forgotten: [] },
+    remember: true,
+  }) as AgentWorkspaceInfo;
 
 afterEach(cleanup);
 

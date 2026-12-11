@@ -1,5 +1,4 @@
 import { version as APP_VERSION } from "../../../package.json";
-import { pluginsSnapshot } from "../../plugins/manager";
 import type { Settings } from "../../prefs/settings-types";
 import { recentErrors } from "./recent-errors";
 
@@ -14,7 +13,7 @@ export interface ReportFacts {
 
 /** Settings that may name the user's places, servers or own words. */
 const PRIVATE =
-  /endpoint|url|host|port|folder|root|path|css|conventions|field|plugins|models|shortcuts/i;
+  /endpoint|url|host|port|folder|root|path|css|conventions|field|models|shortcuts/i;
 
 /** The settings with nothing private in them: switches, numbers and short
  *  choices; a list by its length. */
@@ -32,19 +31,15 @@ export function settingsSummary(settings: Settings): string {
     .join(", ");
 }
 
-/** The facts as the lines a report carries: version, system, plugins,
- *  settings and the errors met lately. */
+/** The facts as the lines a report carries: version, system, settings and
+ *  the errors met lately. */
 export function reportDetails(facts: ReportFacts): string {
-  const plugins = pluginsSnapshot().records.map(
-    (r) => `${r.id} ${r.manifest?.version ?? "?"} (${r.status})`,
-  );
   const errors = recentErrors();
   return [
     `Moxie ${APP_VERSION}`,
     `${facts.os} ${facts.arch}`,
     `WebView ${facts.webview || "?"}`,
     `Language ${facts.language}`,
-    `Plugins: ${plugins.length ? plugins.join(", ") : "none"}`,
     ...(facts.settings ? [`Settings: ${settingsSummary(facts.settings)}`] : []),
     ...(errors.length ? ["Recent errors:", ...errors] : []),
   ].join("\n");
@@ -56,7 +51,6 @@ export const REPORT_KINDS = ["bug", "idea", "question"] as const;
 export const REPORT_AREAS = [
   "editor",
   "ai",
-  "plugins",
   "panes",
   "export",
   "files",

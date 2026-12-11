@@ -51,14 +51,9 @@ Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
   item, file dialogs, input methods. A browser can't show these. Say in
   the pull request what you ran.
 - **Generated files are never edited by hand**: `src/platform/bindings/`
-  (`npm run bindings`), `docs/dev/plugins/reference.md`
-  (`node scripts/plugin-reference.mjs`). The checks fail while they are
-  stale.
+  (`npm run bindings`). The checks fail while they are stale.
 - **Drag with pointer events** (`src/ui/pointer-drag.ts`), never HTML drag
   and drop: the window's file drop swallows it.
-- **The e2e plugin flows need a textus-plugins checkout** beside the
-  repository or at `MOXIE_PLUGINS_DIR`; without one the catalog is empty
-  ([testing.md](docs/dev/testing.md#the-official-plugins)).
 - **Keep the code shape**: at most 500 lines a file and 8 hooks a
   component, pure logic apart from side effects, provider differences as
   data. Make the smallest change that fixes the cause, match the
@@ -73,7 +68,7 @@ Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
   naming the other; change both.
 - **Interface work** follows [design-language.md](docs/design/design-language.md):
   tokens only (no raw colour, radius or font size in a component), and its
-  review checklist (section 17) before a pull request that changes how
+  review checklist (section 16) before a pull request that changes how
   something looks.
 - **iOS is the same app in a narrower layout**: gate only what the platform
   can't do, with `#[cfg(desktop)]` and the flags in

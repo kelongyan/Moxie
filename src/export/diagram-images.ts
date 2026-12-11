@@ -147,35 +147,6 @@ export async function diagramsToImages(
   );
 }
 
-/** A drawn block's picture as a PNG pandoc can embed, no wider than a
- *  page's text. */
-async function pictureToImage(url: string): Promise<DiagramImage> {
-  if (url.startsWith("data:image/svg+xml"))
-    return svgToPng(decodeURIComponent(url.slice(url.indexOf(",") + 1)));
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-  return { dataUrl: url, width: Math.min(image.naturalWidth / 2, MAX_WIDTH) };
-}
-
-/** The markdown with each plugin-drawn block as its picture, by language in
- *  document order; one with no picture keeps its source. */
-export async function drawnBlocksToImages(
-  markdown: string,
-  pictures: Map<string, (string | null)[]>,
-): Promise<string> {
-  if (!pictures.size) return markdown;
-  const seen = new Map<string, number>();
-  return replaceFencedBlocks(markdown, async (language) => {
-    const list = pictures.get(language);
-    if (!list) return null;
-    const n = seen.get(language) ?? 0;
-    seen.set(language, n + 1);
-    const url = list[n];
-    return url ? pictureToImage(url) : null;
-  });
-}
-
 /** Replaces the SVG of every rendered diagram in editor `html` with what
  *  `draw` makes of its source and language. Pele's are kept: their
  *  CSS-variable colours adapt to a light page. */

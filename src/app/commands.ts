@@ -8,8 +8,7 @@ export interface CommandDef {
   /** Namespaced by its owner: "example.word-count". */
   id: string;
   title: (t: Strings) => string;
-  /** Run from a shortcut or a menu with no arguments; a plugin's
-   *  executeCommand may pass some. */
+  /** Run from a shortcut or a menu, or with the arguments a caller passes. */
   run: (...args: unknown[]) => void;
   /** A combo as Settings writes them ("mod+shift+k"), or none. */
   shortcut?: string;

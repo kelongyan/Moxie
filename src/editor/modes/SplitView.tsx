@@ -1,5 +1,5 @@
-import { useDeferredValue, useEffect, useRef } from "react";
-import { SplitPreview, type PreviewExtras } from "./SplitPreview";
+import { Suspense, useDeferredValue, useEffect, useRef } from "react";
+import { SplitPreview } from "./SplitPreview";
 import { useVaultLineBreaks } from "./useVaultLineBreaks";
 import { DocSourceEditor } from "./lazy-doc-source-editor";
 import { elasticOverscroll } from "../../ui/elastic-overscroll";
@@ -16,14 +16,12 @@ export function SplitView({
   typewriter,
   onChange,
   readOnly,
-  previewExtras,
 }: {
   content: string;
   filePath: string | null;
   typewriter: boolean;
   onChange: (markdown: string) => void;
   readOnly: boolean;
-  previewExtras?: PreviewExtras;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -70,17 +68,19 @@ export function SplitView({
 
   return (
     <div ref={rootRef} className="split-view">
-      <DocSourceEditor
-        className="split-source"
-        value={content}
-        docPath={filePath}
-        typewriter={typewriter}
-        onChange={onChange}
-        readOnly={readOnly}
-        onScroll={(scroller) =>
-          previewRef.current && follow(scroller, previewRef.current, "source")
-        }
-      />
+      <Suspense fallback={null}>
+        <DocSourceEditor
+          className="split-source"
+          value={content}
+          docPath={filePath}
+          typewriter={typewriter}
+          onChange={onChange}
+          readOnly={readOnly}
+          onScroll={(scroller) =>
+            previewRef.current && follow(scroller, previewRef.current, "source")
+          }
+        />
+      </Suspense>
       <div
         ref={previewRef}
         className={`split-preview${breaks ? " split-preview-breaks" : ""}`}
@@ -89,11 +89,7 @@ export function SplitView({
           if (source) follow(e.currentTarget, source, "preview");
         }}
       >
-        <SplitPreview
-          markdown={deferred}
-          filePath={filePath}
-          extras={previewExtras}
-        />
+        <SplitPreview markdown={deferred} filePath={filePath} />
       </div>
     </div>
   );

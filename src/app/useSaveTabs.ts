@@ -26,12 +26,6 @@ import {
   markdownFilename,
 } from "../document/save-default-name";
 import { isWordDocument, wordSaveSuggestion } from "../document/word-import";
-import {
-  emitPluginEvent,
-  notePathMoved,
-  openDocumentAt,
-} from "../plugins/app-bridge";
-import { hasWillSave, runWillSave } from "../plugins/contributions/will-save";
 import type { Strings } from "../i18n/strings";
 import type { TabState } from "./tabs/useTabState";
 import { errorText } from "../utils/error-text";
@@ -104,7 +98,7 @@ export function useSaveTabs(opts: {
   // brought along, and the tab pointed at it. tabsRef is patched too, so an
   // autosave right behind this one sees the path and doesn't save it again.
   const adoptFile = useCallback(
-    async (tab: DocTab, picked: string, auto: boolean): Promise<boolean> => {
+    async (tab: DocTab, picked: string): Promise<boolean> => {
       if (!(await writeOrReport(picked, tab.content, tab.path))) return false;
       void session.addRecentFile(picked);
       // Pasted images in a first-saved draft move into its image folder with
@@ -152,12 +146,6 @@ export function useSaveTabs(opts: {
       updateTab(tab.id, patch);
       // Its past conversations follow it to the new name.
       if (tab.path) moveConversations(tab.path, picked);
-      emitPluginEvent("didSave", {
-        path: picked,
-        text: content,
-        trigger: auto ? "auto" : "manual",
-      });
-      if (!auto) emitPluginEvent("activity", { kind: "saved" });
       return true;
     },
     [updateTab, liveTabs, tabsRef, t, imageFolder, writeOrReport],
@@ -183,8 +171,7 @@ export function useSaveTabs(opts: {
   const saveTabAs = useCallback(
     async (tabId: string): Promise<boolean> => {
       const tab = liveTabs().find((tb) => tb.id === tabId);
-      // A plugin's tab (a PDF) has no document of ours to save.
-      if (!tab || tab.view) return false;
+      if (!tab) return false;
       // Made from a Word document: a .md of the same name, beside it.
       const fromWord = tab.importedFrom
         ? wordSaveSuggestion(tab.importedFrom)
@@ -205,7 +192,7 @@ export function useSaveTabs(opts: {
         return false;
       }
       autoNamed.current.delete(tabId);
-      return adoptFile(tab, picked, false);
+      return adoptFile(tab, picked);
     },
     [liveTabs, t, suggestedName, adoptFile, folder],
   );
@@ -213,19 +200,12 @@ export function useSaveTabs(opts: {
   // tabsRef is patched as well as the state, so a save right behind this one
   // compares against this write's mtime and doesn't see it as external.
   const commitSaved = useCallback(
-    async (tabId: string, path: string, content: string, auto: boolean) => {
+    async (tabId: string, path: string, content: string) => {
       const patch = { savedContent: content, diskMtime: await statMtime(path) };
       tabsRef.current = tabsRef.current.map((tb) =>
         tb.id === tabId && tb.path === path ? { ...tb, ...patch } : tb,
       );
       updateTab(tabId, patch);
-      // Plugins listening for saves (version history) are told.
-      emitPluginEvent("didSave", {
-        path,
-        text: content,
-        trigger: auto ? "auto" : "manual",
-      });
-      if (!auto) emitPluginEvent("activity", { kind: "saved" });
     },
     [tabsRef, updateTab],
   );
@@ -256,13 +236,9 @@ export function useSaveTabs(opts: {
           if (!overwrite) return "conflict";
         }
       }
-      const content = await beforeSave(
-        tab.path,
-        tab.content,
-        auto ? "auto" : "manual",
-      );
+      const content = tab.content;
       if (!(await writeOrReport(tab.path, content))) return "failed";
-      await commitSaved(tabId, tab.path, content, auto);
+      await commitSaved(tabId, tab.path, content);
       return "saved";
     },
     [liveTabs, t, writeOrReport, commitSaved],
@@ -313,7 +289,7 @@ export function useSaveTabs(opts: {
           async (p) => (await statMtime(p)) !== null,
         );
         if (!path) return "skipped";
-        if (!(await adoptFile(tab, path, true))) return "failed";
+        if (!(await adoptFile(tab, path))) return "failed";
         autoNamed.current.set(tab.id, path);
         return "saved";
       }),
@@ -355,7 +331,6 @@ export function useSaveTabs(opts: {
       );
       updateTab(tabId, { path: moved });
       moveConversations(from, moved);
-      void notePathMoved(from, moved);
       void session.addRecentFile(moved);
     },
     [liveTabs, tabsRef, updateTab, suggestedName],
@@ -386,28 +361,11 @@ export function useSaveTabs(opts: {
       if (!tab || tabIsDirty(tab)) return;
       void serialized(tab.id, async () => {
         if (await writeOrReport(path, tab.content))
-          await commitSaved(tab.id, path, tab.content, true);
+          await commitSaved(tab.id, path, tab.content);
       });
     });
     return () => setTrackedWriter(null);
   }, [liveTabs, serialized, writeOrReport, commitSaved]);
 
   return { saveTab, saveTabAs, autosaveTab };
-}
-
-/**
- * The text to save once onWillSave plugins have changed it, put into the
- * editor first as one undo step so what is saved is what shows.
- */
-async function beforeSave(
-  path: string,
-  text: string,
-  trigger: "manual" | "auto",
-): Promise<string> {
-  if (!hasWillSave()) return text;
-  const changed = await runWillSave(path, text, trigger);
-  if (changed === text) return text;
-  const doc = openDocumentAt(path);
-  if (!doc?.replaceText(changed, doc.revision())) return text;
-  return doc.text();
 }

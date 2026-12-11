@@ -123,7 +123,6 @@ for (const lang of ["en", "zh"] as const) {
         load_agent_workspace: {
           instructions: [],
           project_instructions: "",
-          skills: [],
           root: "/novel",
           style: null,
           library,

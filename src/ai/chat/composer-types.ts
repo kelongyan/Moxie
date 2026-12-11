@@ -88,7 +88,7 @@ export interface SelectionChipHandlers {
 
 let englishPicker: PickerLabels | null = null;
 export function defaultPickerLabels(): PickerLabels {
-  englishPicker ??= pickerLabels(resolveStrings("en"), "en");
+  englishPicker ??= pickerLabels(resolveStrings("en"));
   return englishPicker;
 }
 
@@ -99,10 +99,9 @@ export interface ChatComposerProps {
   /** What the writer will probably say next, most likely first: the first
    *  grey in the empty box (Tab takes it), all as buttons that send it. */
   suggestions?: string[];
-  /** Resolves the agent workspace (skills) - re-loaded whenever it changes. */
+  /** The document whose project the composer reads. */
   docPath: string | null;
-  /** The folder opened or chosen, or null for none. Skills come from
-   *  whichever it resolves to. */
+  /** The folder opened or chosen, or null for none. */
   workspaceRoot: string | null;
   /** The conversation the attached files are kept for (ai/scratch.rs). */
   conversation: string;
@@ -126,9 +125,6 @@ export interface ChatComposerProps {
   /** Quick Ask: no attach, web-search or Deep thinking buttons, and it asks
    *  for a fast answer. */
   compact?: boolean;
-  /** The one mode offered, and the mode it starts and stays in (Settings ›
-   *  Extensions › Create: Create only). */
-  onlyMode?: AgentMode;
   /** Focus the input as the composer appears (default). Off for the phone's
    *  AI sheet, where raising the keyboard right away flashes. */
   focusOnOpen?: boolean;
@@ -139,16 +135,14 @@ export interface ChatComposerProps {
   /** The mode picker lists the models under the modes: the panel and the
    *  chat window, not Quick Ask. */
   switchModels?: boolean;
-  /** The resolved message (skill expanded) plus any attachments; the caller
-   *  tags and sends it. */
+  /** The message plus any attachments; the caller tags and sends it. */
   onSend: (
     message: string,
     attachments: ChatAttachment[],
     /** False once the user has removed the selection chip. */
     includeSelection: boolean,
     options: { mode: AgentMode; webSearch: boolean; thinking: ThinkingLevel },
-    /** What was typed (before a skill expanded it), for the queue's Edit
-     *  to put back. */
+    /** What was typed, for the queue's Edit to put back. */
     typed: string,
   ) => void;
   /** Lets ChatBody put text back in the box: a queued message being
@@ -162,9 +156,8 @@ export interface ChatComposerProps {
    *  topic of a paper, handed here with its text files instead of to
    *  onSend. */
   onResearch?: (topic: string, files: ChatAttachment[]) => void;
-  /** What `/` offers instead of skills, where there is one thing to choose
-   *  - Research's kind of piece, Create's kind of making - each set by
-   *  picking it. */
+  /** What `/` offers where there is a thing to choose: Research's kind of
+   *  piece, each set by picking it. */
   kinds?: { key: string; label: string; pick: () => void }[];
   /** The kind picked with `/`, shown while one is: `clear` goes back to
    *  the model's choice. */
@@ -173,7 +166,4 @@ export interface ChatComposerProps {
     clearLabel: string;
     clear: () => void;
   } | null;
-  /** Web search and Deep thinking always on, their switches not shown
-   *  (Create). */
-  autoTools?: boolean;
 }

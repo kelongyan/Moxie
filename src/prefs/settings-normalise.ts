@@ -1,4 +1,3 @@
-import { normaliseMcpServers } from "./mcp";
 import { hasMoxieAi } from "../platform/capabilities";
 import { detectLang, isLang, localeOf, type Lang } from "../i18n/strings";
 import {
@@ -18,9 +17,6 @@ import {
   type ImageHost,
   REVISION_DISPLAYS,
   type RevisionDisplay,
-  type Creation,
-  CREATION_KINDS,
-  type CreationKind,
   THEME_MODES,
   type ThemeMode,
   UI_TEXT_SCALES,
@@ -71,20 +67,6 @@ function pandocArgs(value: unknown): Settings["pandocArgs"] {
         ? [[format, args.filter((a): a is string => typeof a === "string")]]
         : [];
     }),
-  );
-}
-
-/** The stored list of what Create made: well-formed entries only. */
-export function storedCreations(value: unknown): Creation[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter(
-    (c): c is Creation =>
-      isRecord(c) &&
-      CREATION_KINDS.includes(c.kind as CreationKind) &&
-      typeof c.id === "string" &&
-      c.id !== "" &&
-      typeof c.name === "string" &&
-      typeof c.at === "number",
   );
 }
 
@@ -139,15 +121,7 @@ function readSettings(parsed: Raw | null): Settings {
             ? (parsed.revisionDisplay as RevisionDisplay)
             : DEFAULT_SETTINGS.revisionDisplay,
       shortcuts: storedShortcuts(parsed.shortcuts),
-      commandShortcuts: stringMap(parsed.commandShortcuts),
-      mcpServers: normaliseMcpServers(parsed.mcpServers),
       pandocArgs: pandocArgs(parsed.pandocArgs),
-      creations: storedCreations(parsed.creations),
-      plugins: isRecord(parsed.plugins)
-        ? (Object.fromEntries(
-            Object.entries(parsed.plugins).filter(([, v]) => isRecord(v)),
-          ) as Settings["plugins"])
-        : {},
       diagramEngine: DIAGRAM_ENGINES.includes(
         parsed.diagramEngine as DiagramEngine,
       )

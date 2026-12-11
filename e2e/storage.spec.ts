@@ -137,9 +137,7 @@ test("the boot script puts the appearance on the document before the app runs", 
   // React took over the boot script's <style> rather than adding another.
   await expect(page.locator("style#moxie-user-css")).toHaveCount(1);
   expect(
-    await page
-      .locator("style#moxie-user-css")
-      .evaluate((el) => el.textContent),
+    await page.locator("style#moxie-user-css").evaluate((el) => el.textContent),
   ).toBe(SETTINGS.customCss);
 });
 
@@ -175,13 +173,11 @@ test("another window's change shows up here, except its zoom", async ({
 /** In English, with Custom CSS empty. */
 const TYPING = { ...SETTINGS, language: "en", customCss: "" };
 
-/** Settings > Extensions > Themes > Advanced > Custom CSS. */
+/** Settings > Editor & Appearance > Custom CSS. */
 async function customCssField(page: Page) {
   await emit(page, "menu-open-settings");
   const panel = page.getByRole("dialog", { name: "Settings" });
   await panel.getByRole("button", { name: "Editor & Appearance" }).click();
-  await panel.getByRole("button", { name: "Get more themes" }).click();
-  await panel.locator(".extensions-advanced summary").click();
   return panel.getByRole("textbox", { name: "Custom CSS" });
 }
 

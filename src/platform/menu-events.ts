@@ -15,12 +15,7 @@ export function emitMenuEvent(id: NativeMenuId): void {
       ? ["menu-insert-block", id.slice("insert-block:".length)]
       : id.startsWith("toggle-mark:")
         ? ["menu-toggle-mark", id.slice("toggle-mark:".length)]
-        : id.startsWith("plugin-command:")
-          ? ["menu-plugin-command", id.slice("plugin-command:".length)]
-          : [
-              id === "settings" ? "menu-open-settings" : `menu-${id}`,
-              undefined,
-            ];
+        : [id === "settings" ? "menu-open-settings" : `menu-${id}`, undefined];
   emitToThisWindow(event, payload);
 }
 

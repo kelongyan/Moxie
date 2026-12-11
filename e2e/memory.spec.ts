@@ -12,7 +12,6 @@ const ENTRY_PATH = "/notes/.moxie/library/Lin.md";
 const workspace = (library: unknown[]) => ({
   instructions: [],
   project_instructions: "",
-  skills: [],
   root: "/notes",
   style: null,
   library,
@@ -264,50 +263,4 @@ test("the Memory tab lists what was remembered, and moves and deletes it", async
   expect((await calls(page, "memory_delete"))[0]).toMatchObject({
     id: REMEMBERED.remembered,
   });
-});
-
-test("a request worth doing again is offered as a skill, saved only when asked", async ({
-  page,
-}) => {
-  await openApp(page, {
-    settings: { language: "en" },
-    storage: { "moxie-agent-panel-open": "1" },
-  });
-  const message =
-    "Turn my notes into the weekly report: three sections - Done, Next, Risks - one line each, no names.";
-  await mockInvoke(page, {
-    load_agent_workspace: memoryWorkspace(),
-    library_use: LIBRARY_USE,
-    ai_agent_message: [
-      { kind: "User", text: message },
-      { kind: "Assistant", text: "Here is the report." },
-    ],
-    memory_pass: [],
-    // After the reply.
-    ai_offer_skill: {
-      name: "Weekly-report",
-      description: "Turns notes into the weekly report.",
-      instructions:
-        "Three sections: Done, Next, Risks. One line each, no names.",
-    },
-    save_offered_skill: "/home/me/.config/textus/skills/Weekly-report.md",
-  });
-  const composer = page.locator(".agent-panel-view textarea");
-  await composer.fill(message);
-  await composer.press("Enter");
-  const chip = page.locator(".skill-offer-chip");
-  await expect(chip).toContainText("Keep this as a skill, /Weekly-report?");
-  await expect(chip).toContainText("Turns notes into the weekly report.");
-  // Nothing is saved until asked.
-  expect(await calls(page, "save_offered_skill")).toEqual([]);
-  const [asked] = await calls(page, "ai_offer_skill");
-  expect(asked).toMatchObject({ exchange: { messages: [message] } });
-  await chip.getByRole("button", { name: "Save for every document" }).click();
-  await expect(chip).toContainText("Kept as /Weekly-report");
-  expect(await calls(page, "save_offered_skill")).toEqual([
-    expect.objectContaining({
-      scope: "personal",
-      offer: expect.objectContaining({ name: "Weekly-report" }),
-    }),
-  ]);
 });

@@ -83,7 +83,6 @@ import { createMathPreviewPlugin } from "./math/math-preview-plugin";
 import { headingMarkerPlugin } from "./marks/heading-marker-plugin";
 import { macNavigationPlugin } from "./keys/mac-navigation-plugin";
 import { dragAutoscrollPlugin } from "./keys/drag-autoscroll-plugin";
-import { editorExtensions } from "./extension-points";
 import { marginClickPlugin } from "./keys/margin-click-plugin";
 import { noRevealPlugin, pointerHoldPlugin } from "./pointer-hold";
 import {
@@ -120,10 +119,8 @@ import { pasteUrlPlugin } from "./clipboard/paste-url";
 import { ownUndoStepPlugin } from "./clipboard/own-undo-step";
 import { changeSourcePlugin } from "./change-source";
 import { createLinkClickPlugin } from "./markdown/link-click-plugin";
-import { createLinkHoverPlugin } from "./hover/link-hover-plugin";
 import { createCompletionPlugin } from "./completion/completion-plugin";
 import { addEmojiCompletion } from "./emoji/emoji-completion";
-import { copiedPlugin } from "../clipboard/copied-plugin";
 import { copyTextPlugin } from "./clipboard/copy-text-plugin";
 import { pastePlainTextKeyPlugin } from "./clipboard/paste-plain";
 import { pictureCopyPlugin } from "./images/picture-clipboard";
@@ -232,7 +229,6 @@ export function withEditorCore(
       // The open / panel takes the arrows, Enter, Tab and Esc first, even
       // from a plugin holding the keyboard (Vim's normal mode).
       .use(createCompletionPlugin(() => docPath.current))
-      .use(editorExtensions().keyInput)
       .use(macNavigationPlugin)
       // Before the margin's clicks: held before they move the selection.
       .use(pointerHoldPlugin)
@@ -418,10 +414,8 @@ export function withEditorCore(
       .use(pictureCopyPlugin)
       .use(pastePlainTextKeyPlugin)
       .use(clipboard)
-      .use(copiedPlugin)
       // The playground leaves links to the browser it runs in.
       .use(disk ? createLinkClickPlugin(() => docPath.current) : [])
-      .use(disk ? createLinkHoverPlugin(() => docPath.current) : [])
       .use(listener)
       // The block keys: after the inline ones above (enclosures, autopairs,
       // headings, callouts), ahead of the preset keymaps, which Milkdown adds

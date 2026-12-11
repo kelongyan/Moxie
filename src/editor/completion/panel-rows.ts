@@ -16,7 +16,7 @@ export interface SourceMatch {
 
 const isCore = (source: CompletionSource) => source.owner === "core";
 
-/** Longer match first ("[@" over "@"), then the core's, then by plugin. */
+/** Longer match first ("[@" over "@"), then the core's, then by source. */
 function compareMatches(a: SourceMatch, b: SourceMatch): number {
   return (
     b.match.length - a.match.length ||
@@ -30,7 +30,7 @@ function compareMatches(a: SourceMatch, b: SourceMatch): number {
 }
 
 /** The sources whose pattern matches `text` (before the caret), in group
- *  order; a fallback goes when a plugin's matches from the same place. */
+ *  order; a fallback goes when another source matches from the same place. */
 export function matchSources(
   sources: readonly CompletionSource[],
   text: string,

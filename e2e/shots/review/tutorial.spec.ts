@@ -39,7 +39,6 @@ const UI = {
     tutorialRevisionTitle: "Revision",
     tutorialGrammarTitle: "Grammar check",
     tutorialContinuationTitle: "Continuation",
-    tutorialSkillsTitle: "Built-in skills",
     tutorialDoneTitle: "All done",
     tutorialWatchNote: "Connect an AI later in",
     tutorialDoneMemory:
@@ -65,7 +64,6 @@ const UI = {
     tutorialRevisionTitle: "修订",
     tutorialGrammarTitle: "语法检查",
     tutorialContinuationTitle: "续写",
-    tutorialSkillsTitle: "内置技能",
     tutorialDoneTitle: "完成",
     tutorialWatchNote: "之后在",
     tutorialDoneMemory:
@@ -232,16 +230,15 @@ test("zh desktop light: every step, AI watched", async ({ page }) => {
     "11-revision",
     "12-grammar",
     "13-continuation",
-    "14-skills",
   ]) {
     await shot(page, `zh-${name}-watch`);
     await next(page);
   }
-  await shot(page, "zh-15-done");
+  await shot(page, "zh-14-done");
 });
 
 test("zh desktop light: the AI lessons done for real", async ({ page }) => {
-  const { firstNote, secondNote } = zhNotes;
+  const { firstNote } = zhNotes;
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     (window as unknown as { __devInvokeResults: object }).__devInvokeResults = {
@@ -332,15 +329,8 @@ test("zh desktop light: the AI lessons done for real", async ({ page }) => {
   await page.keyboard.press("Tab");
   await next(page);
 
-  await editor(page)
-    .locator("p", { hasText: secondNote.slice(0, 12) })
-    .click({ clickCount: 3 });
-  await composer(page).fill("/精简");
-  await expect(page.locator(".composer-picker")).toBeVisible();
-  await shot(page, "zh-14-skills-live");
-  await composer(page).fill("");
   await next(page, zh.tutorialSkipStep);
-  await shot(page, "zh-15-done-live");
+  await shot(page, "zh-14-done-live");
 });
 
 test("en desktop light and dark", async ({ page }) => {

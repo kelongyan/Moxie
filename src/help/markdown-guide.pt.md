@@ -160,9 +160,9 @@ Além do editor WYSIWYG e do modo código-fonte (`Cmd+/`), o Moxie tem três man
 
 Todos estão no menu **Visualizar** e em **Ajustes → Editor e aparência → Visualização**. Cada um é um único ajuste para todo o Moxie: mude em qualquer janela e todas as abas de todas as janelas mudam junto, os documentos que você abrir em seguida aparecem nele, e o Moxie volta a abrir nele da próxima vez.
 
-**Visualizar → Só leitura** (também no menu de contexto de uma aba) impede que um documento seja alterado, seja digitando, colando, soltando, desfazendo, pela Moxie AI ou por plugins. Um cadeado ao lado do título indica isso; clique nele para tornar o documento editável de novo.
+**Visualizar → Só leitura** (também no menu de contexto de uma aba) impede que um documento seja alterado, seja digitando, colando, soltando, desfazendo ou pela Moxie AI. Um cadeado ao lado do título indica isso; clique nele para tornar o documento editável de novo.
 
-**Visualizar → Paleta de comandos…** (`Cmd+Shift+P`) encontra tudo o que os menus fazem, e cada comando que um plugin adiciona, digitando algumas letras do nome. Ela também muda a aparência (clara, escura ou a do sistema) e o tema do editor, e liga ou desliga a Moxie AI. **Editar → Buscar e Substituir…** (`Cmd+F`) procura no documento, **Editar → Substituir…** (`Cmd+Option+F`) abre a barra com a linha de substituição e `Cmd+G` vai para a próxima ocorrência.
+**Visualizar → Paleta de comandos…** (`Cmd+Shift+P`) encontra tudo o que os menus fazem digitando algumas letras do nome. Ela também muda a aparência (clara, escura ou a do sistema) e o tema do editor, e liga ou desliga a Moxie AI. **Editar → Buscar e Substituir…** (`Cmd+F`) procura no documento, **Editar → Substituir…** (`Cmd+Option+F`) abre a barra com a linha de substituição e `Cmd+G` vai para a próxima ocorrência.
 
 A aba **Estrutura** da barra lateral lista os títulos do documento; clique em um para ir até ele. Clique com o botão direito na estrutura para **Expandir tudo** e **Recolher tudo**, ou clique com `Option` (`Alt`) na seta de um título para recolher ou expandir todos de uma vez.
 
@@ -189,7 +189,7 @@ A árvore também é um pequeno gerenciador de arquivos. O nome da pasta superio
 
 Arraste arquivos do Finder ou do Explorador de Arquivos para a janela para abri-los: documentos abrem em abas, imagens entram no documento onde você as solta e uma pasta abre na barra lateral. **Arquivo → Copiar caminho** copia o caminho completo do documento em primeiro plano.
 
-Num terminal, `textus notas.md` abre um arquivo no Moxie; **Ajustes → Geral** instala o comando `textus` se ele ainda não estiver lá. Ele faz mais sem abrir janela: `textus search <palavras>` as encontra nos arquivos de uma pasta, `textus read` mostra um PDF ou arquivo do Word como Markdown e `textus help` lista todos os comandos, inclusive os dos plugins.
+Num terminal, `textus notas.md` abre um arquivo no Moxie; **Ajustes → Geral** instala o comando `textus` se ele ainda não estiver lá. Ele faz mais sem abrir janela: `textus search <palavras>` as encontra nos arquivos de uma pasta, `textus read` mostra um PDF ou arquivo do Word como Markdown e `textus help` lista todos os comandos.
 
 **Arquivo → Abrir…** também abre um documento do Word (`.docx`), assim como soltá-lo na janela: ele vira um novo documento Markdown com o mesmo nome, ainda não salvo, com seus títulos, listas, tabelas, links, notas de rodapé e imagens. As imagens vão, ao salvar, para onde **Ajustes → Editor e aparência → Imagens** coloca as coladas, e **Salvar** sugere um arquivo `.md` ao lado do arquivo do Word. Parte da formatação pode ficar diferente; o arquivo do Word nunca é alterado. Só no computador.
 
@@ -201,13 +201,13 @@ Ative **Ajustes → Geral → Aplicativo → Continuar em segundo plano** e, ao 
 
 **Arquivo → Exportar** salva o documento como HTML ou PDF; com o [Pandoc](https://pandoc.org) instalado, também como Word (`.docx`), OpenDocument, RTF, EPUB, LaTeX e outros. No Mac, **Ajustes → Editor e aparência → Exportar PDFs em cores claras** gera um PDF em fundo branco com as cores claras do seu tema, mesmo enquanto você escreve no modo escuro.
 
-## Plugins, temas e habilidades
+## Temas
 
-**Ajustes → Extensões → Obter mais** lista plugins, temas e habilidades para adicionar: teclas do Vim e do Emacs, um leitor de PDF, gráficos, um grafo de conhecimento, ferramentas de escrita e mais. Cada um tem um só botão (**Instalar**, depois **Atualizar**, **Desativar** ou **Ativar**) e **Desinstalar** no menu ao lado. A página de um plugin mostra como usá-lo, e os comandos dele aparecem no menu **Plugins** e na paleta de comandos.
+**Ajustes → Editor e aparência → Tema do editor** escolhe o tema do documento, e **Aparência** acima escolhe claro, escuro ou o do sistema. **Importar CSS…** adiciona um tema a partir de um arquivo `.css`; **Exportar como CSS…** salva o tema ativo como ponto de partida para editar, e **CSS personalizado** aplica as suas próprias regras por cima.
 
 ## Obter ajuda
 
-**Ajuda → Relatar um problema…** (também em **Ajustes → Geral**, em Ajuda) abre um formulário curto. Diga que tipo de relato é, de que parte do Moxie se trata e, para um bug, qual a gravidade, e depois o que deu errado; o Moxie acrescenta a versão dele, o seu sistema, os seus plugins, os seus ajustes sem nada privado e os erros recentes, tudo mostrado antes de qualquer envio. **Enviar** registra o relato como issue no GitHub para você, sem precisar de conta no GitHub, e informa o número; **Enviar no GitHub** abre o formulário do GitHub em vez disso; **Copiar** coloca tudo na área de transferência para um chat ou um e-mail. O que você escreve vira uma issue pública; um e-mail ou WeChat que você deixar, caso possamos perguntar mais, vai só para a equipe.
+**Ajuda → Relatar um problema…** (também em **Ajustes → Geral**, em Ajuda) abre um formulário curto. Diga que tipo de relato é, de que parte do Moxie se trata e, para um bug, qual a gravidade, e depois o que deu errado; o Moxie acrescenta a versão dele, o seu sistema, os seus ajustes sem nada privado e os erros recentes, tudo mostrado antes de qualquer envio. **Enviar** registra o relato como issue no GitHub para você, sem precisar de conta no GitHub, e informa o número; **Enviar no GitHub** abre o formulário do GitHub em vez disso; **Copiar** coloca tudo na área de transferência para um chat ou um e-mail. O que você escreve vira uma issue pública; um e-mail ou WeChat que você deixar, caso possamos perguntar mais, vai só para a equipe.
 
 **Ajustes → Geral → Ajuda** também reabre o tutorial de boas-vindas, abre os guias e leva a **Sobre o Moxie**, com a versão e **Verificar Atualizações** (no Mac, também **Moxie → Verificar Atualizações…**). **Ajuda → Participe da comunidade** abre a página da comunidade.
 

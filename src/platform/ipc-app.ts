@@ -92,47 +92,6 @@ export const windowIpc = {
   focusChatWindow: () => desktopQueryCommand("focus_chat_window", false),
   /** The chat window serving THIS editor window, if any. */
   currentChatWindow: () => desktopQueryCommand("current_chat_window", null),
-  /** Whether a plugin's floating view can float over the desktop here. */
-  floatingDesktopSupported: () =>
-    desktopQueryCommand("floating_desktop_supported", false),
-  /** A floating view's window, opened for this editor window; answers its
-   *  label. */
-  openFloatingWindow: (
-    view: string,
-    at: { x: number; y: number } | null,
-    width: number,
-    height: number,
-  ) =>
-    desktopActionCommand(
-      "open_floating_window",
-      view,
-      at?.x ?? null,
-      at?.y ?? null,
-      width,
-      height,
-    ),
-  closeFloatingWindow: (view: string) =>
-    desktopQueryCommand("close_floating_window", undefined, view),
-  /** Resized; `keepRight` set, its bottom and that outer edge stay. */
-  resizeFloatingWindow: (
-    view: string,
-    width: number,
-    height: number,
-    keepRight: boolean | null = null,
-  ) =>
-    desktopQueryCommand(
-      "resize_floating_window",
-      undefined,
-      view,
-      width,
-      height,
-      keepRight,
-    ),
-  floatingWindowPosition: (view: string) =>
-    desktopQueryCommand("floating_window_position", null, view),
-  /** The editor window a floating view belongs to, to the front. */
-  showFloatingOwner: (owner: string) =>
-    desktopQueryCommand("show_floating_owner", undefined, owner),
 };
 
 // Menu: only where the app draws its own because the native bar is gone.
@@ -154,17 +113,6 @@ export const menuIpc = {
   /** Sets the native (macOS) Format items' keys, keyed by menu id. */
   setMenuAccelerators: (accelerators: Record<string, string>) =>
     desktopQueryCommand("set_menu_accelerators", undefined, accelerators),
-  /** Fills the native Plugins menu with the enabled plugins' items. */
-  setPluginMenu: (
-    items: { command: string; label: string; group?: string }[],
-  ) => desktopQueryCommand("set_plugin_menu", undefined, items),
-  /** The plugin commands the background tray icon lists. */
-  setTrayPluginItems: (items: { command: string; label: string }[]) =>
-    desktopQueryCommand("set_tray_plugin_items", undefined, items),
-  /** A plugin command picked in the tray while no window was open, for
-   *  the window opened for it to run - once. */
-  takePendingPluginCommand: () =>
-    desktopQueryCommand("take_pending_plugin_command", null),
 };
 
 /** The Edit menu's actions sent as the system's own items send them, to
@@ -194,13 +142,6 @@ export const systemIpc = {
     command("send_problem_report", report),
 };
 
-/** Roman input sources only while a plugin takes every key as a command
- *  (commands/input_source.rs; macOS). */
-export const inputSourceIpc = {
-  setRoman: (on: boolean) =>
-    desktopQueryCommand("set_roman_input", undefined, on),
-};
-
 // Links and export
 
 /** Our own pages, opened in the system browser. URLs are fixed in Rust,
@@ -226,20 +167,6 @@ export const links = {
 export const webAssets = {
   get: (url: string, kind: "stylesheet" | "font" | "image") =>
     command("web_asset", url, kind),
-};
-
-/** Web pages in tabs as native webviews laid over each tab's area. Desktop. */
-export const webPages = {
-  show: (
-    id: string,
-    url: string,
-    bounds: { x: number; y: number; width: number; height: number },
-  ) => desktopActionCommand("web_page_show", id, url, bounds),
-  hide: (id: string) => desktopActionCommand("web_page_hide", id),
-  close: (id: string) => desktopActionCommand("web_page_close", id),
-  navigate: (id: string, url: string) =>
-    desktopActionCommand("web_page_navigate", id, url),
-  reload: (id: string) => desktopActionCommand("web_page_reload", id),
 };
 
 export const exportDoc = {
@@ -303,17 +230,6 @@ export const themes = {
   loadThemeCss: (id: string, variant: "light" | "dark") =>
     command("load_theme_css", id, variant),
   deleteTheme: (id: string) => command("delete_theme", id),
-};
-
-/** The public theme gallery. A file is named by its gallery repo path,
- *  never by URL. */
-export const themeGallery = {
-  catalog: () => command("theme_gallery_catalog"),
-  /** With `install`, fetched to install the theme, which counts it. */
-  css: (path: string, install?: Generated.GalleryInstall) =>
-    command("theme_gallery_css", path, install ?? null),
-  /** A screenshot, as a `data:` URL. */
-  preview: (path: string) => command("theme_gallery_preview", path),
 };
 
 // CLI command

@@ -26,12 +26,6 @@ const MENU: MenuNode[] = [
       { label: "Full Screen", action: { local: "fullscreen" } },
     ],
   },
-  {
-    label: "Plugins",
-    submenu: [
-      { label: "Count", action: { native: "plugin-command:jane.count" } },
-    ],
-  },
 ];
 
 describe("paletteEntries", () => {
@@ -40,13 +34,12 @@ describe("paletteEntries", () => {
     expect(entries.map((e) => [e.label, e.where, e.keys])).toEqual([
       ["Save", "File", "mod+s"],
       ["Full Screen", "View", undefined],
-      ["Count", "Plugins", undefined],
     ]);
   });
 
   it("adds the commands no menu item runs", () => {
     const entries = paletteEntries(MENU, [
-      { id: "jane.count", title: "Count words" },
+      { id: "save-file", title: "Save" },
       { id: "jane.stamp", title: "Stamp", shortcut: "mod+alt+t" },
     ]);
     expect(entries.at(-1)).toEqual({
@@ -54,6 +47,6 @@ describe("paletteEntries", () => {
       keys: "mod+alt+t",
       run: { command: "jane.stamp" },
     });
-    expect(entries.filter((e) => e.label.startsWith("Count"))).toHaveLength(1);
+    expect(entries.filter((e) => e.label === "Save")).toHaveLength(1);
   });
 });

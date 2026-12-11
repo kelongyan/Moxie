@@ -1,6 +1,6 @@
 # Moxie AI Features Guide
 
-Moxie has a built-in AI made for writing, Moxie AI: completion, grammar checking, and conversations that read and revise your document. This guide covers connecting a service, the AI features, and how to shape Moxie AI into your own writing assistant with a project folder, a style profile, a library, writing instructions and skills.
+Moxie has a built-in AI made for writing, Moxie AI: completion, grammar checking, and conversations that read and revise your document. This guide covers connecting a service, the AI features, and how to shape Moxie AI into your own writing assistant with a project folder, a style profile, a library and writing instructions.
 
 ## Connecting a service
 
@@ -98,7 +98,6 @@ Moxie AI learns about you and your work from a few plain Markdown files, not fro
 | **Library** | Facts about people, places and terms | `.moxie/library/` |
 | **Writing instructions** | Standing rules for every conversation | `agent.md` — global, and per project |
 | **Memory** | What Moxie AI keeps from your conversations | `memory/` in the global config folder, and `projects/<project>/memory/` beside it for each project |
-| **Skills** | Reusable instructions you call with `/name` | `skills/` — global, and per project |
 | **Global config folder** | What applies to every document | The app's settings folder |
 
 "Conversations" below means the AI panel and Quick Ask. Here is a whole project at a glance:
@@ -111,14 +110,12 @@ my-novel/                ← the project folder
 └── .moxie/              ← the project's own settings
     ├── style.md         ← style profile
     ├── agent.md         ← writing instructions for this project
-    ├── library/
-    │   ├── lin-wan.md   ← one entry per character, place or term
-    │   └── harbour-city.md
-    └── skills/
-        └── polish.md    ← one skill per file
+    └── library/
+        ├── lin-wan.md   ← one entry per character, place or term
+        └── harbour-city.md
 ```
 
-The project menu creates `.moxie/` and its files for you the first time you ask for them; project skills are the only thing you add by hand. Text inside `<!-- -->` comments in any of these files is a note to yourself and is never sent.
+The project menu creates `.moxie/` and its files for you the first time you ask for them. Text inside `<!-- -->` comments in any of these files is a note to yourself and is never sent.
 
 ### The project folder
 
@@ -126,7 +123,7 @@ The project menu creates `.moxie/` and its files for you the first time you ask 
 
 - Moxie AI can list, find by name, read and search the files in it to find a character's earlier scenes, a term, or your notes: text files (Markdown, plain text and similar formats) up to 16 MB — a long one it reads a part at a time — and the text of PDF, Word, PowerPoint, spreadsheet, EPUB and RTF files. With a provider that can see images, it can also look at the PNG, JPEG, GIF and WebP images in it, up to 6 MB each. Hidden files and folders, what a `.gitignore` or `.ignore` file leaves out (as in the sidebar's file search), build and dependency folders (such as `node_modules`) and scanned PDFs without a text layer are left out.
 - Typing `@` in the chat input attaches one of its files to your message.
-- Its `.moxie/` folder holds the project's style profile, library, writing instructions and skills.
+- Its `.moxie/` folder holds the project's style profile, library and writing instructions.
 
 The bar under the AI panel's header shows the project folder's name; click it for the **project menu**. When your reference material doesn't live next to the draft, use **Choose project folder…** there (or **Settings > Moxie AI > Project Folder**). The folder you choose is used for every document — unsaved drafts included — until you pick **Use no project folder**.
 
@@ -204,36 +201,6 @@ The AI panel's **Project** tab lists it all under **Memory**, with when and in w
 
 **It also learns from your revision choices.** When you turn down the same kind of change several times — 「」 made “”, one word swapped for another, sentences split, an Oxford comma added — Moxie AI offers, once the review is done, to remember it as a requirement: **Remember** saves it under **Memory**, **Not now** waits for more, and **Never ask for this** stops asking about that kind. It asks at most once a day, and only your click saves anything, also with Remember automatically off. What it counts is a short note of the kinds of change you accepted or rejected, kept on this computer beside your memories and never sent.
 
-### Skills (/name)
-
-**A skill is a reusable set of instructions with a name** — "polish", "outline", "check the citations" — kept in one Markdown file: a name and a one-line description at the top, the full instructions below.
-
-```markdown
----
-name: polish
-description: Tighten the selected passage without changing its meaning
----
-
-Polish the given text sentence by sentence: cut redundant words,
-split overlong sentences, and keep the original meaning and voice.
-Output only the polished text.
-```
-
-Use a skill in either of two ways:
-
-1. **Call it**: type `/` in the chat input and pick it from the menu, or type its name followed by your request: `/polish take another look at this`.
-2. **Just ask** (tool-calling providers only): Moxie AI knows every skill's name and description, and when your request matches one, it loads the full instructions and follows them by itself.
-
-When what you asked for was a procedure of your own - steps you'll want again - Moxie AI offers under its reply to keep it as a skill, for every document or for this project only. Nothing is saved unless you choose to.
-
-Skills live at the same two levels as writing instructions: global skills in the `skills/` folder of the global config folder (**Settings > Extensions > Skills > … > Import Skill…** copies a skill file there), project skills in `.moxie/skills/` (a hidden folder — in macOS Finder, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>.</kbd> shows it). A project skill with the same name as a global one replaces it.
-
-### Built-in skills
-
-Moxie comes with four skills. **Proofread**, in Review, checks spelling, grammar, punctuation and numbers against the standards of the text's language. **Design a theme**, **Make a plugin** and **Make a skill**, in **Settings > Extensions > Create**, make an editor theme, a small plugin or a skill of your own from what you describe. More skills - expand, tighten, translate, summarize, check continuity, email, meeting minutes and others - are in **Settings > Extensions > Skills > Get more**. Type `/` and pick one, or type its name in any of the app's languages: `/proofread`, `/校对` and `/校正` call the same skill. Moxie AI also picks a skill by itself when your request matches one. **Design a theme** puts the theme's CSS in the reply: **Use this theme** under it installs it, or save it as a .css file and import it with **Settings > Editor & Appearance > Import CSS…**.
-
-The built-in skills are under **Settings > Moxie AI > Built-in skills**, always on. **Customize…** copies one into the `skills/` folder of the global config folder and opens the copy, so you can change its instructions; from then on your copy runs instead. **Reset** deletes the copy and brings the built-in version back. **Settings > Extensions > Skills** lists the skills you added. Each says the modes it works in - click that to change them - and its switch turns it off for now, its modes kept for when you turn it back on. A skill of your own with a built-in skill's name replaces the built-in one.
-
 ### Writing conventions
 
 **Settings > Moxie AI > Writing Assistance > Writing conventions** decides which punctuation, spacing and number rules Moxie AI and the grammar check follow. **Automatic** uses the national standard where a language has one (GB/T for Simplified Chinese, JTF for Japanese, for example); elsewhere it follows what your document already does most and points out only inconsistencies. Pick a profile, such as Simplified Chinese **Fiction** or English **UK · GOV.UK**, and documents in that language are held to it.
@@ -248,13 +215,11 @@ conventions: zh-Hans-CN/fiction, en-GB/govuk
 
 ### The global config folder
 
-**The global config folder holds what applies to every document**: your global `agent.md` and your global skills. It belongs to the app, not to any project; **Settings > Moxie AI > Global config folder > Show** shows it.
+**The global config folder holds what applies to every document**: your global `agent.md`. It belongs to the app, not to any project; **Settings > Moxie AI > Global config folder > Show** shows it.
 
 ```
 agent/                ← the global config folder
-├── agent.md          ← global writing instructions
-└── skills/
-    └── outline.md    ← a global skill
+└── agent.md          ← global writing instructions
 ```
 
 There is no global style profile or library: those describe one body of work, so they belong to a project.
@@ -268,10 +233,9 @@ There is no global style profile or library: those describe one body of work, so
 | Library entries that come up | ✓ | ✓ | |
 | Writing instructions | ✓ | | |
 | What Moxie AI remembered | ✓ | | |
-| Skills | ✓ | | |
 | Completion tone (Settings) | | ✓ | |
 
-- **Global, then project.** Writing instructions from both levels are sent, the project's last, and the project's win a conflict. A project skill replaces a global skill of the same name.
+- **Global, then project.** Writing instructions from both levels are sent, the project's last, and the project's win a conflict.
 - **One project folder at a time.** Only its `.moxie/` counts: when you have chosen a project folder, a `.moxie/` next to the document is not read.
 - **No restart needed.** Edit any of these files and the next request uses the new version (completion within about ten seconds).
 
@@ -280,7 +244,6 @@ There is no global style profile or library: those describe one body of work, so
 - How your text should sound → the **style profile**.
 - Who is who, what is what → the **library**.
 - What Moxie AI should know or always do in a conversation → **writing instructions**.
-- A task you ask for again and again → a **skill**.
 - Notes, research, earlier chapters → ordinary files in the **project folder**; Moxie AI reads them when a request needs them.
 
 ## Turning Moxie AI off

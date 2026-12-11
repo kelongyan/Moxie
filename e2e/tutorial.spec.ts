@@ -199,8 +199,8 @@ test("the whole tour, typed, with the AI lessons watched", async ({ page }) => {
 
   // Headings and lists, each line ticked as it is typed.
   const wysiwyg = lesson(page, t.tutorialWysiwygTitle);
-  // The tour is short: eight steps.
-  await expect(wysiwyg).toContainText("Step 2 of 8");
+  // The tour is short: seven steps.
+  await expect(wysiwyg).toContainText("Step 2 of 7");
   await expect(wysiwyg).toContainText("A heading: # Notes on Hamlet");
   const next = wysiwyg.getByRole("button", { name: "Continue" });
   await expect(next).toBeDisabled();
@@ -231,11 +231,9 @@ test("the whole tour, typed, with the AI lessons watched", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(ticked(palette)).toHaveCount(1);
   await palette.getByRole("button", { name: "Continue" }).click();
-
-  // Plugins: a pointer to the store, Continue without going there.
-  const plugins = lesson(page, "Plugins");
-  await expect(plugins).toContainText("Settings › Extensions");
-  await plugins.getByRole("button", { name: "Continue" }).click();
+  // The palette's demonstration turned Zen Mode on; the AI lessons need the
+  // panel the window's chrome hides in Zen.
+  await emit(page, "menu-toggle-zen-mode");
 
   // No AI: skip, and the AI lessons are watched.
   const connect = lesson(page, "Connect your AI");
@@ -268,8 +266,10 @@ test("the whole tour, typed, with the AI lessons watched", async ({ page }) => {
       .toEqual({ cmd: "open_tutorials_page", language: "en", clip });
     if (clip === "ai-panel") {
       // The panel itself still opens, connected or not.
-      await page.keyboard.press("ControlOrMeta+Shift+L");
-      await expect(page.locator(".agent-panel")).toBeVisible();
+      const panel = page.locator(".agent-panel");
+      if (!(await panel.isVisible()))
+        await page.keyboard.press("ControlOrMeta+Shift+L");
+      await expect(panel).toBeVisible();
     }
     // Each lesson puts the panel in the mode it needs.
     if (modeName)
@@ -451,9 +451,6 @@ test.describe("on a phone", () => {
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(PHONE.viewport.width);
     await palette.getByRole("button", { name: "Continue" }).tap();
-    await lesson(page, "Plugins")
-      .getByRole("button", { name: "Continue" })
-      .tap();
 
     const connect = lesson(page, "Connect your AI");
     const connectBox = (await connect.boundingBox())!;

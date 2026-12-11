@@ -2,13 +2,11 @@
  * The README's pictures: one large window of the Markdown tour, then small
  * cards, each cut around the thing it shows with an even margin. Light,
  * Default theme, at 2x, in each README language's UI. Not a test.
- * Env: LANGS (as shot-kit.ts), MOXIE_PLUGINS_DIR for the plugin cards.
+ * Env: LANGS (as shot-kit.ts).
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { pluginsCheckout } from "../../../vite.dev-plugins";
-import { tabFrame } from "../../plugin-helpers";
 import { around, CARD, film, framed } from "./card-frame";
 import {
   canned,
@@ -306,35 +304,10 @@ async function start(page: Page, options: Parameters<typeof launch>[1]) {
     ...options,
     // Large words in a small card; the tour's window keeps its own.
     settings: { zoom: 1.35, ...options.settings },
-    storage: {
-      "textus-plugins-offered-for": JSON.stringify(["wikilinks"]),
-      ...options.storage,
-    },
+    storage: options.storage,
   });
   await page.addStyleTag({ content: CODE_FONT });
 }
-
-/** A word of an official plugin's manifest in a UI language: its `l10n`. */
-function pluginWord(id: string, key: string, ui: string): string {
-  const root = pluginsCheckout();
-  if (!root)
-    throw new Error("no textus-plugins checkout: set MOXIE_PLUGINS_DIR");
-  const manifest = JSON.parse(
-    readFileSync(path.join(root, "plugins", id, "textus-plugin.json"), "utf8"),
-  ) as { l10n: Record<string, Record<string, string>> };
-  return manifest.l10n[ui]?.[key] ?? manifest.l10n.en[key];
-}
-
-const emitTo = (page: Page, name: string, payload?: unknown) =>
-  page.evaluate(
-    ([n, p]) =>
-      (
-        window as unknown as {
-          __devEmitTauriEvent: (name: string, payload?: unknown) => void;
-        }
-      ).__devEmitTauriEvent(n as string, p),
-    [name, payload] as const,
-  );
 
 const doc = (page: Page) =>
   page.locator('[data-active-tab="true"] .ProseMirror');
@@ -568,31 +541,6 @@ for (const lang of LANGS) {
       );
     });
 
-    test("ai: skills", async ({ page }) => {
-      await start(page, {
-        lang,
-        file: {
-          path: fileIn(sample.folder, sample.title),
-          content: sample.doc,
-        },
-      });
-      // Create, in Settings › Extensions: its / menu holds what it makes.
-      await page.evaluate(() =>
-        window.dispatchEvent(new Event("moxie-open-create")),
-      );
-      const composer = page.locator(".create-studio textarea");
-      await composer.fill("/");
-      const picker = page.locator(".composer-picker");
-      await expect(picker.getByRole("option")).toHaveCount(3);
-      await card(
-        page,
-        lang,
-        "ai-skills",
-        [picker, page.locator(".create-studio .inline-chat-bar")],
-        { margin: 12 },
-      );
-    });
-
     test("ai: models", async ({ page }) => {
       await page.setViewportSize({ width: 860, height: 900 });
       await start(page, {
@@ -609,9 +557,7 @@ for (const lang of LANGS) {
           }
         ).__devEmitTauriEvent("menu-open-settings"),
       );
-      await page
-        .locator(".settings-nav-item", { hasText: "Moxie AI" })
-        .click();
+      await page.locator(".settings-nav-item", { hasText: "Moxie AI" }).click();
       await page.locator(".provider-picker .combobox-trigger").click();
       const list = page.locator(".combobox-list");
       await expect(list).toBeVisible();
@@ -622,200 +568,6 @@ for (const lang of LANGS) {
         [page.locator(".provider-picker .combobox-trigger"), list],
         { margin: 0 },
       );
-    });
-
-    /** The plugin cards' notes: the sample's linked notes, on disk. */
-    async function openNotes(
-      page: Page,
-      plugins: Record<string, string[]>,
-      settings: Record<string, Record<string, unknown>> = {},
-    ) {
-      const titles = Object.keys(sample.notes);
-      await start(page, {
-        lang,
-        file: { path: fileIn(sample.folder, titles[0]), content: "" },
-        plugins: {
-          plugins,
-          folder: Object.fromEntries(
-            titles.map((t) => [fileIn(sample.folder, t), sample.notes[t]]),
-          ),
-          settings,
-        },
-        settings: { plugins: settings },
-      });
-      await expect(doc(page).locator("h1")).toContainText(titles[0]);
-    }
-
-    test("plugin: graph", async ({ page }) => {
-      await page.setViewportSize({ width: 720, height: 600 });
-      await openNotes(page, {
-        "catvinci.graph": ["files.read", "editor.read"],
-      });
-      await emitTo(page, "menu-plugin-command", "catvinci.graph.open");
-      const graph = tabFrame(page);
-      await expect(graph.locator("canvas")).toBeVisible();
-      await expect(graph.locator("#stats")).toHaveText(/\d/);
-      // The layout settles, then fills the tab as Fit does.
-      await page.waitForTimeout(5000);
-      await graph.locator("#fit").click();
-      await page.waitForTimeout(800);
-      await card(
-        page,
-        lang,
-        "plugin-graph",
-        [page.locator('[data-active-tab="true"] .plugin-webview-frame')],
-        { margin: 0, inset: 0 },
-      );
-    });
-
-    test("plugin: quick preview", async ({ page }) => {
-      await page.setViewportSize({ width: 600, height: 760 });
-      await openNotes(page, {
-        "catvinci.quick-preview": ["editor.read", "files.read"],
-      });
-      await canned(page, {
-        resolve_note_link: {
-          path: fileIn(sample.folder, sample.previewLink),
-          exists: true,
-        },
-      });
-      const link = doc(page)
-        .locator('[data-type="wikilink"]', { hasText: sample.previewLink })
-        .last();
-      const preview = page.locator(".hover-card");
-      const index = await link.evaluate((el) => {
-        const root = el.closest(".ProseMirror")!;
-        let block: Element = el;
-        while (block.parentElement !== root) block = block.parentElement!;
-        return Array.from(root.children).indexOf(block);
-      });
-      const paragraph = doc(page).locator(":scope > *").nth(index);
-      await isolate([paragraph]);
-      await page.mouse.move(0, 400);
-      await filmCard(
-        page,
-        lang,
-        "plugin-preview",
-        (after) => (after ? [paragraph, preview] : [paragraph]),
-        async () => {
-          await expect(async () => {
-            await page.mouse.move(0, 400);
-            await link.hover();
-            await expect(preview).toBeVisible({ timeout: 1500 });
-          }).toPass();
-          await page.waitForTimeout(600);
-        },
-      );
-    });
-
-    test("plugin: vim", async ({ page }) => {
-      // Tall enough for the whole note: a scroll to the caret would cut
-      // its first line.
-      await page.setViewportSize({ width: 680, height: 640 });
-      await openNotes(page, { "catvinci.vim": ["editor.input"] });
-      const status = page.locator(".plugin-status-item");
-      await expect(status).toContainText("--");
-      // Flash: s and a letter, every place it is on screen labelled with
-      // the key that jumps there - and the mode in the window bar.
-      // The block cursor at the note's last line's end, off its links; the
-      // note from its title.
-      await doc(page).locator(":scope > p").last().click();
-      await page.keyboard.press("Escape");
-      await page.keyboard.press("$");
-      await doc(page)
-        .locator("h1")
-        .evaluate((h1) => h1.scrollIntoView({ block: "start" }));
-      const letter = await doc(page).evaluate((root) => {
-        const counts = new Map<string, number>();
-        for (const ch of (root as HTMLElement).innerText.toLowerCase())
-          if (/\p{L}/u.test(ch)) counts.set(ch, (counts.get(ch) ?? 0) + 1);
-        return [...counts].sort((a, b) => b[1] - a[1])[0][0];
-      });
-      const shell = page.locator(".app-shell");
-      const label = page.locator(".plugin-flash-label");
-      await filmCard(
-        page,
-        lang,
-        "plugin-vim",
-        () => [shell],
-        async () => {
-          await page.keyboard.press("s");
-          // A key no keyboard layout here names: its keydown, as an
-          // IME-free layout of that script sends it.
-          await doc(page).evaluate((root, key) => {
-            root.dispatchEvent(
-              new KeyboardEvent("keydown", {
-                key,
-                bubbles: true,
-                cancelable: true,
-              }),
-            );
-          }, letter);
-          await expect(label.first()).toBeVisible();
-          await page.waitForTimeout(1400);
-          // The label's key jumps there.
-          const key = (await label.nth(2).innerText()).trim();
-          await page.keyboard.press(key);
-          await expect(label).toHaveCount(0);
-          await page.waitForTimeout(300);
-        },
-        { margin: 0, inset: 0 },
-      );
-    });
-
-    test("plugin: version history", async ({ page }) => {
-      await page.setViewportSize({ width: 760, height: 560 });
-      // A morning's work: saves a quarter of an hour apart are versions.
-      await page.clock.install({ time: new Date("2026-10-27T09:12:00") });
-      await openNotes(
-        page,
-        {
-          "catvinci.version-history": [
-            "files.read",
-            "editor.read",
-            "editor.propose",
-          ],
-        },
-        { "catvinci.version-history": { every: "0" } },
-      );
-      // Two saves, each after a line of links at the note's end.
-      const titles = Object.keys(sample.notes);
-      for (const title of titles.slice(1, 4)) {
-        await doc(page).locator(":scope > p").last().click();
-        await page.keyboard.press("ControlOrMeta+ArrowDown");
-        await page.keyboard.press("Enter");
-        await page.keyboard.type(`[[${title}]]`);
-        await emitTo(page, "menu-save-file");
-        await page.clock.runFor(1500);
-        await page.clock.fastForward(16 * 60_000);
-      }
-      // The caret off the last link, so its brackets go; the note from its
-      // title, where typing at its end had scrolled it.
-      await doc(page).locator(":scope > p").first().click();
-      await doc(page)
-        .locator("h1")
-        .evaluate((h1) => h1.scrollIntoView({ block: "start" }));
-      if (await page.locator(".sidebar.sidebar-collapsed").count())
-        await emitTo(page, "menu-toggle-sidebar");
-      await page
-        .locator(".sidebar-tabs")
-        .getByRole("button", {
-          name: pluginWord(
-            "catvinci.version-history",
-            "history",
-            LANGUAGES[lang].ui,
-          ),
-        })
-        .click();
-      const history = page.frameLocator(".sidebar .plugin-webview-frame");
-      await expect(
-        history.locator("#versions > li:not(.day-head)").first(),
-      ).toBeVisible();
-      await page.waitForTimeout(500);
-      await card(page, lang, "plugin-history", [page.locator(".app-shell")], {
-        margin: 0,
-        inset: 0,
-      });
     });
 
     test("diagram", async ({ page }) => {

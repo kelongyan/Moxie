@@ -9,23 +9,21 @@ it.
 
 ## Repositories
 
-All under the [CatVinci-Studio](https://github.com/CatVinci-Studio) organization.
+Moxie's own repository is [kelongyan/Moxie](https://github.com/kelongyan/Moxie):
+the app, its issues and its releases (the updater's `moxie-latest.json`).
 
-These are upstream Textus's, and Moxie still uses them: the official plugins,
-the theme gallery and the plugin catalog are shared, and the plugin API is
-versioned by `engines.textus`. A Moxie build reads the same catalog and the
-same plugins.
+Everything else is under the [CatVinci-Studio](https://github.com/CatVinci-Studio)
+organization and is upstream Textus's, which Moxie still uses for the theme
+gallery.
 
-| Repository                                                                      | What it is                                                                                                        |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [Textus](https://github.com/CatVinci-Studio/Textus)                             | The app. `main` is the next version, `stable` the released one; older versions are tags (Levis 0.9.8 is `v0.9.8`) |
-| [textus-plugins](https://github.com/CatVinci-Studio/textus-plugins)             | The official plugins and the market's catalog; merging to `main` publishes them                                   |
-| [textus-plugin-sample](https://github.com/CatVinci-Studio/textus-plugin-sample) | A plugin to copy when starting one                                                                                |
-| [textus-themes](https://github.com/CatVinci-Studio/textus-themes)               | The theme gallery: themes shared through issue #1, reviewed with `/approve`                                       |
-| [homebrew-tap](https://github.com/CatVinci-Studio/homebrew-tap)                 | Retired: its `tap_migrations.json` moves old tap installs to Homebrew's official `textus` cask                    |
-| [arch-repo](https://github.com/CatVinci-Studio/arch-repo)                       | The signed `[catvinci]` pacman repository that serves `textus-bin`                                                |
-| [textus-website](https://github.com/CatVinci-Studio/textus-website)             | textus.md                                                                                                         |
-| [catvinci-homepage](https://github.com/CatVinci-Studio/catvinci-homepage)       | catvinci.com                                                                                                      |
+| Repository                                                                | What it is                                                                                                                                 |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Textus](https://github.com/CatVinci-Studio/Textus)                       | Upstream: the editor Moxie forks. `main` is the next version, `stable` the released one; older versions are tags (Levis 0.9.8 is `v0.9.8`) |
+| [textus-themes](https://github.com/CatVinci-Studio/textus-themes)         | The theme gallery: themes shared through issue #1, reviewed with `/approve`                                                                |
+| [homebrew-tap](https://github.com/CatVinci-Studio/homebrew-tap)           | Retired: its `tap_migrations.json` moves old tap installs to Homebrew's official `textus` cask                                             |
+| [arch-repo](https://github.com/CatVinci-Studio/arch-repo)                 | The signed `[catvinci]` pacman repository that serves `textus-bin`                                                                         |
+| [textus-website](https://github.com/CatVinci-Studio/textus-website)       | textus.md                                                                                                                                  |
+| [catvinci-homepage](https://github.com/CatVinci-Studio/catvinci-homepage) | catvinci.com                                                                                                                               |
 
 ## Automation
 

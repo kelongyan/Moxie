@@ -21,7 +21,6 @@ import { installTestLocalStorage } from "../../dev/test-local-storage";
 import type { ChatAttachment } from "../types";
 
 const pickAttachmentFiles = vi.fn();
-const listSkills = vi.fn();
 const listProjectFiles = vi.fn();
 let supportsVision = true;
 let webSearchStatus: { native: boolean; service: string | null } | null = null;
@@ -47,8 +46,6 @@ vi.mock("../../platform/ipc", async () => {
   return {
     ...actual,
     ai: {
-      loadAgentWorkspace: vi.fn().mockResolvedValue({ skills: [] }),
-      listSkills: (...args: unknown[]) => listSkills(...args),
       listProjectFiles: (...args: unknown[]) => listProjectFiles(...args),
       pickAttachmentFiles: (id: string) => pickAttachmentFiles(id),
     },
@@ -59,7 +56,6 @@ const { ChatComposer } = await import("./ChatComposer");
 const { IpcError } = await import("../../platform/ipc");
 const { pickerLabels } = await import("./ComposerPicker");
 const { resolveStrings } = await import("../../i18n/strings");
-const { BUILTIN_SKILLS } = await import("../skills/builtin");
 
 const labels = {
   dropSelection: "Remove selection",
@@ -79,7 +75,6 @@ const labels = {
   modes: {
     write: { label: "Write", hint: "Writes and changes the document" },
     review: { label: "Review", hint: "Reads and leaves notes" },
-    create: { label: "Create", hint: "Makes themes, plugins and skills" },
     research: {
       label: "Research",
       hint: "Researches a topic and writes a paper into the document",
@@ -139,7 +134,6 @@ const imageAttachment: ChatAttachment = {
 beforeAll(installTestLocalStorage);
 beforeEach(() => {
   pickAttachmentFiles.mockReset();
-  listSkills.mockReset().mockResolvedValue(null);
   listProjectFiles.mockReset().mockResolvedValue([]);
   supportsVision = true;
   canThinkDeeper = true;
@@ -291,7 +285,7 @@ describe("ChatComposer selection chip", () => {
   it("sends the selected interaction mode and web-search choice", () => {
     const { onSend } = renderComposer();
     fireEvent.click(screen.getByRole("combobox", { name: "Mode" }));
-    // Write, then Review: Create is made in Settings › Extensions.
+    // Write, then Review.
     expect(
       screen
         .getAllByRole("option")
@@ -629,19 +623,8 @@ describe("ChatComposer attachments", () => {
 });
 
 // The `/` and `@` pickers: they open on the keys a Chinese IME types too,
-// always say something, and a typed alias resolves to the skill's name.
+// and always say something.
 describe("ChatComposer pickers", () => {
-  const builtins = BUILTIN_SKILLS.map((skill) => ({
-    name: skill.name,
-    description: `Model-facing description of ${skill.name}`,
-    category: skill.category,
-    invocation: skill.invocation,
-    source: "builtin",
-    overridesBuiltin: false,
-    modes: [skill.mode],
-    aliases: {},
-  }));
-
   function renderZh(
     props: { docPath?: string | null; onEscape?: () => void } = {},
   ) {
@@ -654,10 +637,8 @@ describe("ChatComposer pickers", () => {
         conversation="c1"
         selectedText={null}
         busy={false}
-        labels={{ ...labels, picker: pickerLabels(resolveStrings("zh"), "zh") }}
-        // Create's skills, as its tab in Settings › Extensions lists them.
-        defaultMode="create"
-        onlyMode="create"
+        labels={{ ...labels, picker: pickerLabels(resolveStrings("zh")) }}
+        defaultMode="review"
         defaultWebSearch={false}
         onSend={onSend}
         onStop={() => {}}
@@ -669,84 +650,6 @@ describe("ChatComposer pickers", () => {
       fireEvent.change(input, { target: { value } });
     return { onSend, onEscape, input, type };
   }
-
-  it.each(["/", "／", "、", "・"])(
-    "%s lists the mode's built-ins by group, with their labels",
-    async (key) => {
-      listSkills.mockResolvedValue(builtins);
-      const { type } = renderZh();
-      type(key);
-      const list = await screen.findByRole("listbox");
-      expect(list).toHaveTextContent("设计主题");
-      expect(list).toHaveTextContent("/theme");
-      expect(screen.getByRole("group", { name: "生成" })).toBeInTheDocument();
-      // Create's three: Review's is in its own mode.
-      expect(screen.getAllByRole("option")).toHaveLength(3);
-      expect(list).not.toHaveTextContent("校对");
-    },
-  );
-
-  it("explains / when there is no skill at all", async () => {
-    listSkills.mockResolvedValue([]);
-    const { type } = renderZh();
-    type("/");
-    const empty = await screen.findByRole("status");
-    expect(empty).toHaveTextContent("输入 / 调用技能");
-    expect(empty).toHaveTextContent("导入自己的技能");
-  });
-
-  it("says when nothing matches, instead of closing", async () => {
-    listSkills.mockResolvedValue(builtins);
-    const { type } = renderZh();
-    type("/zzz");
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "没有与“zzz”匹配的技能",
-    );
-  });
-
-  it("finds a skill by its localized label and alias", async () => {
-    listSkills.mockResolvedValue(builtins);
-    const { type } = renderZh();
-    type("/设计");
-    const first = (await screen.findAllByRole("option"))[0];
-    expect(first).toHaveTextContent("设计主题");
-    type("/小工具");
-    await waitFor(() =>
-      expect(screen.getAllByRole("option")[0]).toHaveTextContent("/plugin"),
-    );
-  });
-
-  it("sends an alias as the canonical skill, keeping what was typed", async () => {
-    listSkills.mockResolvedValue(builtins);
-    const { type, onSend, input } = renderZh();
-    type("/");
-    await screen.findByRole("listbox");
-    type("、主题 深蓝色的夜读主题");
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(onSend).toHaveBeenCalledWith(
-      '<skill name="theme" typed="/主题"></skill>\n\n深蓝色的夜读主题',
-      [],
-      true,
-      { mode: "create", webSearch: false, thinking: "auto" },
-      "、主题 深蓝色的夜读主题",
-    );
-  });
-
-  it("Enter picks the highlighted skill; Escape closes the menu, not the chat", async () => {
-    listSkills.mockResolvedValue(builtins);
-    const { type, input, onEscape } = renderZh();
-    type("/");
-    await screen.findByRole("listbox");
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(input).toHaveValue("/plugin ");
-
-    type("/");
-    await screen.findByRole("listbox");
-    fireEvent.keyDown(input, { key: "Escape" });
-    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    expect(onEscape).not.toHaveBeenCalled();
-  });
 
   it.each(["@", "＠"])(
     "%s in an unsaved document says how to get files to attach",
@@ -895,29 +798,5 @@ describe("ChatComposer suggested follow-ups", () => {
   it("stays out of Quick Ask's one-line box", () => {
     renderFollowUps(false, true);
     expect(chips()).toHaveLength(0);
-  });
-});
-
-describe("ChatComposer and Create", () => {
-  it("starts a panel whose default is Create in Write, as Create is made in Settings", () => {
-    const onSend = vi.fn();
-    render(
-      <ChatComposer
-        docPath={null}
-        workspaceRoot={null}
-        conversation="c1"
-        selectedText={null}
-        busy={false}
-        labels={labels}
-        defaultMode="create"
-        defaultWebSearch={false}
-        onSend={onSend}
-        onStop={() => {}}
-        onEscape={() => {}}
-      />,
-    );
-    expect(screen.getByRole("combobox", { name: "Mode" })).toHaveTextContent(
-      "Write",
-    );
   });
 });

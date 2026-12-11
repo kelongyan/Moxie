@@ -33,20 +33,20 @@
     margin: -12px -12px -12px -8px;
   }
 
-  /* The / skill and @ file suggestions: rows a finger can pick. */
-  :root[data-window-chrome="mobile"] .inline-chat-skill-item {
+  /* The / and @ suggestions: rows a finger can pick. */
+  :root[data-window-chrome="mobile"] .composer-picker-row {
     align-items: center;
     min-height: 44px;
     font-size: var(--text-body);
   }
 
-  :root[data-window-chrome="mobile"] .inline-chat-skill-menu {
+  :root[data-window-chrome="mobile"] .composer-picker-menu {
     max-height: 220px;
     overscroll-behavior: contain;
   }
 
-  /* A skill's two lines stay left-aligned, centred in the row's height. */
-  :root[data-window-chrome="mobile"] .composer-picker-item {
+  /* A row's two lines stay left-aligned, centred in its height. */
+  :root[data-window-chrome="mobile"] .composer-picker-row {
     align-items: stretch;
     justify-content: center;
   }
@@ -54,7 +54,7 @@
   /* A tap leaves :hover on what it touched until something else is; the
      pressed state (:active) is the feedback instead. */
   :root[data-window-chrome="mobile"]
-    .inline-chat-skill-item:hover:not(.inline-chat-skill-item-active, :active) {
+    .composer-picker-row:hover:not(.is-active, :active) {
     background: transparent;
   }
 
@@ -94,7 +94,7 @@
       .inline-chat-header-button,
       .quick-ask-pending-nav-button,
       .inline-chat-action:not(.inline-chat-action-primary),
-      .inline-chat-skill-item
+      .composer-picker-row
     ):active {
     background: color-mix(in srgb, var(--ui-text) 12%, transparent);
   }

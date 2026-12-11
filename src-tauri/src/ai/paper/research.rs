@@ -1,8 +1,8 @@
 //! A paper's research: the topic split into questions, then a helper per
 //! question - two for each call the model takes at once - searching the web
 //! and the literature and keeping what it finds as notes with add_note, with the tools every mode
-//! shares (the files, the reference library, plugins' and MCP servers'
-//! tools) beside the web's. The helpers share one WebPlan, so a source has
+//! shares (the files and the reference library) beside the web's. The
+//! helpers share one WebPlan, so a source has
 //! one number for the whole paper and the paper's budget is spent by all of
 //! them together.
 
@@ -18,7 +18,7 @@ use super::stream::ThinkingTail;
 use super::{Dossier, Note, Paper, PaperEvent, PaperPhase, SharedBudget};
 use crate::ai::agent::ask;
 pub(crate) use crate::ai::agent::{Model, Watch};
-use crate::ai::tools::{Tool, ToolContext, ToolRegistry};
+use crate::ai::tools::{ToolContext, ToolRegistry};
 use crate::ai::web::WebPlan;
 use aicompat::agent::{ProviderEvent, Source};
 use futures_util::stream::{self, StreamExt};
@@ -30,8 +30,8 @@ use std::sync::Mutex;
 use super::tuning::{MAX_QUESTIONS, PLAN_GLIMPSE, RESEARCHERS_AT_ONCE as AT_ONCE};
 
 /// What the researchers work with besides the web and add_note: the tools
-/// every mode shares - the files, the reference library, the plugins' and
-/// MCP servers' tools - and what they work on. Its context's `scratch` is
+/// every mode shares - the files and the reference library - and what they
+/// work on. Its context's `scratch` is
 /// the paper's folder, whose `attached/` holds the files the user attached.
 pub(crate) struct Kit<'k, 't> {
     pub tools: &'k ToolRegistry<'t>,
@@ -81,14 +81,12 @@ pub(crate) fn material_prompt(attached: &[String], library: bool) -> String {
 }
 
 /// The researchers' shared tools: the file tools while there is a project
-/// folder or a file attached, the reference library's search while the
-/// project has one, and `installed` - the plugins' and MCP servers' tools
-/// ([`crate::ai::agent::installed_tools`]).
+/// folder or a file attached, and the reference library's search while the
+/// project has one.
 pub(crate) fn shared_tools<'t>(
     root: Option<&Path>,
     attached: bool,
     sees_images: bool,
-    installed: Vec<Tool<'t>>,
 ) -> ToolRegistry<'t> {
     let mut tools = if root.is_some() || attached {
         ToolRegistry::files(sees_images)
@@ -96,7 +94,6 @@ pub(crate) fn shared_tools<'t>(
         ToolRegistry::shared()
     };
     tools.extend(crate::ai::tools::references_tool(root));
-    tools.extend(installed);
     tools
 }
 

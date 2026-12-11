@@ -107,8 +107,8 @@ export function useAttachments(noVisionMessage: string, conversation: string) {
 
 /** The mode the message goes in: the tour's while it runs, else the one
  *  carried from last time where the composer carries it, reported to
- *  `onModeChange` as it changes. One the composer doesn't offer (a default
- *  or a last mode of Create, made in Settings now) reads as its first. */
+ *  `onModeChange` as it changes. One the composer doesn't offer reads as
+ *  its first. */
 export function useComposerMode({
   tourMode,
   carryMode,

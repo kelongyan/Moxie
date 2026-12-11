@@ -54,7 +54,6 @@ fn paths_and_nothing_open_the_app_and_words_are_commands() {
     assert_eq!(classify(&[], none), Mode::Gui);
     assert_eq!(classify(&args(&["notes.md"]), none), Mode::Gui);
     assert_eq!(classify(&args(&["/a/b"]), none), Mode::Gui);
-    assert_eq!(classify(&args(&["moxie://command/x"]), none), Mode::Gui);
     assert_eq!(classify(&args(&["-psn_0_1"]), none), Mode::Gui);
     assert_eq!(classify(&args(&["search", "x"]), none), Mode::Cli);
     assert_eq!(classify(&args(&["--help"]), none), Mode::Cli);
@@ -79,21 +78,7 @@ fn help_lists_every_command_but_the_ones_kept_for_later() {
             command.name
         );
     }
-    assert!(out.contains("Shown while Moxie is running"));
     assert_eq!(run_line(&["--help"]).1, out);
-}
-
-#[test]
-fn help_lists_the_running_apps_plugin_commands() {
-    let app = FakeApp {
-        running: Some(("  word-count count  Counts words.\n".into(), 0)),
-        ..Default::default()
-    };
-    let (_, out, _) = run_in(Path::new("/"), &["help"], &app);
-    assert!(out.contains("Plugin commands:\n  word-count count  Counts words.\n"));
-    let sent = app.sent.borrow();
-    assert_eq!(sent[0].0.command, tool_args::LIST_TOOLS);
-    assert!(!sent[0].1, "help never starts the app");
 }
 
 #[test]
@@ -119,24 +104,6 @@ fn an_unknown_command_is_a_usage_error_on_stderr() {
     assert_eq!(code, 2);
     assert!(out.is_empty());
     assert!(err.contains("'serch' is not a textus command"));
-}
-
-#[test]
-fn a_plugin_word_goes_to_the_running_app_without_starting_it() {
-    let app = FakeApp {
-        running: Some(("12 words".into(), 0)),
-        ..Default::default()
-    };
-    let (code, out, _) = run_in(
-        Path::new("/w"),
-        &["word-count", "count", "--text", "a b"],
-        &app,
-    );
-    assert_eq!((code, out.as_str()), (0, "12 words\n"));
-    let (request, launch) = app.sent.borrow()[0].clone();
-    assert_eq!(request.command, "plugin:word-count");
-    assert_eq!(request.args, args(&["count", "--text", "a b"]));
-    assert!(!launch);
 }
 
 #[test]

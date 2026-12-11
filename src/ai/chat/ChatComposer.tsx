@@ -1,15 +1,11 @@
 import { prepareList, rankList } from "../../utils/list-filter";
-import { resolveSkillMessage } from "./proposal";
 import { ai } from "../../platform/ipc";
 import { ComposerPicker } from "./ComposerPicker";
 import {
   MENTION_TOKEN,
   MENTION_TRIGGER,
-  SKILL_COMMAND,
-  rememberSkill,
-  resolveSkillName,
-  type PickerSkill,
-} from "./skill-picker";
+  KIND_TRIGGER,
+} from "./composer-triggers";
 import { basename } from "../../utils/path";
 import type { PanelMode } from "../../prefs/SettingsContext";
 import {
@@ -24,7 +20,6 @@ import { Tooltip } from "../../ui/Tooltip";
 import { FollowUpChips } from "./FollowUpChips";
 import { usePhoneLayout } from "../../ui/usePhoneLayout";
 
-import { useComposerSkills } from "./useComposerSkills";
 import {
   useAttachments,
   useComposerInput,
@@ -83,7 +78,6 @@ export function ChatComposer({
   selectionChip,
   selectionPerMessage = false,
   compact = false,
-  onlyMode,
   focusOnOpen = true,
   defaultWebSearch,
   dockActions,
@@ -95,7 +89,6 @@ export function ChatComposer({
   onResearch,
   kind = null,
   kinds = [],
-  autoTools = false,
   handle,
   suggestions = [],
 }: ChatComposerProps) {
@@ -106,11 +99,12 @@ export function ChatComposer({
   const { dismissedInput, setDismissedInput } = typing;
   const staged = useAttachments(labels.attachmentNoVision, conversation);
   const { attachments, setAttachments, attachError, setAttachError } = staged;
-  // Research is the panel's, where its paper is followed. Create is made in
-  // Settings › Extensions, so it is offered only where it is the one mode.
-  const modeValues: readonly PanelMode[] = onlyMode
-    ? [onlyMode]
-    : ["write", "review", ...(onResearch ? (["research"] as const) : [])];
+  // Research is the panel's, where its paper is followed.
+  const modeValues: readonly PanelMode[] = [
+    "write",
+    "review",
+    ...(onResearch ? (["research"] as const) : []),
+  ];
   const { mode, setMode } = useComposerMode({
     tourMode,
     carryMode,
@@ -119,32 +113,16 @@ export function ChatComposer({
     onModeChange,
   });
   const options = useRequestOptions(defaultWebSearch, compact);
-  // Create always searches and thinks deeper, where the model can.
-  const webSearch = autoTools || options.webSearch;
-  const thinking =
-    autoTools && options.canThinkDeeper ? "deep" : options.thinking;
+  const webSearch = options.webSearch;
+  const thinking = options.thinking;
   const { selectionDropped, setDroppedSelection, showSelection, setChipHot } =
     useSelectionChip(selectedText, selectionChip);
-  const {
-    skills,
-    available,
-    recent,
-    refreshRecent,
-    skillTrigger,
-    skillMenuOpen,
-  } = useComposerSkills({
-    docPath,
-    workspaceRoot,
-    input,
-    dismissedInput,
-    lang: picker.lang,
-    // Research has no skills: the message is a paper's topic.
-    mode: mode === "research" ? null : mode,
-  });
 
   // @-mention picker ("@", or the "＠" a CJK IME types): picking a project
   // file attaches it and drops the "@query". Fetched on the first "@".
-  const mentionQuery = skillTrigger ? null : MENTION_TRIGGER.exec(input);
+  const kindTrigger = kinds.length > 0 ? KIND_TRIGGER.exec(input) : null;
+  const kindMenuOpen = !!kindTrigger && dismissedInput !== input;
+  const mentionQuery = kindMenuOpen ? null : MENTION_TRIGGER.exec(input);
   const mentionMenuOpen = !!mentionQuery && dismissedInput !== input;
   const projectFiles = useProjectFiles(mentionMenuOpen, docPath, workspaceRoot);
   const matchingFiles = mentionQuery
@@ -171,21 +149,12 @@ export function ChatComposer({
     inputRef.current?.focus();
   }
 
-  // Skill picker: open while the input is a single /token with no space yet,
-  // so it closes itself once the name is complete or the slash is gone.
-  function pickSkill(skill: PickerSkill) {
-    setInput(`/${skill.name} `);
-    setPickerIndex(0);
-  }
-
   // What the open picker shows. Never nothing: an empty menu looks like a
   // dead key.
   const { sections: pickerSections, empty: pickerEmpty } = pickerContent({
-    skillTrigger: skillMenuOpen ? skillTrigger : null,
+    kindTrigger: kindMenuOpen ? kindTrigger : null,
     mentionQuery: mentionMenuOpen ? mentionQuery : null,
     kinds,
-    available,
-    recent,
     matchingFiles,
     projectFiles,
     hasProject: !!docPath || !!workspaceRoot,
@@ -195,18 +164,14 @@ export function ChatComposer({
       setPickerIndex(0);
       k.pick();
     },
-    pickSkill,
     pickFile: (path) => void pickFile(path),
   });
   const pickerRows = pickerSections.flatMap((s) => s.rows);
-  const pickerOpen = skillMenuOpen || mentionMenuOpen;
+  const pickerOpen = kindMenuOpen || mentionMenuOpen;
   const activePickerIndex = Math.min(
     pickerIndex,
     Math.max(0, pickerRows.length - 1),
   );
-
-  /** The skill a typed /word names, by its name or any alias. */
-  const resolveName = (token: string) => resolveSkillName(token, available);
 
   /** Sends what is typed, or a suggested next message picked instead. */
   function submit(text: string = input) {
@@ -218,21 +183,9 @@ export function ChatComposer({
       onResearch(typed, attachments);
       return;
     }
-    const message = resolveSkillMessage(typed, skills, resolveName);
+    const message = typed;
     // While a reply is coming the message joins the queue.
     if (!message) return;
-    if (message !== typed) {
-      const token = SKILL_COMMAND.exec(typed)?.[1];
-      const name = token
-        ? skills.some((s) => s.name === token)
-          ? token
-          : resolveName(token)
-        : null;
-      if (name) {
-        rememberSkill(name);
-        refreshRecent();
-      }
-    }
     setInput("");
     const staged = attachments;
     setAttachments([]);
@@ -274,7 +227,7 @@ export function ChatComposer({
           pickerRows[activePickerIndex].pick();
           return;
         }
-      } else if (e.key === "Enter" && skillMenuOpen && !skillTrigger?.[1]) {
+      } else if (e.key === "Enter" && kindMenuOpen && !kindTrigger?.[1]) {
         // A lone "/" is a question to the menu, not a message.
         e.preventDefault();
         return;
@@ -336,7 +289,7 @@ export function ChatComposer({
     <>
       {pickerOpen && (
         <ComposerPicker
-          kind={skillMenuOpen ? "skill" : "mention"}
+          kind={kindMenuOpen ? "kinds" : "mention"}
           label={labels.placeholder}
           sections={pickerSections}
           empty={pickerEmpty}
@@ -437,9 +390,8 @@ export function ChatComposer({
               </Tooltip>
             )}
             {kind && <KindChip kind={kind} holdFocus={holdFocus} />}
-            {/* A paper does its own searching and thinking, and Create
-                always searches and thinks: no buttons for them there. */}
-            {!compact && mode !== "research" && !autoTools && (
+            {/* A paper does its own searching and thinking. */}
+            {!compact && mode !== "research" && (
               <ComposerToggles
                 labels={labels}
                 options={options}

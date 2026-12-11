@@ -2,9 +2,7 @@
 //! links are written and where `/` points, where pictures go, whether a
 //! single newline is a line break, where templates, daily notes and new notes
 //! live. Read only, never written; worked out once per folder and kept a
-//! moment. The core follows the link, picture and line-break fields; plugins
-//! read the rest through `files.conventions` instead of parsing other apps'
-//! settings themselves.
+//! moment. The core follows the link, picture and line-break fields.
 
 mod readers;
 mod text;
@@ -261,7 +259,7 @@ pub(crate) fn of_path(path: &Path) -> Conventions {
     }
 }
 
-/// A document's or folder's conventions, for the editor and for plugins.
+/// A document's or folder's conventions, for the editor.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn folder_conventions(path: String) -> Result<Conventions, String> {

@@ -33,16 +33,6 @@ const KINDS: { text: TextKey | null; pattern: RegExp; own?: true }[] = [
     own: true,
   },
   {
-    text: "errorPluginTooBig",
-    pattern: /too large to install\.$|^The plugin is too big/,
-    own: true,
-  },
-  {
-    text: "errorCatalogNewer",
-    pattern: /^The plugin catalog is for a newer Moxie/,
-    own: true,
-  },
-  {
     text: "errorImageTooBig",
     pattern: /^image is empty or exceeds the 25 MB limit/,
     own: true,

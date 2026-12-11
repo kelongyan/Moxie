@@ -1,8 +1,7 @@
 /**
  * Where the `/` panel's rows come from. The core's own lists (commands,
- * emoji, notes) and every plugin's completions are sources alike; the
- * panel matches each one's pattern before the caret and asks the matching
- * ones at once.
+ * emoji, notes) are sources; the panel matches each one's pattern before
+ * the caret and asks the matching ones at once.
  */
 
 export interface PanelItem {
@@ -45,9 +44,9 @@ export interface CompleteList {
 export type CompletionAnswer = PanelItem[] | CompleteList | null;
 
 export interface CompletionSource {
-  /** "textus.slash", "<plugin>.<completion id>". */
+  /** "textus.slash", "<source>.<completion id>". */
   id: string;
-  /** "core", or the plugin's id. */
+  /** "core", or the source's id. */
   owner: string;
   where: "math" | "text" | "any";
   /** Anchored at the caret: `(?:…)$`. */
@@ -55,7 +54,7 @@ export interface CompletionSource {
   /** The capture group an item replaces; the whole match without it. The
    *  core's patterns need it: what starts a word isn't replaced. */
   replaceGroup?: number;
-  /** Left out when a plugin's source matches from the same place. */
+  /** Left out when another source matches from the same place. */
   fallback?: boolean;
   /** The group's heading. */
   title(): string;
@@ -66,8 +65,6 @@ export interface CompletionSource {
 }
 
 const core = new Set<CompletionSource>();
-let pluginSources: () => readonly CompletionSource[] = () => [];
-let cachedFor: readonly CompletionSource[] | null = null;
 let coreVersion = 0;
 let cachedVersion = -1;
 let cached: CompletionSource[] = [];
@@ -81,21 +78,11 @@ export function addCompletionSource(source: CompletionSource): () => void {
   };
 }
 
-/** Where the plugins' sources are read, kept current by the plugin system. */
-export function setPluginCompletionSources(
-  read: () => readonly CompletionSource[],
-): void {
-  pluginSources = read;
-  cachedFor = null;
-}
-
-/** Every source, the core's first. The same array while nothing changed. */
+/** Every source. The same array while nothing changed. */
 export function completionSources(): readonly CompletionSource[] {
-  const plugins = pluginSources();
-  if (plugins !== cachedFor || cachedVersion !== coreVersion) {
-    cachedFor = plugins;
+  if (cachedVersion !== coreVersion) {
     cachedVersion = coreVersion;
-    cached = [...core, ...plugins];
+    cached = [...core];
   }
   return cached;
 }

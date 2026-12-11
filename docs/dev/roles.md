@@ -2,17 +2,20 @@
 
 Who can do what in the [CatVinci-Studio](https://github.com/CatVinci-Studio)
 organization's Textus repositories, and how each kind of person takes part.
+This page describes upstream Textus: Moxie's own repository
+(kelongyan/Moxie) is maintained by its owner alone, and these roles apply
+when contributing upstream, where the official themes live.
 GitHub's settings are the source of truth; this page says what they are set
 to and why. If they disagree, the settings win and this page is out of date.
 
 ## Roles
 
-| Role            | Who                                                                  | GitHub role                                                             |
-| --------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Owner**       | The organization's owners: @ChengAoShen (studio founder) and @jzzzzh | Organization owner; Admin on every repository                           |
-| **Maintainer**  | The `textus-maintainers` team                                        | Maintain on Textus, textus-plugins, textus-themes, textus-plugin-sample |
-| **Member**      | Everyone else in the organization                                    | Read on every repository (the organization's default)                   |
-| **Contributor** | Anyone on GitHub                                                     | None: works from a fork                                                 |
+| Role            | Who                                                                  | GitHub role                                           |
+| --------------- | -------------------------------------------------------------------- | ----------------------------------------------------- |
+| **Owner**       | The organization's owners: @ChengAoShen (studio founder) and @jzzzzh | Organization owner; Admin on every repository         |
+| **Maintainer**  | The `textus-maintainers` team                                        | Maintain on Textus and textus-themes                  |
+| **Member**      | Everyone else in the organization                                    | Read on every repository (the organization's default) |
+| **Contributor** | Anyone on GitHub                                                     | None: works from a fork                               |
 
 The organization requires two-factor authentication, and members can't create
 repositories.
@@ -42,9 +45,6 @@ repositories.
   else** with write access has approved it, after the last push, with every
   review thread resolved. A change to a code-owned path needs an owner's
   approval.
-- In textus-plugins, merges to `main` without a review; merging publishes the
-  plugins (see that repository's README), so ask an owner first for anything
-  users will notice.
 - In textus-themes, answers theme submissions with `/approve <id>` and
   `/remove <id>` on the gallery issue (any login with write access counts).
 - Can't push release tags, change settings or see secrets.
@@ -63,10 +63,7 @@ repositories.
 - A fork's pull request that changes `.github/` or the test setup fails the
   `ci-config` check on purpose; a maintainer takes it from there.
 - Themes are shared as a comment on the gallery issue
-  ([textus-themes](https://github.com/CatVinci-Studio/textus-themes)); plugins
-  from another repository are listed through a pull request to
-  textus-plugins' `community/`
-  ([LISTING.md](https://github.com/CatVinci-Studio/textus-plugins/blob/main/LISTING.md)).
+  ([textus-themes](https://github.com/CatVinci-Studio/textus-themes)).
 
 ## Branch rules
 
@@ -74,7 +71,6 @@ repositories.
 | -------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Textus         | `main`, `stable`    | Pull request only; `check`, `e2e`, `native`, `ci-config` must pass; one approval (owners bypass); no force push or deletion |
 | Textus         | tags `v*`, `ios-v*` | Only owners create, move or delete them                                                                                     |
-| textus-plugins | `main`              | Pull request only, no review required; no force push or deletion                                                            |
 | textus-themes  | `main`              | No force push or deletion; the gallery's bot commits submissions directly                                                   |
 | textus-website | `main`              | Private; owners push, members read                                                                                          |
 

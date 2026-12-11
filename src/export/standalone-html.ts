@@ -23,7 +23,6 @@ import {
 } from "../editor/images/missing-image";
 import { CODE_LINE_NUMBERS_CLASS } from "../editor/code/code-line-numbers-plugin";
 import { EMOJI_SOURCE_CLASS } from "../editor/emoji/emoji-classes";
-import { placeDrawnPictures } from "./drawn-blocks";
 import {
   COLOR_SWATCH_CLASS,
   COLOR_SWATCH_TEXT_CLASS,
@@ -79,12 +78,12 @@ export const EDITOR_CHROME_SELECTOR = [
   ".frontmatter-block",
   // A missing image's card: the page keeps the image as written.
   `.${MISSING_IMAGE_CARD_CLASS}`,
-  // Anything drawn for the editor alone (a plugin's badge).
+  // Anything drawn for the editor alone (a badge or handle).
   "[data-editor-chrome]",
 ].join(", ");
 
-/** Marks over the text drawn for the editor alone (a plugin's highlight
- *  or underline): the copy keeps their text, not them. */
+/** Marks over the text drawn for the editor alone (a highlight or
+ *  underline): the copy keeps their text, not them. */
 export const EDITOR_MARK_SELECTOR = "[data-editor-mark]";
 
 // A resized table carries pixel widths sized for the editor column, cut off
@@ -229,7 +228,6 @@ export function cloneEditorContent(
   clone
     .querySelectorAll(EDITOR_MARK_SELECTOR)
     .forEach((el) => el.replaceWith(...el.childNodes));
-  placeDrawnPictures(clone);
   // Without its card, a missing image is the <img> it always was.
   clone
     .querySelectorAll(`.${MISSING_IMAGE_CLASS}`)

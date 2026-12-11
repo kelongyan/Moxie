@@ -28,7 +28,7 @@ export function useActiveDocument(
     () => countWords(deferredContent),
     [deferredContent],
   );
-  // A markdown-length proxy for the size the plugins check: close enough
+  // A markdown-length proxy for the document's size: close enough
   // for a status indicator.
   const featuresPaused = activeTab.content.length > PAUSE_FEATURES_THRESHOLD;
   const activeDirty = tabIsDirty(activeTab);

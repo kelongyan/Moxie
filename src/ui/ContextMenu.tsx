@@ -75,8 +75,7 @@ interface ContextMenuProps {
   /** Hanging from a button at the end of a bar: `x` is the menu's right
    *  edge. */
   alignEnd?: boolean;
-  /** A heading row naming the menu (a plugin's status menu); also its
-   *  accessible name. */
+  /** A heading row naming the menu; also its accessible name. */
   heading?: string;
 }
 

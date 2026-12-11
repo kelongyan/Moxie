@@ -17,15 +17,6 @@ vi.mock("../ai/chat/deep-thinking", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useCanThinkDeeper: () => false,
 }));
-vi.mock("../platform/ipc", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  ai: {
-    listSkills: vi.fn().mockResolvedValue(null),
-    loadAgentWorkspace: vi.fn().mockResolvedValue({
-      skills: [{ name: "polish", description: "Tighten", prompt: "Polish" }],
-    }),
-  },
-}));
 beforeAll(() => {
   window.matchMedia = ((query: string) => ({
     matches: query.includes("max-width"),
@@ -56,7 +47,6 @@ const labels = {
   modes: {
     write: { label: "Write", hint: "Writes and changes the document" },
     review: { label: "Review", hint: "Reads and leaves notes" },
-    create: { label: "Create", hint: "Makes themes, plugins and skills" },
     research: {
       label: "Research",
       hint: "Researches a topic and writes a paper into the document",
@@ -157,17 +147,6 @@ describe("the composer on a phone", () => {
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("Remove selection"));
     expect(screen.getByText("At the cursor")).toBeInTheDocument();
-  });
-
-  it("picks a / skill with a tap", async () => {
-    renderComposer();
-    const input = screen.getByPlaceholderText("Ask anything");
-    fireEvent.change(input, { target: { value: "/po" } });
-    const row = await screen.findByText("/polish");
-    const item = row.closest("button")!;
-    fireEvent.touchStart(item, { touches: [{ clientX: 5, clientY: 5 }] });
-    fireEvent.touchEnd(item, { changedTouches: [{ clientX: 6, clientY: 7 }] });
-    expect(input).toHaveValue("/polish ");
   });
 });
 

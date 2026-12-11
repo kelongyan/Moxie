@@ -41,7 +41,6 @@ const TUTORIAL_CLIPS: &[&str] = &[
     "grammar",
     "revision",
     "review",
-    "skills",
     "memory",
 ];
 
@@ -84,10 +83,6 @@ fn about_url(page: &str) -> Option<&'static str> {
         "github" => Some("https://github.com/kelongyan/Moxie"),
         "discord" => Some("https://textus.md/discord"),
         "qq" => Some("https://textus.md/qq"),
-        // Settings › Browse themes, when the gallery can't be reached.
-        "themes" => Some("https://textus.md/themes/"),
-        // The market's How to list yours: what gets listed, and how.
-        "listing" => Some("https://github.com/CatVinci-Studio/textus-plugins/blob/main/LISTING.md"),
         _ => None,
     }
 }
@@ -204,7 +199,6 @@ mod tests {
     fn about_opens_only_its_own_pages() {
         assert!(super::about_url("github").is_some());
         assert!(super::about_url("qq").is_some());
-        assert!(super::about_url("themes").is_some());
         assert!(super::about_url("https://example.com").is_none());
     }
 

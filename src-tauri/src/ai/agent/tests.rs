@@ -32,7 +32,7 @@ fn scripted_agent_reads_then_proposes_through_the_real_tools() {
     use std::collections::VecDeque;
 
     let document = &md("# Notes\n\n## Methods\n\nWe sampled ten sites.\n\n## Results\n\nAll good.");
-    let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let tools = ToolRegistry::builtin(false, AgentMode::Write, false);
     let ctx = ToolContext::for_document(document);
     let call = |id: &str, name: &str, args: &str| AgentTurn::ToolCall {
         call_id: id.into(),
@@ -279,15 +279,11 @@ fn the_message_header_names_the_language_the_user_typed() {
         ("把这段翻译成英文", Some("Simplified Chinese")),
         ("把這段翻譯成英文", Some("Traditional Chinese")),
         ("この段落を短くしてください", Some("Japanese")),
-        // A selection, the cursor's surroundings and an expanded skill
-        // are not what the user typed.
+        // A selection and the cursor's surroundings are not what the user
+        // typed.
         (
             "<selected-text>\n图书馆每周日下午四点就闭馆了，很多读者抱怨。\n</selected-text>\n\nMake this more formal.",
             Some("English"),
-        ),
-        (
-            "<skill name=\"tighten\" typed=\"/tighten\">\nTighten the passage. Keep every fact.\n</skill>\n\n帮我精简这一段",
-            Some("Simplified Chinese"),
         ),
         ("ok", None),
     ];
@@ -443,101 +439,6 @@ fn style_and_mentioned_library_entries_reach_the_prompt() {
     assert!(!prompt.contains("海边城市"), "not mentioned anywhere");
 }
 
-/// Without use_skill the guide stays in the prompt; with it, the prompt
-/// points at it and use_skill loads it.
-#[test]
-fn the_app_guide_is_loaded_on_demand_where_skills_can_be() {
-    let plain = AgentWorkspace::default();
-    assert!(workspace_section(&plain, "en").contains("What the app calls the things"));
-    let with_skills = crate::ai::workspace::load_layers(None, None, None);
-    assert!(with_skills.has_usable_skills());
-    let section = workspace_section(&with_skills, "en");
-    assert!(!section.contains("What the app calls the things"));
-    assert!(section.contains("use_skill app-guide"));
-    assert!(app_guide().contains("Learn my style"));
-}
-
-#[test]
-fn the_skill_index_offers_model_skills_and_prefers_the_users() {
-    use crate::ai::workspace::{AgentSkill, SkillSource};
-    let mut ws = crate::ai::workspace::load_layers(None, None, None);
-    ws.skills.push(AgentSkill {
-        name: "house-headline".into(),
-        description: "Titles in the house style".into(),
-        prompt: "x".into(),
-        source: SkillSource::Project,
-        ..AgentSkill::default()
-    });
-    ws.skills.push(AgentSkill {
-        name: "my-tone".into(),
-        description: "d".repeat(700),
-        prompt: "x".into(),
-        source: SkillSource::Global,
-        ..AgentSkill::default()
-    });
-    // Turned off for now: not offered.
-    ws.skills.push(AgentSkill {
-        name: "resting".into(),
-        description: "Off".into(),
-        prompt: "x".into(),
-        source: SkillSource::Global,
-        off: true,
-        ..AgentSkill::default()
-    });
-    let index = skill_index(&ws, AgentMode::Write, "en");
-    let lines: Vec<&str> = index.lines().collect();
-    assert!(lines[0].starts_with("- house-headline (project): "));
-    assert!(lines[1].starts_with("- my-tone (yours): ") && lines[1].ends_with('…'));
-    assert!(lines[1].chars().count() < 540, "a long description is cut");
-    // Write has no built-ins: only the user's own.
-    assert_eq!(lines.len(), 2, "{index}");
-    // A built-in says when to use it, without the request words in
-    // eight languages; the user's own keep their description.
-    let review = skill_index(&ws, AgentMode::Review, "en");
-    assert!(
-        review.contains(
-            "- proofread: Use when asked to proofread, check for typos or errors, or check against a standard."
-        ),
-        "{review}"
-    );
-    assert!(!review.contains("校对"), "{review}");
-    // In another UI a built-in carries that UI's name for it.
-    let zh = skill_index(&ws, AgentMode::Review, "zh");
-    assert!(zh.contains("- proofread [/校对 in their UI]: "), "{zh}");
-    // Only the mode's skills: Review's built-ins, not the user's, which are
-    // Write's unless they say.
-    assert!(!zh.contains("- house-headline"));
-    let create = skill_index(&ws, AgentMode::Create, "en");
-    for name in ["theme", "plugin", "skill"] {
-        // Marked the way Create mode's prompt asks for them.
-        assert!(create.contains(&format!("- {name} [create]:")), "{create}");
-    }
-    let create_zh = skill_index(&ws, AgentMode::Create, "zh");
-    assert!(create_zh.contains("- theme [create] [/"), "{create_zh}");
-    assert!(!create.contains("- proofread:"));
-    // The system prompt carries it, the preference rule and the packs,
-    // the same whatever the document.
-    let a = build_instructions(&ws, &md("# One"), true, AgentMode::Write, "hi", "en");
-    let b = build_instructions(
-        &ws,
-        &md("# Two\n\nOther text."),
-        true,
-        AgentMode::Write,
-        "other",
-        "en",
-    );
-    assert_eq!(a, b);
-    assert!(a.contains("When a skill marked (project) or (yours) and an unmarked built-in skill both match a request, use the marked one."));
-    assert!(a.contains("standards-zh-hant") && !a.contains("contract,"));
-    // Nothing to offer, no index.
-    let mut none = ws.clone();
-    none.skills.clear();
-    assert!(
-        !build_instructions(&none, &md(""), true, AgentMode::Write, "", "en")
-            .contains("---available skills---")
-    );
-}
-
 #[test]
 fn the_workspace_section_says_which_folder_and_why() {
     use crate::ai::workspace::{load_from, RootSource};
@@ -691,7 +592,6 @@ fn the_prompt_names_things_exactly_as_the_ui_does() {
         "Edit project writing instructions",
         "Writing Instructions (agent.md)",
         "Edit agent.md",
-        "Import Skill…",
     ] {
         assert!(prompt.contains(label), "the prompt lacks {label}");
         assert!(
@@ -713,8 +613,6 @@ fn the_prompt_names_things_exactly_as_the_ui_does() {
             &ja_ts,
             "agentWorkspaceRootLabel: \"プロジェクトフォルダー\"",
         ),
-        (&zh_ts, "agentSkillsLabel: \"技能\""),
-        (&ja_ts, "agentSkillsLabel: \"スキル\""),
         (&zh_ts, "settingsTitle: \"设置\""),
         (&ja_ts, "settingsTitle: \"設定\""),
         (&zh_ts, "tutorialContinuationTitle: \"续写\""),
@@ -729,35 +627,6 @@ fn the_prompt_names_things_exactly_as_the_ui_does() {
     assert!(prompt.contains(&format!("Settings > {AI_NAME} > Project Folder")));
     // The backend's own pointer to Settings names the same page.
     assert!(crate::ai::route::NOT_CONFIGURED.contains(&format!("Settings > {AI_NAME}.")));
-}
-
-#[test]
-fn create_mode_is_told_its_tools_and_turns_document_changes_away() {
-    let workspace = AgentWorkspace::default();
-    let prompt = build_instructions(&workspace, &md("draft"), true, AgentMode::Create, "", "en");
-    assert!(prompt.contains(AGENT_CREATE_TOOL_INSTRUCTIONS));
-    // check_conventions and measure_text aren't offered in Create.
-    assert!(!prompt.contains(RULES_TOOL_INSTRUCTIONS));
-    assert!(
-        build_instructions(&workspace, &md("draft"), true, AgentMode::Write, "", "en")
-            .contains(RULES_TOOL_INSTRUCTIONS)
-    );
-
-    let message = request_message(
-        &workspace,
-        AgentMode::Create,
-        "en",
-        "",
-        "Make a skill for 500-word posts.",
-    );
-    assert!(message.contains("interaction mode: create"));
-    assert!(message.contains("switch to Write mode"), "{message}");
-    // The length note points at propose_edit, which only Write has.
-    assert!(!message.contains(LENGTH_TARGET_NOTE));
-    assert!(
-        request_message(&workspace, AgentMode::Write, "en", "", "Write 500 words.")
-            .contains(LENGTH_TARGET_NOTE)
-    );
 }
 
 #[test]
@@ -798,7 +667,7 @@ fn the_cached_prefix_survives_a_new_memory() {
         ..AgentWorkspace::default()
     };
     let prefix = |ws: &AgentWorkspace, mode| {
-        let tools = ToolRegistry::builtin(false, false, mode, false);
+        let tools = ToolRegistry::builtin(false, mode, false);
         let specs: Vec<String> = tools
             .specs()
             .iter()
@@ -938,7 +807,7 @@ fn scripted_revise(document: &str, script: Vec<Vec<AgentTurn>>) -> (Vec<AgentTur
     use std::collections::VecDeque;
 
     let document = &md(document);
-    let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let tools = ToolRegistry::builtin(false, AgentMode::Write, false);
     let ctx = ToolContext::for_document(document);
     let script = RefCell::new(VecDeque::from(script));
     let steps = std::cell::Cell::new(0);
@@ -1093,10 +962,8 @@ fn events_go_to_any_sink() {
 #[test]
 fn only_a_mode_that_reads_the_document_is_told_to() {
     use crate::ai::tools::READ_DOCUMENT_TOOL_NAME;
-    let reads =
-        |mode| ToolRegistry::builtin(false, false, mode, false).offers(READ_DOCUMENT_TOOL_NAME);
+    let reads = |mode| ToolRegistry::builtin(false, mode, false).offers(READ_DOCUMENT_TOOL_NAME);
     assert!(reads(AgentMode::Write) && reads(AgentMode::Review));
-    assert!(!reads(AgentMode::Create));
     let doc = "# Title\n\n".to_string() + &"A long paragraph of words. ".repeat(4000);
     assert!(!document_section(&md(&doc), false, None).contains("read_document"));
 }

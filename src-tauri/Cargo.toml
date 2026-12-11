@@ -57,7 +57,7 @@ tauri-build = { version = "2", features = [] }
 # Keep the minor in step with @tauri-apps/api in package.json; the tauri
 # CLI warns when the JS and Rust versions drift apart.
 tauri = { version = "2.12", features = ["protocol-asset", "macos-private-api", "tray-icon", "unstable"] }
-# Decodes the paths of textus-plugin:// URLs (plugins/scheme.rs); in the tree via url.
+# Decodes and builds the links in papers and their sources; in the tree via url.
 percent-encoding = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-oauth = "2"
@@ -66,7 +66,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # rt-multi-thread (in the tree through tauri): the multi-threaded runtime
 # some tests run on (commands/fs.rs).
-tokio = { version = "1", features = ["fs", "sync", "macros", "rt", "rt-multi-thread", "net", "process", "io-util", "time"] }
+tokio = { version = "1", features = ["fs", "sync", "macros", "rt", "rt-multi-thread", "net", "io-util", "time"] }
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
 base64 = "0.22"
 sha2 = "0.10"
@@ -154,20 +154,12 @@ tauri-plugin-textus-files = { path = "plugins/textus-files" }
 # In step with @tauri-apps/plugin-updater and @tauri-apps/plugin-process.
 tauri-plugin-updater = "2.14"
 tauri-plugin-process = "2.4"
-# textus:// links for plugins (plugins/uri.rs).
-tauri-plugin-deep-link = "2"
 # The update check's version comparison (commands/update.rs); the updater
 # hands its versions over as semver 1.
 semver = "1"
 # A picture an accepted AI picture replaced goes to the system's Trash or
 # Recycle Bin when the user says so (commands/images.rs) - never deleted.
 trash = "5"
-# Plugins' scheduled jobs (src/schedule/): local wall-clock times across
-# daylight saving. Already in the tree through trash, with the same features.
-chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
-# A notification's id, which its click names (src/schedule/notify/): random,
-# so a textus:// link from a web page can't name one. In the tree through tauri.
-uuid = { version = "1", features = ["v4"] }
 
 # macOS-native PDF export (commands/export.rs): the themed document is
 # rendered in an offscreen WKWebView with createPDF and cut into A4 sheets
@@ -215,20 +207,6 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
     "NSTextInputContext",
     "NSTextView",
 ] }
-# Plugins' notifications and their clicks (src/schedule/notify/macos.rs).
-# Already in the lock file; links the system's UserNotifications framework.
-objc2-user-notifications = { version = "0.3", default-features = false, features = [
-    "std",
-    "block2",
-    "UNError",
-    "UNNotification",
-    "UNNotificationContent",
-    "UNNotificationRequest",
-    "UNNotificationResponse",
-    "UNNotificationSound",
-    "UNNotificationTrigger",
-    "UNUserNotificationCenter",
-] }
 objc2-web-kit = { version = "0.3", features = [
     "WKWebView",
     "WKWebViewConfiguration",
@@ -261,11 +239,10 @@ webview2-com = "0.39"
 # tree via hyper-util.
 # Win32_UI_WindowsAndMessaging: the notification area's icon size at the
 # display's scale (src/background/tray.rs).
-# UI_Notifications, Data_Xml_Dom: plugins' toasts (src/schedule/notify/windows.rs).
 # Win32_UI_Input_KeyboardAndMouse, Win32_UI_HiDpi, Win32_Graphics_Gdi: the
 # cursor and its display's scale for a tab dragged out (src/tab_drag.rs).
 # Win32_System_Console: `textus` prints to the terminal that ran it (src/cli/handoff.rs).
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Console", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Foundation", "UI_Notifications", "Data_Xml_Dom"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Console", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Foundation"] }
 windows-registry = "0.6"
 
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -276,14 +253,9 @@ gtk = "0.18"
 # use and panics when neither is installed. Already in the tree through
 # libappindicator-sys, at this version.
 libloading = "0.7"
-# Plugins' notifications and their clicks over D-Bus (src/schedule/notify/linux.rs).
-# Already in the tree through tauri-plugin-opener, with the blocking API on.
-zbus = "5"
-
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
-# A second launch with a textus:// link hands it to the running app
-# (plugins/uri.rs).
-tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+# A second launch hands its files to the running app.
+tauri-plugin-single-instance = "2"
 
 [dev-dependencies]
 # Throwaway folders for the walker's tests (src/walk.rs), removed when

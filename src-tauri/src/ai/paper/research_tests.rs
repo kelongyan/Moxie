@@ -1,10 +1,10 @@
-//! Research on the shared tool layer: the files attached, the plugins' and
-//! MCP servers' tools, and the attachments a paper keeps.
+//! Research on the shared tool layer: the files attached, the reference
+//! library, and the attachments a paper keeps.
 
 use super::delegate::DELEGATE_TOOL;
 use super::research::{self, ADD_NOTE_TOOL};
 use super::*;
-use crate::ai::tools::{Access, Run, Tool, ToolContext, ToolRegistry, EVERY_MODE};
+use crate::ai::tools::{ToolContext, ToolRegistry};
 use aicompat::agent::{AgentTurn, StepResult, ToolSpec};
 use serde_json::{json, Value};
 use std::path::Path;
@@ -14,9 +14,8 @@ use std::sync::Arc;
 pub(super) fn kit<'t>(
     root: Option<&'t Path>,
     paper_folder: Option<&'t Path>,
-    installed: Vec<Tool<'t>>,
 ) -> (ToolRegistry<'t>, ToolContext<'t>) {
-    let tools = research::shared_tools(root, paper_folder.is_some(), false, installed);
+    let tools = research::shared_tools(root, paper_folder.is_some(), false);
     (tools, research::context(root, paper_folder, false))
 }
 
@@ -106,7 +105,7 @@ async fn a_researcher_reads_an_attached_file_with_read_file_and_cites_its_path()
     let web = crate::ai::web::WebPlan::new(true, None, None, &[])
         .with_budget(budget.clone())
         .keeping_seen_text();
-    let (tools, ctx) = kit(None, Some(folder.path()), Vec::new());
+    let (tools, ctx) = kit(None, Some(folder.path()));
     let kit = research::Kit {
         tools: &tools,
         ctx: &ctx,
@@ -148,82 +147,6 @@ async fn a_researcher_reads_an_attached_file_with_read_file_and_cites_its_path()
             .any(|p| p.text.starts_with("Nothing is cited") || p.text.contains("links to")),
         "{problems:?}"
     );
-}
-
-fn plugin_echo(_: &ToolContext, arguments: &str) -> String {
-    format!("echoed {arguments}")
-}
-
-/// Calls the plugin's tool it is offered, then keeps a note from it.
-struct PluginUser;
-
-impl crate::ai::agent::Model for PluginUser {
-    fn step<'a>(
-        &'a self,
-        _: &'a str,
-        turns: &'a [AgentTurn],
-        tools: &'a [ToolSpec],
-    ) -> futures_util::future::BoxFuture<'a, Result<StepResult, String>> {
-        let step = if tools.is_empty() {
-            StepResult::Done(r#"["What do the gauges read?", "Where are they?"]"#.into())
-        } else if turns.len() == 1 {
-            assert!(tools.iter().any(|t| t.name == "plugin_echo"), "{tools:?}");
-            StepResult::ToolCalls(vec![call("p", "plugin_echo", json!({"q": "gauges"}))])
-        } else if turns.len() == 3 {
-            let output = last_result(turns);
-            assert!(output.contains("echoed"), "{output}");
-            StepResult::ToolCalls(vec![call(
-                "n",
-                ADD_NOTE_TOOL,
-                json!({"claim": "The gauges read high.", "evidence": "The plugin said so.", "sources": ["https://gauges.example/today"]}),
-            )])
-        } else {
-            StepResult::Done("Covered.".into())
-        };
-        Box::pin(async move { Ok(step) })
-    }
-}
-
-#[tokio::test]
-async fn the_tools_plugins_and_mcp_servers_offer_reach_the_researchers() {
-    let budget = Arc::new(SharedBudget::new(ResearchBudget::for_paper()));
-    let web = crate::ai::web::WebPlan::new(true, None, None, &[]).with_budget(budget.clone());
-    let installed = vec![Tool {
-        spec: ToolSpec {
-            name: "plugin_echo".into(),
-            description: "Echoes.".into(),
-            parameters: json!({"type": "object", "properties": {}}),
-        },
-        access: Access::Proposes,
-        modes: EVERY_MODE,
-        run: Run::Text(plugin_echo),
-    }];
-    let (tools, ctx) = kit(None, None, installed);
-    let kit = research::Kit {
-        tools: &tools,
-        ctx: &ctx,
-    };
-    let events = std::sync::Mutex::new(Vec::new());
-    let send = |e: PaperEvent| events.lock().unwrap().push(e);
-    let dossier = research::research(
-        &PluginUser,
-        &paper(),
-        &web,
-        &budget,
-        &send,
-        &kit,
-        research::Progress::none(),
-    )
-    .await
-    .unwrap();
-    assert_eq!(dossier.notes.len(), 2);
-    let ran = events
-        .into_inner()
-        .unwrap()
-        .into_iter()
-        .filter(|e| matches!(e, PaperEvent::Activity { tool, .. } if tool == "plugin_echo"))
-        .count();
-    assert_eq!(ran, 2);
 }
 
 #[test]
@@ -411,7 +334,7 @@ async fn research_stopped_halfway_goes_on_from_the_questions_it_finished() {
             // A fresh book: something else numbered first, as another run's
             // pages would be.
             web.add_source("https://other.example/", "Other");
-            let (tools, ctx) = kit(None, None, Vec::new());
+            let (tools, ctx) = kit(None, None);
             let kit = research::Kit {
                 tools: &tools,
                 ctx: &ctx,
@@ -507,7 +430,7 @@ fn walk(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
 async fn a_researcher_hands_parts_of_its_question_to_helpers_of_its_own() {
     let budget = Arc::new(SharedBudget::new(ResearchBudget::for_paper()));
     let web = crate::ai::web::WebPlan::new(true, None, None, &[]).with_budget(budget.clone());
-    let (tools, ctx) = kit(None, None, Vec::new());
+    let (tools, ctx) = kit(None, None);
     let kit = research::Kit {
         tools: &tools,
         ctx: &ctx,
@@ -615,7 +538,7 @@ impl research::Model for NoHanding {
 async fn without_the_users_choice_a_researcher_hands_nothing_over() {
     let budget = Arc::new(SharedBudget::new(ResearchBudget::for_paper()));
     let web = crate::ai::web::WebPlan::new(true, None, None, &[]).with_budget(budget.clone());
-    let (tools, ctx) = kit(None, None, Vec::new());
+    let (tools, ctx) = kit(None, None);
     let kit = research::Kit {
         tools: &tools,
         ctx: &ctx,
@@ -646,7 +569,7 @@ fn a_note_is_checked_against_what_its_sources_said() {
     let snippet = web.add_source("https://sky.example/moon", "Moon");
     web.saw(snippet, "Moon\nThe moon pulls the sea.", Reach::Snippet);
     let unseen = web.add_source("https://plugin.example/gauge", "");
-    let (_, ctx) = kit(None, None, Vec::new());
+    let (_, ctx) = kit(None, None);
     let notes = std::sync::Mutex::new(Vec::new());
     let taker = super::notes::NoteTaker {
         question: "q",

@@ -1,7 +1,6 @@
 import {
   isDesktop,
   isIOSPlatform,
-  isLinuxPlatform,
   isMacPlatform,
   isWindowsPlatform,
 } from "./os";
@@ -32,10 +31,6 @@ export const hasNativeMenuBar = isDesktopApp && isMacPlatform();
  *  doesn't. */
 export const canDragTabsBetweenWindows =
   isDesktopApp && (isMacPlatform() || isWindowsPlatform());
-
-/** Web page tabs as a native webview over the tab. GTK can't place a second
- *  webview, so Linux keeps the framed page. */
-export const hasNativeWebPages = isDesktopApp && !isLinuxPlatform();
 
 /** The Agent conversation popped out into its own OS window. */
 export const canDetachChat = canUseWindows;

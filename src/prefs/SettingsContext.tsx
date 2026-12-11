@@ -64,7 +64,6 @@ export {
   SEARCH_SERVICES,
   type GrammarStrictness,
   type UserThemeMeta,
-  type GalleryOrigin,
   type ImageStorageMode,
   type ImageHost,
   type ImageNamingMode,

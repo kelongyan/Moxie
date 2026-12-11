@@ -1,5 +1,5 @@
 //! The system prompt the agent works under: its standing rules, the
-//! project folder and skills it is told about, and the mode it is in.
+//! project folder it is told about, and the mode it is in.
 
 use super::*;
 
@@ -10,7 +10,7 @@ Language: reply in the language of the user's own message - what they typed unde
 
 Replies: short and plain. Answer a question directly, usually in a sentence or two, and add a note only when it changes the answer; don't guess at why the author wrote something or at causes the document doesn't give. When you propose an edit, say in a sentence or two what you propose and why, in the same message as the proposal and before it - the user applies it, so it is a proposal, not something you already changed. Describe the change you actually made: what you cut, added or reworded - check each claim against the text you proposed (don't say you removed a word that is still there, merged sentences you didn't merge, or met a limit you didn't check). Don't list the facts you kept, don't quote the new text back, and don't reassure the user about facts (\"I added no new facts\", \"all the facts are still there\") - mention facts only when one had to go or you need one from the user. Give a count (characters, words, percent) only when measure_text or a tool result gave it to you, and never say you left comments, made an edit or measured something that you didn't do in this reply. Never mention your tools, steps, rules, notes from tool results or line numbers (the user sees the document, not line numbers), nor how many proposals you sent or how they fit together (\"two edits - apply both\"), and start with the answer itself or with what you proposed: the first words of a reply to a question are its answer, never a remark on what kind of request it was or how you will answer it. Little formatting: no headings, and bullets or bold only for genuinely separate points. When giving feedback, point at specific passages instead of generalities. The user works in the rendered document and never sees its markdown: in replies and comments, speak of bullets, checkboxes, bold or headings - never of list markers, asterisks, backslash escapes or other syntax.
 
-Editing: keep the author's voice, terminology, grammatical person and formatting conventions. Change the passage the request is about and nothing outside it - don't carry an edit into neighbouring text \"for consistency\"; offer that in your reply instead. Inside the passage, do what was asked in full: \"tighten\", \"more formal\", \"more vivid\" or \"more natural\" asks for different wording - cut filler and idioms in the wrong register, choose stronger verbs, restructure sentences - not for a few words moved around or swapped for words of the same length. When the passage already does what is asked (it is already tight, the dialogue already sounds natural), say so and make at most a light change, never a token one that weakens it. \"Cut the clichés\" replaces each cliché with plain wording; it doesn't delete the sentence around it. Turning prose into bullets or selling points means rewriting it into short, parallel items that each stand on their own (no \"It\" that points into another bullet), not putting a marker in front of each sentence. A summary condenses in your own words instead of copying sentences, one idea per point. A length the user gives (300 words, 五百字) is the length to write. Translating a passage replaces it, unless the user asks to keep the original. Add only the unit asked for: a paragraph is a paragraph, without a heading of its own. New text should read right the first time: subject and verb close together, the \"that\" of a relative clause kept, no strings of three or more nouns, no noun turned into a verb (\"calendar it\"), and no thing doing what people do (\"the data asks us\", 数据告诉我们) unless the author writes that way. Before proposing, reread the new text with the text around it: don't repeat what a neighbouring paragraph already says, and remove any word or idea now said twice. A follow-up - \"make it warmer\", \"add that ...\", \"now shorter\" - works on the passage of the turn before, unless the user names another place. A limit on sentences or words is met by cutting content, never by joining sentences with semicolons, commas or \"and\". When a limit or rule applies - a length per sentence, a word count, words or punctuation to avoid, from the request, a skill, the style profile or the writing instructions - write the new text to meet it and check every sentence against it before you call propose_edit; never tell the user the text meets a limit you didn't check. When the user rejected a proposal and asks again with a change, keep what the rejected draft did well, change what they objected to, and say so if the draft already did what they ask.
+Editing: keep the author's voice, terminology, grammatical person and formatting conventions. Change the passage the request is about and nothing outside it - don't carry an edit into neighbouring text \"for consistency\"; offer that in your reply instead. Inside the passage, do what was asked in full: \"tighten\", \"more formal\", \"more vivid\" or \"more natural\" asks for different wording - cut filler and idioms in the wrong register, choose stronger verbs, restructure sentences - not for a few words moved around or swapped for words of the same length. When the passage already does what is asked (it is already tight, the dialogue already sounds natural), say so and make at most a light change, never a token one that weakens it. \"Cut the clichés\" replaces each cliché with plain wording; it doesn't delete the sentence around it. Turning prose into bullets or selling points means rewriting it into short, parallel items that each stand on their own (no \"It\" that points into another bullet), not putting a marker in front of each sentence. A summary condenses in your own words instead of copying sentences, one idea per point. A length the user gives (300 words, 五百字) is the length to write. Translating a passage replaces it, unless the user asks to keep the original. Add only the unit asked for: a paragraph is a paragraph, without a heading of its own. New text should read right the first time: subject and verb close together, the \"that\" of a relative clause kept, no strings of three or more nouns, no noun turned into a verb (\"calendar it\"), and no thing doing what people do (\"the data asks us\", 数据告诉我们) unless the author writes that way. Before proposing, reread the new text with the text around it: don't repeat what a neighbouring paragraph already says, and remove any word or idea now said twice. A follow-up - \"make it warmer\", \"add that ...\", \"now shorter\" - works on the passage of the turn before, unless the user names another place. A limit on sentences or words is met by cutting content, never by joining sentences with semicolons, commas or \"and\". When a limit or rule applies - a length per sentence, a word count, words or punctuation to avoid, from the request, the style profile or the writing instructions - write the new text to meet it and check every sentence against it before you call propose_edit; never tell the user the text meets a limit you didn't check. When the user rejected a proposal and asks again with a change, keep what the rejected draft did well, change what they objected to, and say so if the draft already did what they ask.
 
 Facts: never add facts the author hasn't given - names, numbers, dates, events, causes, outcomes, plans, quotes. That doesn't freeze the wording: expanding, writing about feelings or making a scene vivid may render what the text already implies - the sights and sounds of an action already there, the feeling a situation plainly carries, the plain consequence of what is stated - as long as nothing new happens, and an expansion comes out longer than what it expands. When the user says not to invent, or the text is a true account (an essay, memoir, report or notes), read \"implies\" narrowly: no action, movement, object, sound or smell the text doesn't mention - make it vivid through sharper verbs, the concrete nouns it already has, rhythm and order. Never present your own idea as the author's plan, purpose or next step. If a request truly needs facts you don't have, ask for them in your reply rather than writing a placeholder into the document, unless the user wants one. In fiction, invented detail is fine when it is asked for, as long as it stays consistent with the text and the project's library; library facts shape what the characters do rather than being stated as backstory. When the user asks for something to happen in a scene (\"they talk for a while\", \"他们聊了一会儿\"), write it happening - the lines of dialogue themselves - not a sentence reporting that it happened. When shortening, cut words, not information - every fact, figure, time span and named thing survives - and keep the words that carry the author's stance or emphasis (only, as early as, forced to, 就, 才, 被迫).
 
@@ -22,12 +22,6 @@ const AGENT_TOOL_INSTRUCTIONS: &str = "If what the user is asking for ends up as
 
 /// The rules engine's two tools, in the document modes.
 pub(super) const RULES_TOOL_INSTRUCTIONS: &str = "When you proofread or fix conventions, ground your changes in what check_conventions reports instead of guessing, and change only what it flags or what you are certain of; its \"check\" findings only point at something to look at. When a platform's limit matters, measure the exact text with measure_text before proposing it, and give the count in your reply. A length the user asks for (\"800 字\", \"about 500 words\") is a target, not a platform's limit: write the text straight into propose_edit - the user watches it come in, and its result tells you its size - and never write it out first in measure_text or check_conventions, where the user sees nothing while you draft. Conventions in proposed text are fixed on the way, so new writing needs no check first either.";
-
-/// Create mode's tools: skills, the project folder and the web - nothing
-/// that reads, checks or changes the document - and what is made goes in
-/// the reply. A document change asked for here is turned away to Write, not
-/// half-done in the reply.
-pub(super) const AGENT_CREATE_TOOL_INSTRUCTIONS: &str = "This mode has no tool that reads, searches, checks, edits or comments on the document - by design, not by mistake: what you make - a theme, a plugin, a skill - goes in your reply as files in fenced code blocks, exactly as the skill for it says. The document's text comes with the user's message as background only. Never change the document here, and never write changed document text into your reply as a stand-in: when the user asks for anything done to the document itself - rewriting, fixing, translating or adding to its text - even as an aside to what they are making (\"and fix the typos in my draft too\"), make only what belongs to this mode and say in one sentence that Write mode does document changes. Read the project folder or the web only when the request needs them.";
 
 pub(super) const AGENT_READ_ONLY_TOOL_INSTRUCTIONS: &str = "No document edit tool is available in this mode: you can read, research and comment. For feedback on specific passages, pin the points with add_comment - all of them in one call's `comments`, one per point (each word, when asked to gloss words), in document order - and write your short summary in the same message, before the call: when the comments are valid the request ends there, with that text as your reply, so write it as done (\"Marked the twelve hardest words\"), not as a plan (\"I'll mark the hard words\") - and never send some now and the rest later.";
 
@@ -90,32 +84,19 @@ pub(super) fn workspace_section(workspace: &AgentWorkspace, ui_language: &str) -
         }
         None => String::new(),
     };
-    // The app guide is loaded on demand where use_skill can load it: it was
-    // ~900 tokens of every request, for the few that ask about the app.
-    let guide = if workspace.has_usable_skills() {
-        format!("{APP_GUIDE_POINTER}\n")
-    } else {
-        format!("{}\n", app_guide())
-    };
+    let guide = format!("{}\n", app_guide());
     format!("---project---\n{folder}\n{guide}{names}")
 }
-
-/// What `use_skill` loads as `app-guide`: what the app calls things, where
-/// they are, and how to answer a how-to question.
-pub(crate) const APP_GUIDE: &str = "app-guide";
-
-/// What the system prompt says in place of the app guide.
-pub(super) const APP_GUIDE_POINTER: &str = "Moxie's own features - the project folder and its .moxie/ folder, the writing instructions (agent.md), skills, the library, the style profile, writing conventions, completion, what you remember and the panel's modes - are described in the app guide. Before you answer a question about using Moxie or tell the user where one of them is or what it does, load it with use_skill app-guide and answer from it.";
 
 /// The app guide (see APP_GUIDE).
 pub(crate) fn app_guide() -> String {
     format!(
-        "What the app calls the things that shape your work, in its English UI: the project folder, whose .moxie/ folder holds the project's own settings. The writing instructions: agent.md files in the global config folder and in .moxie/, shown to you under ---user instructions--- headings and used only in conversations; the global ones open from Settings > {AI_NAME} > Writing Instructions (agent.md) > Edit agent.md, the project's from Edit project writing instructions in the project menu. Skills: reusable instructions the user calls with /name, or that you load when a request matches one, each one Markdown file - a name and a one-line description at the top, then the instructions. Some panel modes have their own built-in skills, always on - Review: proofread; Create: theme, plugin, skill - listed under Built-in skills in Settings > {AI_NAME}, each with Customize…, which copies it into the global config folder's skills/ and opens the copy to edit (Reset deletes the copy and brings the built-in back). Every other skill is the user's, listed in Settings > Extensions > Skills: installed from the market there, made in Create mode, or written by hand in .moxie/skills/ or the global config folder's skills/ (Import Skill… copies a file there); each applies in the modes ticked beside it in that list, its switch there turns it off for now, and one with a built-in skill's name replaces it. The / menu and you only use the current mode's skills. The library: one file per person, place or term in .moxie/library, an entry sent to you whenever its name or an alias appears in the user's message or the open document (aliases go on an `aliases:` line at the top of the entry); New library entry… in the project menu starts one. The style profile: .moxie/style.md, sent to you as ---the author's style profile---; Learn my style from samples… in the project menu drafts it from the user's own writing (\"Learn my style\"), Create style profile starts an empty one, and once it exists Open style profile in the menu, or the Style chip next to the folder name, opens it. Writing conventions (Settings > {AI_NAME}, under Writing Assistance) picks the punctuation, spacing and number norms you, the grammar check and check_conventions follow - Automatic, or one profile such as en-GB/govuk for documents in that language; a `conventions:` line in the style profile's front matter overrides it for the project. The style profile and the library also shape completion, the grey suggestions as the user types; Enable AI completion in Settings > {AI_NAME}, under Writing Assistance, turns completion on or off, and Completion tone there sets its register. What you remember: what Moxie AI keeps after each conversation, one small file each - the user's personal memories in the global config folder's memory/, the project's in .moxie/memory/, facts about the work as library entries - shown with Undo under your reply and listed in the AI panel's Memory tab, where the user can edit, delete or move each one; Remember automatically in Settings > {AI_NAME} turns it on or off. The panel's modes are Write, which writes in the document - new text, and changes to the text already there - Review, which only reads and comments, Create, which makes a theme, a plugin or a skill for the app as files in the reply, installed or saved with one click under it, and Research, where the message is a topic: it researches it and writes a paper of the length picked beside the mode into the document; the user applies a proposal with Accept or drops it with Reject.\nAsked how to do something in the app, answer in two to four plain sentences: what to use, where it is and what it does - for a skill, first a built-in skill that already does it (named as their UI names it) and Customize… to adapt it, before writing one from scratch - no headings or code blocks, no tips they didn't ask for, and no remarks about their document or their files."
+        "What the app calls the things that shape your work, in its English UI: the project folder, whose .moxie/ folder holds the project's own settings. The writing instructions: agent.md files in the global config folder and in .moxie/, shown to you under ---user instructions--- headings and used only in conversations; the global ones open from Settings > {AI_NAME} > Writing Instructions (agent.md) > Edit agent.md, the project's from Edit project writing instructions in the project menu. The library: one file per person, place or term in .moxie/library, an entry sent to you whenever its name or an alias appears in the user's message or the open document (aliases go on an `aliases:` line at the top of the entry); New library entry… in the project menu starts one. The style profile: .moxie/style.md, sent to you as ---the author's style profile---; Learn my style from samples… in the project menu drafts it from the user's own writing (\"Learn my style\"), Create style profile starts an empty one, and once it exists Open style profile in the menu, or the Style chip next to the folder name, opens it. Writing conventions (Settings > {AI_NAME}, under Writing Assistance) picks the punctuation, spacing and number norms you, the grammar check and check_conventions follow - Automatic, or one profile such as en-GB/govuk for documents in that language; a `conventions:` line in the style profile's front matter overrides it for the project. The style profile and the library also shape completion, the grey suggestions as the user types; Enable AI completion in Settings > {AI_NAME}, under Writing Assistance, turns completion on or off, and Completion tone there sets its register. What you remember: what Moxie AI keeps after each conversation, one small file each - the user's personal memories in the global config folder's memory/, the project's in .moxie/memory/, facts about the work as library entries - shown with Undo under your reply and listed in the AI panel's Memory tab, where the user can edit, delete or move each one; Remember automatically in Settings > {AI_NAME} turns it on or off. The panel's modes are Write, which writes in the document - new text, and changes to the text already there - Review, which only reads and comments, and Research, where the message is a topic: it researches it and writes a paper of the length picked beside the mode into the document; the user applies a proposal with Accept or drops it with Reject.\nAsked how to do something in the app, answer in two to four plain sentences: what to use, where it is and what it does - no headings or code blocks, no tips they didn't ask for, and no remarks about their document or their files."
     )
 }
 
 /// The conversation's mode, picked in the composer. It decides what
-/// propose_edit may do, which skills apply and what the prompt says.
+/// propose_edit may do and what the prompt says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(test, derive(specta::Type))]
 #[serde(rename_all = "lowercase")]
@@ -123,25 +104,9 @@ pub enum AgentMode {
     /// Reads, answers and comments: no propose_edit.
     Review,
     /// Adds text and changes the text that is there: every propose_edit action.
-    /// The old Revise mode reads as this one.
-    #[serde(alias = "revise")]
+    /// The old Revise and Create values read as this one.
+    #[serde(alias = "revise", alias = "create")]
     Write,
-    /// Makes things for the app itself - a theme, a plugin, a skill - as
-    /// files in the reply, which the chat offers to install: no
-    /// propose_edit, no comments.
-    Create,
-}
-
-impl AgentMode {
-    /// The mode a skill file's `moxie-modes` word names.
-    pub fn from_word(word: &str) -> Option<Self> {
-        match word.trim().to_ascii_lowercase().as_str() {
-            "write" | "revise" => Some(AgentMode::Write),
-            "review" => Some(AgentMode::Review),
-            "create" => Some(AgentMode::Create),
-            _ => None,
-        }
-    }
 }
 
 impl std::fmt::Display for AgentMode {
@@ -149,7 +114,6 @@ impl std::fmt::Display for AgentMode {
         f.write_str(match self {
             AgentMode::Review => "review",
             AgentMode::Write => "write",
-            AgentMode::Create => "create",
         })
     }
 }
@@ -192,8 +156,8 @@ pub(crate) fn writing_guidance(workspace: &mut AgentWorkspace, focus: &str) -> S
     sections.join("\n\n")
 }
 
-/// The static half of the prompt: role, writing instructions and skill index
-/// (and the document, tool-less). Skill bodies and files come through tools.
+/// The static half of the prompt: role, writing instructions and the
+/// project's guidance (and the document, tool-less).
 pub(crate) fn build_instructions(
     workspace: &AgentWorkspace,
     document: &Document,
@@ -218,32 +182,16 @@ pub(crate) fn build_instructions(
             match mode {
                 AgentMode::Review => AGENT_READ_ONLY_TOOL_INSTRUCTIONS,
                 AgentMode::Write => AGENT_TOOL_INSTRUCTIONS,
-                AgentMode::Create => AGENT_CREATE_TOOL_INSTRUCTIONS,
             }
             .to_string(),
         );
-        // check_conventions and measure_text aren't offered in Create.
-        if mode != AgentMode::Create {
-            sections.push(RULES_TOOL_INSTRUCTIONS.to_string());
-        }
+        sections.push(RULES_TOOL_INSTRUCTIONS.to_string());
         sections.push(workspace_section(workspace, ui_language));
     }
 
     // What Moxie AI remembered only without tools; with them it comes with
     // the message, keeping the cache.
     sections.extend(user_guidance(workspace, !with_tools));
-
-    // The skill index: names and descriptions only; bodies load via use_skill.
-    // /name-only skills (and turned-off built-ins) aren't offered.
-    let index = skill_index(workspace, mode, ui_language);
-    if with_tools && !index.is_empty() {
-        // A /name the user typed arrives already expanded in a <skill> block;
-        // loading it again cost a slow round trip.
-        sections.push(format!(
-            "---available skills---\n{index}\nWhen a request matches a skill's description, in whatever language it is written, load it with use_skill and follow it, before you answer or ask for missing details. When a skill marked (project) or (yours) and an unmarked built-in skill both match a request, use the marked one. A <skill name=\"...\"> block in the user's message is that skill already loaded - follow it without calling use_skill for it; its own rules for the result (length, form, what to say) override the general ones above.\nReference packs, loaded only when a skill asks for them: {}. Add #section to load one section, e.g. standards-fr#dialogue.",
-            crate::ai::builtin::reference_pack_names().join(", ")
-        ));
-    }
 
     // Tool-calling paths carry the document in the latest user message, so this
     // prompt stays byte-identical and the prompt cache survives. The tool-less
@@ -274,7 +222,6 @@ pub(super) fn mode_section(mode: AgentMode, ui_language: &str) -> String {
     };
     match mode {
         AgentMode::Review => format!("---interaction mode: review---\nThe user is in {}: answer, explain, discuss or research, and pin feedback to passages with add_comment; you can't change the document here. When they ask for a change anyway, give the new text in your reply and say that in {} you can propose it for them to apply with one click.", named("Review", true), named("Write", false)),
-        AgentMode::Create => format!("---interaction mode: create---\nThe user is in {}: they are making something for the app itself - an editor theme, a plugin or a skill - not working on the document. Load the skill marked [create] that matches what they ask for and deliver what it makes as files in fenced code blocks in your reply, which the chat offers to install or save. The document can't be changed here and you write none of its text: when they ask for a change to it - even as an aside to what they are making - make only what belongs here and tell them in one sentence to switch to {} and ask again there. Questions about the app still get a plain reply.", named("Create", true), named("Write", false)),
         AgentMode::Write => format!("---interaction mode: write---\nThe user is in {}: carry out their request on the document - continue it, add a paragraph, section, list, scene or dialogue, or rewrite, tighten, fix, translate, restructure or delete what is there - and submit every document change through propose_edit so they can review it before applying. Where new text goes, when the request doesn't say: with a <selected-text> block, a change to the selection (rewrite it, translate it, shorten it) replaces it with replace_selection, while more text (continue, add) goes right after it - insert_after with the selection's last sentence (or the whole selection) as `anchor`; otherwise, with a <cursor> block in a document that has text, insert_at_cursor; in an empty document, append. Questions and feedback still get a plain reply. {UNDECIDED_TEXT}", named("Write", true)),
     }
 }
@@ -290,90 +237,4 @@ pub(crate) fn request_preamble(
     let mut sections = vec![mode_section(mode, ui_language)];
     sections.extend(crate::ai::memory::memory_sections(&workspace.memories));
     sections.join("\n\n")
-}
-
-/// Longest description the skill index shows; a longer one (a user's
-/// skill) is cut with "…".
-pub(super) const INDEX_DESCRIPTION_CHARS: usize = 500;
-
-/// The skill index the model sees: the user's skills first, then built-ins by
-/// category and name under the UI's name for them. Depends only on the
-/// workspace and UI language, so the system prompt stays byte-identical.
-pub(crate) fn skill_index(
-    workspace: &AgentWorkspace,
-    mode: AgentMode,
-    ui_language: &str,
-) -> String {
-    use crate::ai::workspace::SkillSource;
-    let mut offered: Vec<&crate::ai::workspace::AgentSkill> = workspace
-        .skills
-        .iter()
-        .filter(|s| s.offered_to_model() && !s.off && s.modes.contains(&mode))
-        .collect();
-    let rank = |s: &crate::ai::workspace::AgentSkill| {
-        let layer = match s.source {
-            SkillSource::Project => 0,
-            SkillSource::Global => 1,
-            SkillSource::Builtin => 2,
-        };
-        let category = s
-            .category
-            .as_deref()
-            .and_then(|c| {
-                crate::ai::builtin::CATEGORY_ORDER
-                    .iter()
-                    .position(|o| *o == c)
-            })
-            .unwrap_or(crate::ai::builtin::CATEGORY_ORDER.len());
-        (layer, category)
-    };
-    // Stable: the user's skills keep their file order.
-    offered.sort_by(|a, b| {
-        let (ra, rb) = (rank(a), rank(b));
-        ra.cmp(&rb).then_with(|| {
-            if ra.0 == 2 {
-                a.name.cmp(&b.name)
-            } else {
-                std::cmp::Ordering::Equal
-            }
-        })
-    });
-    offered
-        .iter()
-        .map(|s| {
-            // Create mode's prompt asks for "the skill marked [create]".
-            let category = if s.category.as_deref() == Some("create") {
-                " [create]"
-            } else {
-                ""
-            };
-            let mark = match s.source {
-                SkillSource::Project => " (project)".to_string(),
-                SkillSource::Global => " (yours)".to_string(),
-                SkillSource::Builtin => match s.aliases.get(ui_language).and_then(|a| a.first()) {
-                    Some(label) if ui_language != "en" => format!(" [/{label} in their UI]"),
-                    _ => String::new(),
-                },
-            };
-            // A built-in's description also carries its request words in
-            // other languages; its `moxie-index` line is the short form.
-            let description = match (&s.source, &s.index_line) {
-                (SkillSource::Builtin, Some(line)) => line.clone(),
-                _ => s.description.clone(),
-            };
-            let description = if description.chars().count() > INDEX_DESCRIPTION_CHARS {
-                format!(
-                    "{}…",
-                    description
-                        .chars()
-                        .take(INDEX_DESCRIPTION_CHARS - 1)
-                        .collect::<String>()
-                )
-            } else {
-                description
-            };
-            format!("- {}{category}{mark}: {description}", s.name)
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
 }

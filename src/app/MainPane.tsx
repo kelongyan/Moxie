@@ -22,11 +22,6 @@ import { tabReadOnly } from "../document/read-only";
 import type { Strings } from "../i18n/strings";
 import type { TourAi } from "../utils/events";
 import type { AgentMode } from "../prefs/SettingsContext";
-import {
-  PluginListPane,
-  PluginTabPane,
-  WebPagePane,
-} from "../plugins/views/plugin-views";
 import { TabBar } from "./tabs/TabBar";
 import { useSplitPanes } from "./split/useSplitPanes";
 import { SplitDivider } from "./split/SplitDivider";
@@ -39,8 +34,6 @@ import {
   splitEditor,
 } from "./split/split-layout";
 import { pullTab } from "./split/split-drop";
-import type { ContextMenuItem } from "../ui/ContextMenu";
-import { contributedContextItems } from "../ui/context-menu-items";
 import { copyPathItem } from "../clipboard/copy-path";
 
 type TabBarProps = ComponentProps<typeof TabBar>;
@@ -52,43 +45,14 @@ const StartPage = lazyComponent(
   (m) => m.StartPage,
 );
 const SplitView = lazyComponent(
-  lazyModule("split-view", async () => {
-    const [{ SplitView }, { withPluginBlocks }] = await Promise.all([
-      import("../editor/modes/SplitView"),
-      import("../document-view/plugins/plugin-code-blocks"),
-    ]);
-    return {
-      SplitView: (props: ComponentProps<typeof SplitView>) => (
-        <SplitView {...props} previewExtras={withPluginBlocks} />
-      ),
-    };
-  }),
+  lazyModule("split-view", () => import("../editor/modes/SplitView")),
   (m) => m.SplitView,
 );
-
-function pluginTabItems(
-  path: string | null,
-): (ContextMenuItem | "separator")[] {
-  const added = contributedContextItems("tab/context", { path });
-  return added.length ? ["separator", ...added] : [];
-}
 
 /** Panes named in reading order, for tests and styles to find. */
 const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth"];
 
 /** The document column: the tab bar over every open tab's editor. */
-
-/** A plugin's page in a tab out of sight is let go after a while (three
- *  at most kept); shown again, it loads afresh, its saved state restored. */
-function KeptWhileHidden({
-  shown,
-  children,
-}: {
-  shown: boolean;
-  children: ReactNode;
-}) {
-  return useKeptLoaded("plugin-view", shown) ? children : null;
-}
 
 /** A document's editor out of sight ten minutes is let go, unless Moxie
  *  AI or undecided changes live in it, or it has no file to come back
@@ -176,7 +140,7 @@ export function MainPane({
     path ? [copyPathItem(t, path)] : [];
   const readOnlyItem = (id: string) => {
     const tab = byId.get(id);
-    if (!tab || tab.view) return [];
+    if (!tab) return [];
     return [
       {
         label: t.menuToggleReadOnly,
@@ -268,7 +232,6 @@ export function MainPane({
         "separator",
         { label: t.menuCloseTab, onSelect: () => onClose(id) },
         ...closeManyItems(list, id),
-        ...pluginTabItems(byId.get(id)?.path ?? null),
       ]}
       labels={{
         tabs: t.menuDocuments,
@@ -327,29 +290,7 @@ export function MainPane({
                   : undefined
               }
             >
-              {tab.view?.kind === "web" && tab.view.resource ? (
-                <WebPagePane tabId={tab.id} url={tab.view.resource} t={t} />
-              ) : tab.view?.kind === "list" ? (
-                <KeptWhileHidden shown={tab.id === activeTabId || !!pane}>
-                  <PluginListPane
-                    plugin={tab.view.plugin}
-                    view={tab.view.view}
-                    className="plugin-list-tab"
-                  />
-                </KeptWhileHidden>
-              ) : tab.view && tab.view.kind !== "web" ? (
-                <KeptWhileHidden shown={tab.id === activeTabId || !!pane}>
-                  <PluginTabPane
-                    tabId={tab.id}
-                    plugin={tab.view.plugin}
-                    view={tab.view.view}
-                    kind={tab.view.kind}
-                    resource={tab.view.resource}
-                    state={tab.view.state}
-                    target={tab.view.target}
-                  />
-                </KeptWhileHidden>
-              ) : showsStartPage(tab) ? (
+              {showsStartPage(tab) ? (
                 <Suspense fallback={null}>
                   <StartPage t={t} />
                 </Suspense>

@@ -30,16 +30,12 @@ const ALLOWED = {
   "src/editor/tables/table-hover-view.ts:DEFAULT_CELL_MIN_WIDTH":
     "the document's table: the document's zoom",
   "src/export/diagram-images.ts:MAX_WIDTH": "an exported picture",
-  "src/plugins/views/PluginWebview.tsx:MAX_CODE_BLOCK_HEIGHT":
-    "a cap on a block in the document",
   "src/editor/images/image-plugin.ts:BADGE_HEIGHT_PX":
     "the picture's own pixels",
   "src/editor/lazy-blocks/estimate-height.ts:FIGURE_HEIGHT":
     "the document's content: its zoom",
   "src/editor/markdown/task-list-plugin.ts:CHECKBOX_HIT_WIDTH":
     "the document's content: its zoom",
-  "src/plugins/contributions/editor-scroll.ts:SCROLL_MARGIN":
-    "the document's scrolling: its zoom",
   "src/editor/marks/enclosure.ts:DOUBLE_CLICK_PX":
     "a pointer's slop, not a size drawn",
   "src/editor/mermaid-plugin.ts:RESIZE_REDRAW_PX":

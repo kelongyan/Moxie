@@ -45,7 +45,6 @@ export function useEditorChat({
     settingsRef: setup.settingsRef,
     settings,
     filePath,
-    isActive,
     onDecided: learning.record,
     requestImageName: setup.imageName.requestImageName,
   });

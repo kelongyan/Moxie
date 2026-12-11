@@ -79,13 +79,13 @@
 }
 
 .chat-window-body .inline-chat-bar,
-.chat-window-body .inline-chat-skill-menu {
+.chat-window-body .composer-picker-menu {
   flex: 0 0 auto;
 }
 
 /* The composer is a box of its own; the / and @ lists above it keep their
    rule. */
-.chat-window-body .inline-chat-skill-menu {
+.chat-window-body .composer-picker-menu {
   border-top: 1px solid var(--chat-hairline, var(--ui-border));
 }
 

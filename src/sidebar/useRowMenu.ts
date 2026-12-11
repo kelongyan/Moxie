@@ -7,7 +7,6 @@ import { fs } from "../platform/ipc";
 
 import { basename, parentDir } from "../utils/path";
 import { type ContextMenuItem } from "../ui/ContextMenu";
-import { contributedContextItems } from "../ui/context-menu-items";
 import { showConfirm, showMessage, showPrompt } from "../ui/app-dialog";
 import type { Strings } from "../i18n/strings";
 import { failureText, type TreeDraft } from "./tree-shared";
@@ -107,8 +106,6 @@ export function useRowMenu(
             danger: true,
           },
         );
-      const added = contributedContextItems("file/context", { path });
-      if (added.length) items.push("separator", ...added);
       setMenu({ x: e.clientX, y: e.clientY, items });
     },
     [root, t, setDraft, rename, trash, onFileSelect],

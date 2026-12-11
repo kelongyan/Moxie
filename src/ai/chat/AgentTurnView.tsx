@@ -1,29 +1,21 @@
 import { pictureSrc } from "../revision/generated-images";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import type { AgentTurn, ImageAttachment, WebSource } from "../types";
 import { links } from "../../platform/ipc";
 import { MarkdownText } from "../MarkdownText";
 import { parseUserMessage } from "./user-message";
-import { ReplyThemes, type ReplyThemeLabels } from "./ReplyThemes";
-import type { ReplyPluginLabels } from "./ReplyPlugins";
-import { ReplySkills } from "./ReplySkills";
 import { ChevronIcon, PaperclipIcon, SearchIcon } from "../../ui/icons";
 import "./AgentTurnView.css";
 import { toolActivityText } from "./tool-activity";
 import { siteOf } from "../citations";
 
-// A reply that wrote a plugin brings in the plugin manager: loaded only then.
-const ReplyPlugins = lazy(() =>
-  import("./ReplyPlugins").then((m) => ({ default: m.ReplyPlugins })),
-);
-
-export interface AgentTurnLabels extends ReplyThemeLabels, ReplyPluginLabels {
+export interface AgentTurnLabels {
   /** Selection chip, for a selection of `n` characters. */
   selectionChip: (n: number) => string;
   /** The chip of a selection that was one picture. */
   selectedPicture: string;
   /** What each tool call is doing, by tool name; "{arg}" is its main
-   *  argument (query, heading, path, skill); "*" covers any other tool. */
+   *  argument (query, heading, path); "*" covers any other tool. */
   toolActivity: Record<string, string>;
   toolResult: string;
   /** The heading of the list of web pages under a reply. */
@@ -55,13 +47,6 @@ export function AgentTurnView({
           <MarkdownText text={turn.text} live={live} />
           {turn.sources && turn.sources.length > 0 && (
             <SourceList sources={turn.sources} label={labels.sources} />
-          )}
-          <ReplyThemes text={turn.text} labels={labels} />
-          {/\nname:/.test(turn.text) && <ReplySkills text={turn.text} />}
-          {turn.text.includes("textus-plugin.json") && (
-            <Suspense fallback={null}>
-              <ReplyPlugins text={turn.text} labels={labels} />
-            </Suspense>
           )}
         </div>
       );

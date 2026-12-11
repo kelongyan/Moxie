@@ -20,7 +20,7 @@ import {
 /**
  * The window's editor layout: one document, or panes split in rows and
  * columns, nested as far as wanted (split-tree.ts), each with its own tabs.
- * Kept outside React so the plugin broker and menus reach it.
+ * Kept outside React so menus and other window actions reach it.
  */
 
 export type { SplitDirection } from "./split-tree";

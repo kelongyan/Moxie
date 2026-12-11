@@ -70,12 +70,8 @@ it.each([
   ["app/useSourceModes.ts", /^@milkdown\//],
   ["app/useGlobalShortcuts.ts", /^@milkdown\//],
   ["sidebar/Outline.tsx", /^@milkdown\//],
-  ["plugins/contributions/editor-key-capture.ts", /^@milkdown\//],
-  ["plugins/manager.ts", /^@milkdown\//],
   ["sidebar/move-links.ts", /^mdast-util-from-markdown$/],
   ["editor/lazy-blocks/lazy-block-dom.ts", /^@milkdown\//],
-  ["app/MainPane.tsx", /[\\/]plugin-code-blocks\.ts$/],
-  ["plugins/contributions/will-save.ts", /[\\/]save-blocks\.ts$/],
   [
     "document-view/EditorChatPortals.tsx",
     /[\\/](EditorAgentPanel|InlineChat|ChatBody)\.tsx$/,

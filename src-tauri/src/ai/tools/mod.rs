@@ -1,6 +1,4 @@
 use crate::ai::agent::AgentMode;
-use crate::ai::builtin;
-use crate::ai::workspace::{AgentSkill, Invocation};
 use aicompat::agent::{ToolCall, ToolOutput, ToolRun, ToolSpec};
 use serde_json::json;
 use std::future::Future;
@@ -33,11 +31,6 @@ pub struct ToolContext<'a> {
     pub undecided: &'a [crate::ai::images::UndecidedEdit],
     /// The document and its blocks, as the editor sent them.
     pub document: &'a crate::ai::doc_blocks::Document,
-    /// The merged skills: built-in, global config folder, project .moxie/.
-    pub skills: &'a [AgentSkill],
-    /// The UI language: which language's conventions a skill gets when the
-    /// document is too short to tell.
-    pub ui_language: &'a str,
     /// The project folder, the sandbox boundary for the file tools. None for an
     /// unsaved draft with no folder chosen, or a folder too broad, in which case
     /// the file tools aren't offered.
@@ -61,15 +54,13 @@ pub struct ToolContext<'a> {
 }
 
 impl<'a> ToolContext<'a> {
-    /// A context that knows only `document`: no skills, project, attached
-    /// files, library or earlier proposals, English names, no conventions
-    /// set. A request sets what it knows beside it.
+    /// A context that knows only `document`: no project, attached files,
+    /// library or earlier proposals, no conventions set. A request sets what
+    /// it knows beside it.
     pub(crate) fn for_document(document: &'a crate::ai::doc_blocks::Document) -> Self {
         ToolContext {
             undecided: &[],
             document,
-            skills: &[],
-            ui_language: "en",
             root: None,
             scratch: None,
             sees_images: false,
@@ -120,10 +111,9 @@ pub enum Access {
 }
 
 /// The modes a tool is offered in.
-pub const EVERY_MODE: &[AgentMode] = &[AgentMode::Review, AgentMode::Write, AgentMode::Create];
+pub const EVERY_MODE: &[AgentMode] = &[AgentMode::Review, AgentMode::Write];
 /// Write and Review: the modes that work on the document - reading,
-/// searching and checking it, and commenting on it. Create makes things for
-/// the app, not the document, so it is offered none of these.
+/// searching and checking it, and commenting on it.
 pub const DOCUMENT_MODES: &[AgentMode] = &[AgentMode::Review, AgentMode::Write];
 /// Write: the modes that change the document.
 pub const EDITING_MODES: &[AgentMode] = &[AgentMode::Write];
@@ -148,8 +138,7 @@ enum Offer {
     Mode(AgentMode),
     /// A helper outside any conversation (a paper's researcher): only the
     /// tools every mode offers, so neither the document's nor editing get
-    /// in. A plugin's or MCP server's tool is offered in every mode, so it
-    /// does.
+    /// in.
     Shared,
 }
 
@@ -190,10 +179,10 @@ impl<'a> ToolRegistry<'a> {
     /// The built-in tools for `mode`: the document's, then the project's
     /// ([`project_tools`] says when each is offered), in the modes that
     /// offer them.
-    pub fn builtin(has_skills: bool, has_root: bool, mode: AgentMode, sees_images: bool) -> Self {
+    pub fn builtin(has_root: bool, mode: AgentMode, sees_images: bool) -> Self {
         let mut registry = Self::new(mode);
         registry.extend(document_tools());
-        registry.extend(project_tools(has_skills, has_root, sees_images));
+        registry.extend(project_tools(has_root, sees_images));
         registry
     }
 
@@ -201,7 +190,7 @@ impl<'a> ToolRegistry<'a> {
     /// paper's researcher): [`Self::shared`] with the project's tools.
     pub fn files(sees_images: bool) -> Self {
         let mut registry = Self::shared();
-        registry.extend(project_tools(false, true, sees_images));
+        registry.extend(project_tools(true, sees_images));
         registry
     }
 

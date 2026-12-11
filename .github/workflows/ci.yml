@@ -32,8 +32,8 @@ name: CI
 #
 # The e2e flows run the frontend against a mocked backend, so Rust can't
 # change their result; native and ios embed only a few frontend files, which
-# the script finds. Markdown under src/, e2e/ or src-tauri/ (help guides,
-# the AI skills) is code, not documentation. A version bump changes only the
+# the script finds. Markdown under src/, e2e/ or src-tauri/ (help guides and
+# evaluation documents) is code, not documentation. A version bump changes only the
 # version lines of the five
 # files scripts/check-versions.mjs keeps in step. A push to main or a release
 # branch runs everything, except a version bump's.
@@ -168,17 +168,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # The official plugins, which no longer ship with the app: the dev
-      # server serves them from this checkout (vite.dev-plugins.ts), and
-      # the plugin flows install them from it.
-      # Pinned: a plugin release moving to a new API broke the flows once.
-      # Bump it on purpose, with the app change that needs it.
-      - uses: actions/checkout@v7
-        with:
-          repository: CatVinci-Studio/textus-plugins
-          ref: ce3b77e7a6b821615c6820130e202bddd9d39af7
-          path: textus-plugins
-      - run: npm ci --prefix textus-plugins
       # Chromium comes from the cache when this Playwright version's is there;
       # its system libraries are installed either way.
       - id: playwright
@@ -240,12 +229,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - uses: actions/checkout@v7
-        with:
-          repository: CatVinci-Studio/textus-plugins
-          ref: ce3b77e7a6b821615c6820130e202bddd9d39af7
-          path: textus-plugins
-      - run: npm ci --prefix textus-plugins
       - run: npx playwright install --with-deps webkit
       - run: npx playwright test --project=webkit --ignore-snapshots
         env:

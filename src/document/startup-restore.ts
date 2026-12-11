@@ -15,17 +15,9 @@ import type { NewDocumentMode } from "../prefs/SettingsContext";
 import { setTabJump } from "../editor/tab-jump";
 import { lastCaret } from "./last-carets";
 import { isWordDocument } from "./word-import";
-import { loadPlugins } from "../plugins/manager";
-import { customEditorFor } from "../plugins/store/plugin-lookup";
 import { keptTabsRestored, readKeptTabs, type KeptTab } from "./reload-tabs";
 import { showStartupDocument } from "./startup-state";
 import { markStartup } from "../platform/startup";
-
-/** Whether a plugin opens `path` in a tab of its own (a PDF). */
-async function opensInPlugin(path: string): Promise<boolean> {
-  await loadPlugins().catch(() => {});
-  return customEditorFor(path) !== null;
-}
 
 // Module-scoped, not a ref: StrictMode runs mount effects twice, and this
 // drain is a destructive pull from shared queues. Each window is its own
@@ -228,8 +220,8 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
             const recovered = recoveredFor(first);
             if (recovered) {
               loadRecoveredIntoInitialTab(recovered);
-            } else if (isWordDocument(first) || (await opensInPlugin(first))) {
-              // Converted into the initial tab, or shown there by a plugin.
+            } else if (isWordDocument(first)) {
+              // Converted into the initial tab.
               await opts.replaceTabWithFile(opts.activeTabId, first);
             } else {
               const { content: text, diskMtime } = await readDocFromDisk(first);

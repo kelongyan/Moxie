@@ -714,9 +714,7 @@ test("pictures per request is a setting, sent with each request", async ({
   });
   await emit(page, "menu-open-settings");
   const settings = page.getByRole("dialog", { name: "Settings" });
-  await settings
-    .getByRole("button", { name: "Moxie AI", exact: true })
-    .click();
+  await settings.getByRole("button", { name: "Moxie AI", exact: true }).click();
   await settings
     .getByRole("combobox", { name: "Pictures per request" })
     .click();

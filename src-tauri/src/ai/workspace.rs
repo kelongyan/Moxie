@@ -1,22 +1,19 @@
-use crate::ai::agent::AgentMode;
-use crate::ai::builtin;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
 mod frontmatter;
 pub(crate) use frontmatter::*;
-mod skills;
-pub(crate) use skills::*;
-mod skill_checks;
-pub(crate) use skill_checks::*;
 mod layers;
 pub(crate) use layers::*;
 
+#[cfg(test)]
+mod tests;
+
 /// The project's settings folder. The project folder is the document's own
 /// unless the user chose another; the global config folder applies to every
-/// document, and a project skill shadows a global one of the same name.
+/// document.
 pub const WORKSPACE_DIR_NAME: &str = ".moxie";
 
 /// Where a project's settings live: `<project folder>/.moxie/`.
@@ -29,119 +26,53 @@ pub fn project_file(root: &Path, rel: &str) -> Option<PathBuf> {
     Some(project_dir(root).join(rel)).filter(|path| path.is_file())
 }
 
-/// Who may start a skill (`metadata.moxie-invocation`). `Both`: the model and
-/// /name. `UserOnly`: /name only. `Hidden`: neither; loaded by exact name with
-/// use_skill (the reference packs).
-#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[cfg_attr(test, derive(specta::Type))]
-#[serde(rename_all = "camelCase")]
-pub enum Invocation {
-    #[default]
-    Both,
-    UserOnly,
-    Hidden,
-}
-
-/// Which layer a skill comes from: built in, the global config folder, or the
-/// project. Each layer replaces same-named skills of the ones before it.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[cfg_attr(test, derive(specta::Type))]
-#[serde(rename_all = "camelCase")]
-pub enum SkillSource {
-    Builtin,
-    #[default]
-    Global,
-    Project,
-}
-
-/// A skill's name and one-line hint in one UI language.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[cfg_attr(test, derive(specta::Type))]
-pub struct SkillLabel {
-    pub label: String,
-    pub hint: String,
-}
-
-/// One skill as the app sees it: the frontmatter's name and description, the
-/// body (`prompt`, comments stripped) and the Moxie-only `metadata:` keys.
-#[derive(Serialize, Clone, Debug)]
-#[cfg_attr(test, derive(specta::Type))]
-#[serde(rename_all = "camelCase")]
-pub struct AgentSkill {
-    pub name: String,
-    pub description: String,
-    pub prompt: String,
-    /// `moxie-category`: write, revise, check or format (the `/` menu's
-    /// groups). None for a user skill that doesn't say.
-    pub category: Option<String>,
-    /// `moxie-modes`: the panel modes the skill applies in. Write for a skill
-    /// that doesn't say.
-    pub modes: Vec<AgentMode>,
-    /// `moxie-off`: turned off in Settings for now, its modes kept for when
-    /// it is turned on again. Neither the model nor the `/` menu offers it.
-    pub off: bool,
-    pub invocation: Invocation,
-    pub source: SkillSource,
-    /// A global or project skill with a built-in skill's name, which it
-    /// replaces.
-    pub overrides_builtin: bool,
-    /// What people see it called, and its one-line hint, per UI language code
-    /// (`moxie-label-<code>`, `moxie-hint-<code>`), for market or user skills.
-    pub labels: BTreeMap<String, SkillLabel>,
-    /// Extra words the user can type after `/`, per UI language code
-    /// (`moxie-aliases-<code>`, comma-separated).
-    pub aliases: BTreeMap<String, Vec<String>>,
-    /// `moxie-packs`: the reference-pack sections appended to the body when the
-    /// skill is used ("craft#fiction", "standards#dialogue").
-    pub packs: Vec<String>,
-    /// `moxie-version` of a built-in skill (bumped when its behaviour
-    /// changes).
-    pub version: Option<String>,
-    /// `moxie-based-on: "<name>@<version>"`, written into a Customize… copy;
-    /// what allows Reset to delete it.
-    pub based_on: Option<String>,
-    /// A customized copy whose built-in has a newer version since.
-    pub builtin_updated: bool,
-    /// `moxie-target-packs`: sections of the TARGET language's pack to
-    /// attach when the request names one (translate).
-    #[serde(skip)]
-    pub target_packs: Vec<String>,
-    /// `moxie-index`: what the model's skill index says of a built-in skill,
-    /// in place of its description, which also carries the request words in
-    /// other languages for tools that read the file elsewhere.
-    #[serde(skip)]
-    pub index_line: Option<String>,
-}
-
-impl Default for AgentSkill {
-    fn default() -> Self {
-        AgentSkill {
-            name: String::new(),
-            description: String::new(),
-            prompt: String::new(),
-            category: None,
-            modes: vec![AgentMode::Write],
-            off: false,
-            invocation: Invocation::Both,
-            source: SkillSource::Global,
-            overrides_builtin: false,
-            labels: BTreeMap::new(),
-            aliases: BTreeMap::new(),
-            packs: Vec::new(),
-            version: None,
-            based_on: None,
-            index_line: None,
-            builtin_updated: false,
-            target_packs: Vec::new(),
+/// Removes HTML comments from instructions and library text. An unterminated
+/// comment runs to the end.
+pub(crate) fn strip_html_comments(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("<!--") {
+        out.push_str(&rest[..start]);
+        match rest[start + 4..].find("-->") {
+            Some(end) => rest = &rest[start + 4 + end + 3..],
+            None => {
+                rest = "";
+                break;
+            }
         }
     }
+    out.push_str(rest);
+    out
 }
 
-impl AgentSkill {
-    /// Whether the model is told about this skill in the skill index and
-    /// may load it by description.
-    pub fn offered_to_model(&self) -> bool {
-        self.invocation == Invocation::Both
+const WINDOWS_RESERVED_NAMES: &[&str] = &[
+    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
+    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+];
+
+/// A file stem from text someone else chose: letters, digits, `-` and `_` kept,
+/// all else `-`, capped at `max_bytes` (filesystems count bytes, CJK takes 3).
+/// `fallback` stands in for an empty stem, and is appended to a name Windows refuses.
+pub(crate) fn safe_file_stem(name: &str, fallback: &str, max_bytes: usize) -> String {
+    let mut stem = String::new();
+    for c in name.chars() {
+        let c = if c.is_alphanumeric() || c == '-' || c == '_' {
+            c
+        } else {
+            '-'
+        };
+        if stem.len() + c.len_utf8() > max_bytes {
+            break;
+        }
+        stem.push(c);
+    }
+    let stem = stem.trim_matches('-');
+    if stem.is_empty() {
+        fallback.to_string()
+    } else if WINDOWS_RESERVED_NAMES.contains(&stem.to_lowercase().as_str()) {
+        format!("{stem}-{fallback}")
+    } else {
+        stem.to_string()
     }
 }
 
@@ -154,10 +85,6 @@ pub struct AgentWorkspace {
     /// The project's writing instructions (`.moxie/agent.md`), sent after
     /// the global ones and winning where the two conflict.
     pub project_instructions: Option<String>,
-    /// Merged skills: the built-ins (turned-off ones too, so Settings can list
-    /// them), then the global folder's, then the project's, each replacing
-    /// same-named ones before it.
-    pub skills: Vec<AgentSkill>,
     /// The project folder, the sandbox root for the agent's file tools. None for
     /// an unsaved draft, and for a folder too broad to expose.
     pub root: Option<String>,
@@ -179,14 +106,6 @@ pub struct AgentWorkspace {
     pub attached: bool,
 }
 
-impl AgentWorkspace {
-    /// Whether any skill can be used at all (use_skill also loads the
-    /// reference packs, but only skills ask for those).
-    pub fn has_usable_skills(&self) -> bool {
-        !self.skills.is_empty()
-    }
-}
-
 /// Why the workspace root (the project folder, to the user) is the one it
 /// is, or why there is none.
 #[derive(Serialize, Clone, Copy, Default, PartialEq, Debug)]
@@ -206,8 +125,8 @@ pub enum RootSource {
     TooBroad,
 }
 
-/// The workspace as the frontend needs it: skills, the resolved project
-/// folder, style profile and library. Loaded fresh each time so edits show.
+/// The workspace as the frontend needs it: the resolved project folder,
+/// style profile, library and memories. Loaded fresh each time so edits show.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn load_agent_workspace(
@@ -217,22 +136,6 @@ pub async fn load_agent_workspace(
 ) -> AgentWorkspace {
     tauri::async_runtime::spawn_blocking(move || {
         load(&app, doc_path.as_deref(), root_override.as_deref())
-    })
-    .await
-    .unwrap_or_default()
-}
-
-/// Every skill for a document as the `/` menu and Settings list it, hidden ones
-/// left out. Both arguments None (Settings) gives built-ins and global skills.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn list_skills(
-    app: AppHandle,
-    doc_path: Option<String>,
-    workspace_root: Option<String>,
-) -> Vec<AgentSkill> {
-    tauri::async_runtime::spawn_blocking(move || {
-        listed(load(&app, doc_path.as_deref(), workspace_root.as_deref()).skills)
     })
     .await
     .unwrap_or_default()
@@ -261,8 +164,8 @@ pub async fn pick_workspace_root(window: tauri::WebviewWindow) -> Result<Option<
     Ok(picked)
 }
 
-/// Creates the global config folder (with a starter agent.md and skills/) and
-/// reveals it in the file manager. Desktop only: iOS has no file manager.
+/// Creates the global config folder (with a starter agent.md) and reveals it
+/// in the file manager. Desktop only: iOS has no file manager.
 #[cfg(desktop)]
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
@@ -285,169 +188,3 @@ pub fn ensure_global_agent_md(app: AppHandle, template: String) -> Result<String
         .to_string_lossy()
         .to_string())
 }
-
-/// Copies a user-picked .md skill file into the global skills folder and returns
-/// the refreshed list (None if cancelled). Stored under the skill's name, so
-/// re-importing replaces the old copy.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn import_agent_skill(
-    app: AppHandle,
-    window: tauri::WebviewWindow,
-) -> Result<Option<Vec<AgentSkill>>, String> {
-    let picked = {
-        tauri::async_runtime::spawn_blocking(move || {
-            crate::commands::fs::window_file_dialog(&window)
-                .add_filter("Markdown", &["md"])
-                .blocking_pick_file()
-        })
-        .await
-        .map_err(|e| e.to_string())?
-    };
-    let Some(src) = picked.map(|p| p.to_string()) else {
-        return Ok(None);
-    };
-
-    let content = std::fs::read_to_string(&src).map_err(|e| e.to_string())?;
-    let stem = Path::new(&src)
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("skill")
-        .to_string();
-    let skill = parse_skill_file(&stem, &content);
-    if skill.prompt.is_empty() {
-        return Err("That file has no skill content.".to_string());
-    }
-
-    let global_dir = global_agent_dir(&app)?;
-    let skills_dir = global_dir.join("skills");
-    std::fs::create_dir_all(&skills_dir).map_err(|e| e.to_string())?;
-    let target = skill_file_path(&skills_dir, &skill.name)?;
-    crate::atomic::write(&target, &content)
-        .await
-        .map_err(|e| e.to_string())?;
-
-    let (_, skills) = read_layer(&global_dir, SkillSource::Global);
-    Ok(Some(skills))
-}
-
-/// Customize…: copies a built-in skill into the global skills/, where it
-/// replaces the built-in, marked `moxie-based-on`, and returns its path. An
-/// existing skill of that name is never overwritten: its path is returned.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn customize_builtin_skill(app: AppHandle, name: String) -> Result<String, String> {
-    let skills_dir = global_agent_dir(&app)?.join("skills");
-    tauri::async_runtime::spawn_blocking(move || customize_in(&skills_dir, &name))
-        .await
-        .map_err(|e| e.to_string())?
-        .map(|p| p.to_string_lossy().to_string())
-}
-
-/// Reset to built-in: deletes the Customize… copies (those with
-/// `moxie-based-on`); a same-named skill the user wrote is NOT_A_COPY. Returns
-/// the deleted paths, so the frontend can close tabs that would write them back.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn reset_builtin_skill(app: AppHandle, name: String) -> Result<Vec<String>, String> {
-    let skills_dir = global_agent_dir(&app)?.join("skills");
-    tauri::async_runtime::spawn_blocking(move || reset_in(&skills_dir, &name))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-/// Sets the panel modes a user's skill applies in, rewriting `moxie-modes` in
-/// its file. A built-in's modes are fixed.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn set_skill_modes(
-    app: AppHandle,
-    name: String,
-    source: SkillSource,
-    doc_path: Option<String>,
-    workspace_root: Option<String>,
-    modes: Vec<AgentMode>,
-) -> Result<(), String> {
-    let dir = match source {
-        SkillSource::Builtin => return Err(UNKNOWN_BUILTIN.to_string()),
-        SkillSource::Global => global_agent_dir(&app)?,
-        SkillSource::Project => project_dir(
-            &project_root(doc_path.as_deref(), workspace_root.as_deref())
-                .ok_or("No project folder.")?,
-        ),
-    };
-    tauri::async_runtime::spawn_blocking(move || set_modes_in(&dir.join("skills"), &name, &modes))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-/// Turns a user's skill off for now, or on again, rewriting `moxie-off` in
-/// its file. A built-in is always on.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn set_skill_off(
-    app: AppHandle,
-    name: String,
-    source: SkillSource,
-    doc_path: Option<String>,
-    workspace_root: Option<String>,
-    off: bool,
-) -> Result<(), String> {
-    let dir = match source {
-        SkillSource::Builtin => return Err(UNKNOWN_BUILTIN.to_string()),
-        SkillSource::Global => global_agent_dir(&app)?,
-        SkillSource::Project => project_dir(
-            &project_root(doc_path.as_deref(), workspace_root.as_deref())
-                .ok_or("No project folder.")?,
-        ),
-    };
-    tauri::async_runtime::spawn_blocking(move || set_off_in(&dir.join("skills"), &name, off))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-/// Saves a skill a Create-mode reply wrote into the global skills/ with the
-/// picked modes, over an earlier version. Returns its path. A skill that
-/// runs in Create mode or reads like a prompt injection fails with
-/// SKILL_NEEDS_CONFIRM and its warnings until saved again `confirmed`.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn save_written_skill(
-    app: AppHandle,
-    text: String,
-    modes: Vec<AgentMode>,
-    confirmed: bool,
-) -> Result<String, String> {
-    let dir = global_agent_dir(&app)?.join("skills");
-    tauri::async_runtime::spawn_blocking(move || save_written_in(&dir, &text, &modes, confirmed))
-        .await
-        .map_err(|e| e.to_string())?
-        .map(|p| p.to_string_lossy().into_owned())
-}
-
-/// Deletes one of the user's global skills - one Create made, from its
-/// list - to the Trash where there is one. Returns the deleted paths, so the
-/// frontend can close tabs that would write them back.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn delete_global_skill(app: AppHandle, name: String) -> Result<Vec<String>, String> {
-    let dir = global_agent_dir(&app)?.join("skills");
-    tauri::async_runtime::spawn_blocking(move || {
-        let files = skill_files_named(&dir, &name)?;
-        for file in &files {
-            #[cfg(desktop)]
-            trash::delete(file).map_err(|e| e.to_string())?;
-            #[cfg(not(desktop))]
-            std::fs::remove_file(file).map_err(|e| e.to_string())?;
-        }
-        Ok(files
-            .iter()
-            .map(|p| p.to_string_lossy().into_owned())
-            .collect())
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[cfg(test)]
-mod tests;

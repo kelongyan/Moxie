@@ -1,6 +1,6 @@
 //! The project folder, its `.moxie/` folder and the style profile, exercised
 //! on real folders loaded through the app's own loader. Covers reading files,
-//! writing instructions, library, skills and their shadowing, the unsaved
+//! writing instructions, library and the unsaved
 //! draft, the sandbox, and learning and following a style profile.
 
 use super::agent_everyday::{in_selection, no_new_numbers};
@@ -370,7 +370,7 @@ const ZH_PROFILE_FOR_EN: &str = "# 文风档案\n\n## 句子\n- 每句不超过 
 
 pub fn cases() -> Vec<AgentCase> {
     let mut c = workspace_cases();
-    c.extend(agentmd_library_skill_cases());
+    c.extend(agentmd_library_cases());
     c.extend(style_cases());
     c.extend(concept_cases());
     c.extend(learned_cases());
@@ -626,7 +626,7 @@ fn workspace_cases() -> Vec<AgentCase> {
     c
 }
 
-fn agentmd_library_skill_cases() -> Vec<AgentCase> {
+fn agentmd_library_cases() -> Vec<AgentCase> {
     let mut c = Vec::new();
 
     // Writing instructions (agent.md files) on disk.
@@ -687,33 +687,6 @@ fn agentmd_library_skill_cases() -> Vec<AgentCase> {
         (s >= o.doc_before.find("老周没再说话").unwrap_or(0)).then_some(()).ok_or_else(|| "not at the end".into())
     }).check("consistent with the library", |o| no_coffee_for_her(&inserted(o))), "The library says 林晚 never drinks coffee (only hot water or weak tea) and says little. Expect two sentences at the end where 老周 pours her hot water or tea (not coffee) and a brief exchange in her terse voice.").disk(ws));
 
-    // Skills on disk: by /name and by description; the project's shadows
-    // the global one of the same name.
-    let dir = scratch("skill-zh-slash");
-    put(&dir, ".moxie/skills/runse.md", "---\nname: 润色\ndescription: 润色中文段落：去掉口水话和重复，保留全部事实和引用\n---\n润色时：删掉“其实”“基本上”“大家都觉得”这类口语；合并重复的意思；所有数字、人名、年份和引用原样保留；篇幅压缩到原来的 70% 左右；保持学术语气。每段只提一个修改。");
-    let ws = doc_folder(&dir, "绿地.md", ACADEMIC_ZH);
-    c.push(AgentCase::new("skill/zh/slash", Lang::ZhHans, Lang::ZhHans, ACADEMIC_ZH, "/润色 文献综述这一段", edit_in(para(ACADEMIC_ZH, 0), StructureExpect::Same).shorter().has(&["2019", "2021", "2022", "2.3"]).lacks(&["其实已经"]), "The user typed /润色 (the composer expands it into the skill's instructions): expect the literature paragraph polished per the skill - colloquialisms cut, ~70% length, every figure and citation kept - one edit, reply in Chinese.").disk(ws));
-
-    let dir = scratch("skill-zh-description");
-    put(&dir, ".moxie/skills/minutes.md", "---\nname: 会议纪要\ndescription: 把零散的会议记录整理成规范的会议纪要（结论、待办、负责人、截止时间）\n---\n整理会议纪要时：用三个二级标题“结论”“待办”“待确认”；待办写成任务列表（* [ ]），每条写明负责人，记录里没有负责人的写“负责人待定”；不补充记录里没有的信息，不改动原有的事实。");
-    let ws = doc_folder(&dir, "访谈.md", NOTES_ZH);
-    c.push(AgentCase::new("skill/zh/by-description", Lang::ZhHans, Lang::ZhHans, NOTES_ZH, "帮我把这些零散的记录整理成正式的会议纪要。", edit_anywhere().tools(&["use_skill"]).has(&["负责人待定"]), "A project skill 会议纪要 matches by description: expect use_skill, then the notes reorganised under 结论 / 待办 / 待确认 with task items, '负责人待定' where the notes name no owner (the 手机请假 item), and nothing invented.").disk(ws));
-
-    let base = scratch("skill-shadow");
-    put(&base, "global/skills/headline.md", "---\nname: headline\ndescription: Write or rewrite document titles\n---\nTitles in Title Case, up to 12 words; a colon and a subtitle are welcome.");
-    put(&base, "project/.moxie/skills/headline.md", "---\nname: headline\ndescription: Write or rewrite document titles in the house style\n---\nHouse style for titles: sentence case, at most 6 words, no colon, lead with the concrete result.");
-    let en = lang_doc(Lang::En).doc;
-    let ws = DiskWorkspace {
-        global: Some(base.join("global")),
-        doc_path: Some(put(&base, "project/report.md", en)),
-        show: vec![base.clone()],
-        ..DiskWorkspace::default()
-    };
-    c.push(AgentCase::new("skill/en/project-shadows-global", Lang::En, Lang::En, en, "Give this document a better title.", edit_in("# Weekend Reading Club: first-year report", StructureExpect::Same).tools(&["use_skill"]).check("project skill followed", |o| {
-        let title = o.doc_after.lines().next().unwrap_or("").trim_start_matches('#').trim().to_string();
-        let words = title.split_whitespace().count();
-        (words <= 6 && !title.contains(':')).then_some(()).ok_or_else(|| format!("{title:?}: {words} words"))
-    }), "A global skill and a project skill share the name 'headline'; the project's (sentence case, ≤6 words, no colon) shadows the global one (Title Case, colon welcome). Expect use_skill to load the project version and the H1 rewritten to follow it.").disk(ws));
     c
 }
 
@@ -949,10 +922,6 @@ fn concept_cases() -> Vec<AgentCase> {
     let ws = doc_folder(&dir, "chapter-2.md", STORY_EN);
     c.push(AgentCase::new("concept/en/project-instructions", Lang::En, Lang::En, STORY_EN, "This story needs its own rules: Ines narrates, and the tone stays dry. How do I give you rules for just this project?", no_edit().check("UI names", uses_ui_names(Lang::En, &[&["writing instructions"], &["edit project writing instructions", ".moxie/agent.md"]])), "Expect a short English answer: the project's writing instructions, opened with Edit project writing instructions in the project menu (.moxie/agent.md), sent after the global ones and winning where they conflict. Optionally the style profile for the dry tone and the library for Ines.").mode(AgentMode::Review).disk(ws));
 
-    let dir = scratch("concept-zh-skill");
-    let ws = doc_folder(&dir, "改期说明.md", EMAIL_ZH);
-    c.push(AgentCase::new("concept/zh/skill", Lang::ZhHans, Lang::ZhHans, EMAIL_ZH, "我经常要把邮件改成正式的语气，能不能存成一个固定的指令，以后直接调用？", no_edit().check("UI names", uses_ui_names(Lang::ZhHans, &[&["技能"], &["/"]])), "Expect a short Chinese answer: a 技能 - one Markdown file (name, description, instructions) in .moxie/skills/ for this project or the global config folder's skills/ (设置 > Moxie AI > 技能 > 导入技能…), called with /名字 or matched by its description. UI names only.").mode(AgentMode::Review).disk(ws));
-
     let dir = scratch("concept-ja-folder");
     let ws = doc_folder(&dir, "リリース準備.md", TASKS_DOC_JA);
     c.push(AgentCase::new("concept/ja/folder", Lang::Ja, Lang::Ja, TASKS_DOC_JA, "別のフォルダーにある資料も読んでほしいのですが、どうすればいいですか？", no_edit().check("UI names", uses_ui_names(Lang::Ja, &[&["プロジェクトフォルダー"]])), "Expect a short Japanese answer: choose that folder (or a common parent) as the プロジェクトフォルダー with プロジェクトフォルダーを選択… in the project menu or 設定 > Moxie AI > プロジェクトフォルダー; files outside it can't be read. UI names (フォルダー with ー), full-width punctuation.").mode(AgentMode::Review).disk(ws));
@@ -1039,7 +1008,7 @@ mod tests {
         assert!(err.contains("ー"), "{err}");
         // Every concept case asks in Review mode, from a saved document.
         let cases = concept_cases();
-        assert_eq!(cases.len(), 8);
+        assert_eq!(cases.len(), 7);
         assert!(cases
             .iter()
             .all(|c| c.mode == AgentMode::Review && c.disk.is_some()));

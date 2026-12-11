@@ -1127,7 +1127,6 @@ pub fn process_talk(reply: &str) -> Option<String> {
         "read_file",
         "view_image",
         "search_files",
-        "use_skill",
         "add_comment",
     ];
     if let Some(t) = tools.iter().find(|t| lower.contains(*t)) {

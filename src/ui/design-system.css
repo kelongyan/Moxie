@@ -16,7 +16,7 @@
   /* Control heights: in bars, cards and segments; in forms and dialogs. */
   --control-height-sm: 24px;
   --control-height: 28px;
-  /* Layout sizes the shared controls and plugin pages take (5.6): a tab
+  /* Layout sizes the shared controls take (5.6): a tab
      view's bar, the room a document block leaves its source button, a
      board's list, a find field, a slider, a progress ring, a bubble. */
   --bar-height: 36px;
@@ -58,11 +58,6 @@
   --text-title: calc(17px * var(--chrome-scale, 1));
   /* A page's own title, a welcome. */
   --text-large-title: calc(22px * var(--chrome-scale, 1));
-  /* The size names plugins' webviews were given (plugins/views/theme-vars.ts). */
-  --text-xs: var(--text-caption);
-  --text-sm: var(--text-footnote);
-  --text-md: var(--text-body);
-  --text-lg: var(--text-body-large);
   --text-xl: var(--text-title);
   --text-2xl: var(--text-large-title);
   /* Spacing on a 4-point grid, 8 the default step. */
@@ -769,7 +764,7 @@
   .quick-ask-split-menu-item,
   .ui-select-option,
   .combobox-option,
-  .inline-chat-skill-item,
+  .composer-picker-row,
   .completion-item,
   .tree-row,
   .clipboard-entry,
@@ -786,12 +781,12 @@
   .quick-ask-split-menu-item,
   .ui-select-option,
   .combobox-option,
-  .inline-chat-skill-item,
+  .composer-picker-row,
   .tree-row,
   .clipboard-entry,
   .chat-history-entry,
   .settings-nav-item
-):is(:hover, :focus-visible, .is-active, .inline-chat-skill-item-active) {
+):is(:hover, :focus-visible, .is-active) {
   transition: background-color var(--dur-instant) var(--ease-standard);
 }
 

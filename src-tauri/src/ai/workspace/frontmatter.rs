@@ -1,18 +1,17 @@
-//! The frontmatter of a skill file or a library entry: the small YAML
+//! The frontmatter of a library entry or memory: the small YAML
 //! subset Moxie reads (scalars, lists, folded and literal blocks).
 
 use super::*;
 
-/// A skill file's frontmatter: the top-level `key: value` pairs and the
-/// `metadata:` map's (Agent Skills keeps tool-specific keys there, string
-/// values only).
+/// A library entry's frontmatter: the top-level `key: value` pairs and the
+/// `metadata:` map's (tool-specific keys there, string values only).
 #[derive(Default, Debug)]
 pub(crate) struct Frontmatter {
     pub fields: BTreeMap<String, String>,
     pub metadata: BTreeMap<String, String>,
 }
 
-/// Splits a skill file into its frontmatter and body. No frontmatter (or an
+/// Splits a Markdown file into its frontmatter and body. No frontmatter (or an
 /// unterminated one) means the whole file is the body. Tolerates a BOM and
 /// CRLF line ends.
 pub(crate) fn split_frontmatter(content: &str) -> (Option<Frontmatter>, String) {
@@ -60,7 +59,7 @@ pub(crate) enum YamlValue {
     Map(Vec<String>),
 }
 
-/// The small YAML subset skill frontmatter uses: `key: value`, plain and quoted
+/// The small YAML subset the frontmatter uses: `key: value`, plain and quoted
 /// scalars, block scalars (`|`, `>`), nested blocks returned raw. Hand-written:
 /// a mistake only costs one file's metadata, not a dependency.
 pub(crate) fn parse_yaml_map(lines: &[String]) -> Vec<(String, YamlValue)> {

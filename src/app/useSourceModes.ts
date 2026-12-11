@@ -35,8 +35,7 @@ export function useSourceModes(tabState: TabState) {
   // Every tab of this window to the view all documents are in.
   useEffect(() => {
     for (const tab of liveTabs()) {
-      // A plugin's tab has no Markdown to show as source.
-      if (tab.view || viewModeOf(tab) === mode) continue;
+      if (viewModeOf(tab) === mode) continue;
       const front = tab.id === activeTabId;
       if (mode === "rich") {
         // The view being left records its caret; the one entered places it.
@@ -66,7 +65,7 @@ export function useSourceModes(tabState: TabState) {
   const chooseViewMode = useCallback(
     (kind: ViewModeChoice) => {
       const tab = liveTabs().find((tb) => tb.id === activeTabId);
-      const readOnly = !!tab && !tab.view && tabReadOnly(tab);
+      const readOnly = !!tab && tabReadOnly(tab);
       const now: ViewModeChoice = readOnly
         ? "read-only"
         : mode === "rich"
@@ -74,7 +73,7 @@ export function useSourceModes(tabState: TabState) {
           : mode;
       const next = kind === now ? "default" : kind;
       const keep = next === "read-only";
-      if (tab && !tab.view && readOnly !== keep) {
+      if (tab && readOnly !== keep) {
         if (tab.path) keepReadOnly(tab.path, keep);
         updateTab(tab.id, { readOnly: keep });
       }
@@ -91,7 +90,7 @@ export function useSourceModes(tabState: TabState) {
   const toggleReadOnly = useCallback(
     (id: string = activeTabId) => {
       const tab = liveTabs().find((tb) => tb.id === id);
-      if (!tab || tab.view) return;
+      if (!tab) return;
       const next = !tabReadOnly(tab);
       if (tab.path) keepReadOnly(tab.path, next);
       updateTab(tab.id, { readOnly: next });

@@ -222,8 +222,7 @@ fn judge_enabled() -> bool {
 
 /// MOXIE_EVAL_FILTER: run only cases whose id contains this substring.
 pub fn selected(id: &str) -> bool {
-    std::env::var("MOXIE_EVAL_FILTER")
-        .map_or(true, |f| f.split(',').any(|f| id.contains(f.trim())))
+    std::env::var("MOXIE_EVAL_FILTER").map_or(true, |f| f.split(',').any(|f| id.contains(f.trim())))
 }
 
 /// Runs `f` over `items` on MOXIE_EVAL_JOBS worker threads (default 6),
@@ -800,8 +799,6 @@ pub fn run_conversation(
         let ctx = ToolContext {
             document: &document,
             undecided: &undecided,
-            skills: &ws.skills,
-            ui_language: setup.ui_language,
             root,
             scratch: setup.scratch,
             sees_images: sees_images(),
@@ -820,7 +817,7 @@ pub fn run_conversation(
             enforce_binding: true,
         };
         // A long document's chapters at once, as the app offers it.
-        let helper_tools = tools::ToolRegistry::builtin(false, false, setup.mode, sees_images())
+        let helper_tools = tools::ToolRegistry::builtin(false, setup.mode, sees_images())
             .only(tools::PROPOSE_EDIT_TOOL_NAME);
         let helpers = crate::ai::agent::HelperTurns::default();
         let chapter_run = crate::ai::agent::ChapterRun {
@@ -838,7 +835,6 @@ pub fn run_conversation(
         // Images as the app offers them to the eval's provider, and generate_image
         // when the case gives it one, on this turn's document.
         let mut tool_set = tools::ToolRegistry::builtin(
-            ws.has_usable_skills(),
             root.is_some() || setup.scratch.is_some(),
             setup.mode,
             sees_images(),
@@ -851,12 +847,6 @@ pub fn run_conversation(
                     undecided: &undecided,
                 },
                 &events,
-            ));
-        }
-        // Create mode reads the installed plugins: the textus-plugins checkout's.
-        if setup.mode == crate::ai::agent::AgentMode::Create {
-            tool_set.add(crate::plugins::read_tool::read_plugin_tool_over(
-                super::agent_builtin::checkout_plugins(),
             ));
         }
         if helper_tools.edits() && crate::ai::agent::offers_chapters(&document) {

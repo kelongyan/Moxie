@@ -4,9 +4,11 @@ import { readImagePresentation, withImageWidth } from "./image-html";
 
 describe("image rotation metadata", () => {
   it("reads width and rotation from one suffix, in either spelling", () => {
-    expect(splitImageTitle("Shot {moxie-width=50% moxie-rotate=90}")).toEqual(
-      { title: "Shot", widthPercent: 50, rotate: 90 },
-    );
+    expect(splitImageTitle("Shot {moxie-width=50% moxie-rotate=90}")).toEqual({
+      title: "Shot",
+      widthPercent: 50,
+      rotate: 90,
+    });
     expect(splitImageTitle("Shot {levis-width=40%}")).toEqual({
       title: "Shot",
       widthPercent: 40,

@@ -13,7 +13,6 @@ const t = {
   navGeneral: "General",
   navEditor: "Editor & Appearance",
   navAi: AI_NAME,
-  navExtensions: "Extensions",
   navShortcuts: "Shortcuts",
   navPrivacy: "Privacy",
   generalBasicsLabel: "Basics",
@@ -48,11 +47,10 @@ const t = {
   diagramEngineHint:
     "Pele is faster, but lays diagrams out differently from GitHub and Mermaid and skips a few features, such as HTML in labels; Mermaid draws whatever Pele can't.",
   infoTipLabel: "More about {label}",
-  agentPersonalizationGroupLabel: "Writing Instructions & Skills",
+  agentPersonalizationGroupLabel: "Writing Instructions",
   agentAdvancedGroupLabel: "Advanced",
   menuViewSource: "Source Mode",
   customCssLabel: "Custom CSS",
-  themeGetMore: "Get more themes",
   privacyClearButton: "Clear",
   privacyClearDrafts: "Delete Recovery Drafts",
   pdfPageNumbersLabel: "Show page numbers in exports",
@@ -116,12 +114,11 @@ test.describe("desktop", () => {
   }) => {
     await openApp(page, { settings: { language: "en" } });
     const panel = await openSettings(page);
-    // Six categories, plugins among them.
+    // Five categories.
     await expect(panel.locator(".settings-nav-item")).toHaveText([
       t.navGeneral,
       t.navEditor,
       t.navAi,
-      t.navExtensions,
       t.navShortcuts,
       t.navPrivacy,
     ]);
@@ -135,11 +132,9 @@ test.describe("desktop", () => {
       t.imageGenerationGroupLabel,
       t.agentPersonalizationGroupLabel,
     ]);
-    await expect(
-      panel.locator(
-        ".settings-advanced:not(.settings-builtin-skills) > summary",
-      ),
-    ).toHaveText(t.agentAdvancedGroupLabel);
+    await expect(panel.locator(".settings-advanced > summary")).toHaveText(
+      t.agentAdvancedGroupLabel,
+    );
 
     // Each model sits in the group of the feature it drives.
     const group = (title: string) =>
@@ -208,9 +203,7 @@ test.describe("desktop", () => {
     await openApp(page, { settings: { language: "en" } });
     const panel = await openSettings(page);
     await panel.getByRole("button", { name: t.navAi, exact: true }).click();
-    const summary = panel.locator(
-      ".settings-advanced:not(.settings-builtin-skills) > summary",
-    );
+    const summary = panel.locator(".settings-advanced > summary");
     // From the control just before it, Tab lands on the summary - not back
     // on the close button.
     await panel.getByRole("checkbox", { name: t.aiAskToggleLabel }).focus();
@@ -308,35 +301,12 @@ test.describe("desktop", () => {
     await openApp(page, { settings: { language: "en" } });
     const panel = await openSettings(page);
     await panel.getByRole("button", { name: t.navEditor }).click();
-    await panel.getByRole("button", { name: t.themeGetMore }).click();
-    await panel.locator(".extensions-advanced summary").click();
     const css = panel.getByRole("textbox", { name: t.customCssLabel });
     await css.fill("p { color: red; }");
     await css.press("ControlOrMeta+a");
     await css.press("Backspace");
     await expect(css).toBeVisible();
     await expect(css).toBeFocused();
-  });
-
-  test("a custom endpoint's model names can be typed in full", async ({
-    page,
-  }) => {
-    await openApp(page, {
-      settings: { language: "en", aiProvider: "custom" },
-    });
-    const panel = await openSettings(page);
-    await panel.getByRole("button", { name: t.navAi, exact: true }).click();
-    // Nothing to list for a custom endpoint: a field to type the name in,
-    // which stays a field after the first character.
-    for (const label of [t.writingModelLabel, t.agentModelLabel]) {
-      const field = panel.getByRole("textbox", { name: label });
-      await field.pressSequentially("mock-model-1");
-      await expect(field).toHaveValue("mock-model-1");
-      await expect(field).toBeFocused();
-      // Machine-read text: iOS must not capitalise or autocorrect it.
-      await expect(field).toHaveAttribute("autocapitalize", "off");
-      await expect(field).toHaveAttribute("autocorrect", "off");
-    }
   });
 
   test("after a clear the focus stays in Settings and Escape closes it", async ({
@@ -425,7 +395,7 @@ test.describe("desktop", () => {
     await openSettings(page);
     const panel = page.locator(".settings-panel");
     const items = panel.locator(".settings-nav-item");
-    await expect(items).toHaveCount(6);
+    await expect(items).toHaveCount(5);
     const widths = new Set<number>();
     for (const item of await items.all()) {
       await item.click();
@@ -596,7 +566,6 @@ test.describe("phone", () => {
       t.navGeneral,
       t.navEditor,
       t.navAi,
-      t.navExtensions,
       t.navPrivacy,
     ]);
     // A list, not a page: none is current, and no page shows beside it.
@@ -623,7 +592,7 @@ test.describe("phone", () => {
 
     // Back: the list again, under the search box.
     await header.getByRole("button", { name: t.settingsTitle }).tap();
-    await expect(items).toHaveCount(5);
+    await expect(items).toHaveCount(4);
     await expect(panel.locator(".settings-search")).toBeVisible();
 
     // A page inside a page goes back to the one that held it.
@@ -660,7 +629,7 @@ test.describe("phone", () => {
       .locator(".settings-header")
       .getByRole("button", { name: t.settingsTitle })
       .tap();
-    await expect(panel.locator(".settings-nav-item")).toHaveCount(5);
+    await expect(panel.locator(".settings-nav-item")).toHaveCount(4);
   });
 
   test("a tap on a ? opens its explanation, a tap outside closes it", async ({

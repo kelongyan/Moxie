@@ -2,7 +2,6 @@ import { Suspense, useCallback, useRef, useState } from "react";
 import { useWindowEvent } from "../../utils/hooks/useWindowEvent";
 import { useSettings } from "../../prefs/SettingsContext";
 import { useCloseOnOutsideClick } from "../../utils/hooks/useCloseOnOutsideClick";
-import { usePluginMenuEntries } from "../../plugins/contributions/usePluginMenu";
 import { Presence } from "../../ui/usePresence";
 import { AppMenu } from "./app-menu-lazy";
 import {
@@ -19,9 +18,8 @@ import {
  */
 export function MenuBar({ checks }: { checks?: MenuChecks }) {
   const { t, settings } = useSettings();
-  const pluginEntries = usePluginMenuEntries(settings.language);
   const titles = menuBarSections(
-    buildAppMenu(t, settings.shortcuts, NO_RECENTS, checks, pluginEntries),
+    buildAppMenu(t, settings.shortcuts, NO_RECENTS, checks),
   ).map((section) => section.label);
   const [open, setOpen] = useState<{
     index: number;

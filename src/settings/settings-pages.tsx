@@ -4,13 +4,12 @@ import { hasMoxieAi, isIOSApp } from "../platform/capabilities";
 import { AiPage } from "./pages/AiPage";
 import { EditorPage } from "./pages/EditorPage";
 import { GeneralPage } from "./pages/GeneralPage";
-import { ExtensionsPage } from "./pages/ExtensionsPage";
 import { ShortcutsPage } from "./pages/ShortcutsPage";
 import type { SettingsPageProps } from "./pages/types";
 import { PrivacySection } from "./sections/privacy";
 
 /** A Settings page: its id, its name in the navigation, whether this
- *  platform shows it, and its component. Plugins add theirs the same way. */
+ *  platform shows it, and its component. */
 export interface SettingsPageDef {
   id: string;
   label: (t: Strings) => string;
@@ -29,11 +28,6 @@ const BUILT_IN: SettingsPageDef[] = [
     Page: AiPage,
   },
   {
-    id: "extensions",
-    label: (t) => t.navExtensions,
-    Page: ExtensionsPage,
-  },
-  {
     id: "shortcuts",
     label: (t) => t.navShortcuts,
     // A phone has no keyboard to bind shortcuts on.
@@ -47,22 +41,8 @@ const BUILT_IN: SettingsPageDef[] = [
   },
 ];
 
-const added: SettingsPageDef[] = [];
-
-/** Adds a page after the built-in ones; the returned function takes it
- *  away again. An id already taken is refused. */
-export function registerSettingsPage(page: SettingsPageDef): () => void {
-  if (settingsPages().some((p) => p.id === page.id))
-    throw new Error(`A Settings page "${page.id}" is already registered.`);
-  added.push(page);
-  return () => {
-    const at = added.indexOf(page);
-    if (at >= 0) added.splice(at, 1);
-  };
-}
-
 export function settingsPages(): SettingsPageDef[] {
-  return [...BUILT_IN, ...added].filter((p) => p.available?.() ?? true);
+  return BUILT_IN.filter((p) => p.available?.() ?? true);
 }
 
 export function settingsPage(id: string): SettingsPageDef | undefined {

@@ -18,9 +18,6 @@ test("a report opens GitHub's bug form filled with the words, the system and the
   await expect(dialog.locator(".report-problem-details")).toContainText(
     "macOS 26.1 aarch64",
   );
-  await expect(dialog.locator(".report-problem-details")).toContainText(
-    "Plugins: none",
-  );
   await dialog
     .getByRole("textbox", { name: "发生了什么" })
     .fill("拖文件进来没有反应");
@@ -33,7 +30,7 @@ test("a report opens GitHub's bug form filled with the words, the system and the
         .url,
   );
   const url = new URL(opened);
-  expect(url.pathname).toBe("/CatVinci-Studio/Moxie/issues/new");
+  expect(url.pathname).toBe("/kelongyan/Moxie/issues/new");
   expect(url.searchParams.get("template")).toBe("2-bug-report-zh.yml");
   expect(url.searchParams.get("platform")).toBe("macOS");
   expect(url.searchParams.get("os-version")).toBe("macOS 26.1");

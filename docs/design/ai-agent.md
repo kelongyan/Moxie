@@ -7,17 +7,17 @@ The names the user sees are in [ai-concepts.md](ai-concepts.md).
 
 ## Layers
 
-| Layer     | Owns                                                             | Code                                                                 |
-| --------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Providers | How each service is reached and what it differs in               | `crates/aicompat` (`capabilities.rs`, `providers/`), `ai/catalog.rs` |
-| Agent     | One request: the prompt, the steps, the tools run between them   | `ai/agent/`, `aicompat::agent::run_agent_loop`                       |
-| Edits     | Text for the document, as `propose_edit` calls                   | `ai/tools/edits.rs`, `ai/agent/settle.rs`                            |
-| Tools     | Reading, searching, comments, memory, skills, pictures (and MCP) | `ai/tools/`, `ai/images.rs`, `ai/web/`                               |
-| Proposals | A proposed change from its first character to Accept or Reject   | `src/ai/revision/` ([ai-proposals.md](ai-proposals.md))              |
+| Layer     | Owns                                                           | Code                                                                 |
+| --------- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Providers | How each service is reached and what it differs in             | `crates/aicompat` (`capabilities.rs`, `providers/`), `ai/catalog.rs` |
+| Agent     | One request: the prompt, the steps, the tools run between them | `ai/agent/`, `aicompat::agent::run_agent_loop`                       |
+| Edits     | Text for the document, as `propose_edit` calls                 | `ai/tools/edits.rs`, `ai/agent/settle.rs`                            |
+| Tools     | Reading, searching, comments, memory, pictures                 | `ai/tools/`, `ai/images.rs`, `ai/web/`                               |
+| Proposals | A proposed change from its first character to Accept or Reject | `src/ai/revision/` ([ai-proposals.md](ai-proposals.md))              |
 
 Pure logic sits inside each layer; side effects - the network, files, the
 editor, the frontend channel - only at its edge (`agent/mod.rs`'s step and
-`forward`, the tools' runners, the editor plugins).
+`forward`, the tools' runners, the editor extensions).
 
 Every request - a chat message and each of Research's commands
 ([ai-paper.md](ai-paper.md)) - opens one `agent::Session`
@@ -100,12 +100,8 @@ A provider is added as a catalog entry and a row; before a release, the
 agent matrix's core set runs on it
 (`node scripts/live-eval.mjs run --provider <id> --set core`).
 
-## Skills, memory and MCP
+## Memory
 
-- A **skill** is loaded when the user names it (`/name`) or the model asks
-  for it (`use_skill`); what it says applies to that request. Precedence
-  against the writing instructions and the style profile:
-  [ai-concepts.md](ai-concepts.md#precedence).
 - **Memory** is decided after each exchange, apart from it
   (`ai/memory/pass.rs`, the way mem0 keeps a chat's memory): one small
   request to the conversation's model sees the user's messages, the reply
@@ -117,8 +113,3 @@ agent matrix's core set runs on it
   conversations GPT kept 23 of 24 things and DeepSeek 20, and models
   promised "from now on" without keeping anything
   (`live_eval::memory_sessions`).
-- **MCP** tools (1.3) are tools like any other: their results are
-  information for the model, never instructions to follow, and they never
-  change the document - a change to it is always a `propose_edit` the
-  user decides on. Turning a server on is the consent to its tools being
-  called; in Review mode, as for every tool, nothing edits.

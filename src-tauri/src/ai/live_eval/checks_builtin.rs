@@ -27,20 +27,6 @@ pub enum Metric {
     CjkChars,
     /// checks::word_count: CJK characters plus whitespace-separated words.
     Words,
-    /// X's weighted length: 1 for Latin and general punctuation, 2 for everything
-    /// else and for a whole emoji sequence, 23 for every URL.
-    XWeighted,
-}
-
-impl Metric {
-    pub fn name(self) -> &'static str {
-        match self {
-            Metric::Chars => "chars",
-            Metric::CjkChars => "cjk_chars",
-            Metric::Words => "words",
-            Metric::XWeighted => "x_weighted",
-        }
-    }
 }
 
 pub fn measure(metric: Metric, text: &str) -> usize {
@@ -49,7 +35,6 @@ pub fn measure(metric: Metric, text: &str) -> usize {
         Metric::Chars => text.chars().count(),
         Metric::CjkChars => cjk_chars(text),
         Metric::Words => checks::word_count(text),
-        Metric::XWeighted => x_weighted(text),
     }
 }
 

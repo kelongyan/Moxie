@@ -33,7 +33,6 @@ const ALLOWED: Record<string, string> = {
   "platform/ipc-files.ts": "the Files app's documents",
   "platform/ipc-ai-workspace.ts": "the project folder is picked in Files",
   "platform/mobile-viewport.ts": "the keyboard resizes the page",
-  "plugins/plugin-platform.ts": "textus.env.platform tells plugins it is iOS",
   "settings/sections/providers.tsx": "no keyboard raised on its own",
   "settings/settings-pages.tsx": "no keyboard to bind shortcuts on",
   "sidebar/FileTree.tsx": "nothing above Documents or a granted folder",

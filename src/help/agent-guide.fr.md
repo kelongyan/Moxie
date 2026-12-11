@@ -1,6 +1,6 @@
 # Guide des fonctions IA de Moxie
 
-Moxie intègre une IA conçue pour l'écriture, Moxie AI : complétion, vérification grammaticale et conversations qui lisent et révisent votre document. Ce guide explique comment connecter un service, présente les fonctions IA et montre comment faire de Moxie AI votre propre assistant d'écriture grâce au dossier du projet, au profil de style, à la bibliothèque, aux instructions d'écriture et aux compétences.
+Moxie intègre une IA conçue pour l'écriture, Moxie AI : complétion, vérification grammaticale et conversations qui lisent et révisent votre document. Ce guide explique comment connecter un service, présente les fonctions IA et montre comment faire de Moxie AI votre propre assistant d'écriture grâce au dossier du projet, au profil de style, à la bibliothèque et aux instructions d'écriture.
 
 ## Connecter un service
 
@@ -96,7 +96,6 @@ Moxie AI apprend à vous connaître, vous et votre travail, à partir de quelque
 | **Bibliothèque** | Les faits sur les personnes, les lieux et les termes | `.moxie/library/` |
 | **Instructions d'écriture** | Des règles permanentes pour chaque conversation | `agent.md`, global et par projet |
 | **Mémoire** | Ce que Moxie AI retient de vos conversations | `memory/` dans le dossier de configuration globale, et à côté `projects/<projet>/memory/` pour chaque projet |
-| **Compétences** | Des instructions réutilisables, appelées avec `/nom` | `skills/`, global et par projet |
 | **Dossier de configuration globale** | Ce qui s'applique à tous les documents | Le dossier des réglages de l'application |
 
 Ci-dessous, « conversations » désigne le panneau IA et Question rapide. Voici un projet complet en un coup d'œil :
@@ -109,14 +108,12 @@ mon-roman/               ← le dossier du projet
 └── .moxie/              ← les réglages propres au projet
     ├── style.md         ← le profil de style
     ├── agent.md         ← les instructions d'écriture de ce projet
-    ├── library/
-    │   ├── lin-wan.md   ← une fiche par personnage, lieu ou terme
-    │   └── harbour-city.md
-    └── skills/
-        └── peaufiner.md ← une compétence par fichier
+    └── library/
+        ├── lin-wan.md   ← une fiche par personnage, lieu ou terme
+        └── harbour-city.md
 ```
 
-Le menu du projet crée `.moxie/` et ses fichiers pour vous la première fois que vous les demandez ; seules les compétences du projet s'ajoutent à la main. Dans tous ces fichiers, le texte placé dans des commentaires `<!-- -->` est une note pour vous-même et n'est jamais envoyé.
+Le menu du projet crée `.moxie/` et ses fichiers pour vous la première fois que vous les demandez. Dans tous ces fichiers, le texte placé dans des commentaires `<!-- -->` est une note pour vous-même et n'est jamais envoyé.
 
 ### Le dossier du projet
 
@@ -124,7 +121,7 @@ Le menu du projet crée `.moxie/` et ses fichiers pour vous la première fois qu
 
 - Moxie AI peut lister, trouver par leur nom, lire et fouiller les fichiers qu'il contient pour retrouver les scènes précédentes d'un personnage, un terme ou vos notes : les fichiers texte (Markdown, texte brut et formats similaires) jusqu'à 16 Mo, qu'il lit par parties quand ils sont longs, et le texte des fichiers PDF, Word, PowerPoint, EPUB, RTF et des feuilles de calcul. Avec un fournisseur capable de voir les images, il regarde aussi les images PNG, JPEG, GIF et WebP du dossier, jusqu'à 6 Mo chacune. Les fichiers et dossiers cachés, ce qu'un fichier `.gitignore` ou `.ignore` exclut (comme dans la recherche de fichiers de la barre latérale), les dossiers de compilation et de dépendances (comme `node_modules`) et les PDF numérisés sans couche de texte sont ignorés.
 - Taper `@` dans la zone de saisie de la discussion joint l'un de ses fichiers à votre message.
-- Son dossier `.moxie/` contient le profil de style, la bibliothèque, les instructions d'écriture et les compétences du projet.
+- Son dossier `.moxie/` contient le profil de style, la bibliothèque et les instructions d'écriture du projet.
 
 La barre située sous l'en-tête du panneau IA affiche le nom du dossier du projet ; cliquez dessus pour ouvrir le **menu du projet**. Si votre documentation ne se trouve pas à côté du brouillon, utilisez **Choisir le dossier du projet…** dans ce menu (ou **Réglages > Moxie AI > Dossier du projet**). Le dossier choisi sert pour tous les documents, brouillons non enregistrés compris, jusqu'à ce que vous choisissiez **N'utiliser aucun dossier de projet**.
 
@@ -202,36 +199,6 @@ L'onglet **Projet** du panneau IA liste le tout sous **Mémoire**, avec le momen
 
 **Il apprend aussi de vos choix de révision.** Quand vous refusez plusieurs fois le même genre de modification — des 「」 changés en “”, un mot remplacé par un autre, des phrases coupées, une virgule d'Oxford ajoutée —, Moxie AI propose, une fois la relecture terminée, de le retenir comme exigence : **Retenir** l'enregistre sous **Mémoire**, **Pas maintenant** attend d'en voir davantage et **Ne plus demander** cesse de poser la question pour ce genre. Il ne demande qu'une fois par jour au plus, et rien n'est enregistré sans votre clic, y compris quand Retenir automatiquement est désactivé. Ce qu'il compte n'est qu'une courte note des genres de modification acceptés ou refusés, gardée sur cet ordinateur à côté de vos souvenirs et jamais envoyée.
 
-### Compétences (/nom)
-
-**Une compétence est un ensemble d'instructions réutilisable, doté d'un nom** (« peaufiner », « plan », « vérifier les citations ») et rangé dans un seul fichier Markdown : un nom et une description d'une ligne en haut, les instructions complètes en dessous.
-
-```markdown
----
-name: peaufiner
-description: Resserrer le passage sélectionné sans en changer le sens
----
-
-Peaufine le texte donné phrase par phrase : supprime les mots superflus,
-coupe les phrases trop longues, et garde le sens et la voix d'origine.
-Ne renvoie que le texte peaufiné.
-```
-
-Il y a deux façons d'utiliser une compétence :
-
-1. **L'appeler** : tapez `/` dans la zone de saisie de la discussion et choisissez-la dans le menu, ou tapez son nom suivi de votre demande, par exemple `/peaufiner reprends ce passage`.
-2. **Demander simplement** (fournisseurs compatibles avec les appels d'outils uniquement) : Moxie AI connaît le nom et la description de chaque compétence ; quand votre demande correspond à l'une d'elles, il charge ses instructions complètes et les suit de lui-même.
-
-Quand ce que vous avez demandé était une démarche à vous, des étapes que vous voudrez refaire, Moxie AI propose sous sa réponse de la garder comme compétence, pour tous les documents ou pour ce projet seulement. Rien n'est enregistré si vous ne le choisissez pas.
-
-Les compétences existent aux deux mêmes niveaux que les instructions d'écriture : les compétences globales dans le dossier `skills/` du dossier de configuration globale (**Réglages > Extensions > Compétences > … > Importer une compétence…** y copie un fichier de compétence), les compétences du projet dans `.moxie/skills/` (un dossier caché : dans le Finder de macOS, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>.</kbd> l'affiche). Une compétence du projet qui porte le même nom qu'une compétence globale la remplace.
-
-### Compétences intégrées
-
-Moxie propose quatre compétences. **Relire et corriger**, dans Relire, vérifie l'orthographe, la grammaire, la ponctuation et les nombres selon les normes de la langue du texte. **Créer un thème**, **Créer une extension** et **Créer une compétence**, dans **Réglages > Extensions > Créer**, font un thème pour l'éditeur, une petite extension ou une compétence à vous d'après votre description. D'autres compétences — développer, resserrer, traduire, résumer, vérifier la cohérence, courriel, compte rendu et d'autres — se trouvent dans **Réglages > Extensions > Compétences > En obtenir plus**. Tapez `/` et choisissez-en une, ou tapez son nom dans n'importe quelle langue de l'application : `/proofread`, `/校对` et `/校正` appellent la même compétence. Moxie AI choisit aussi une compétence de lui-même quand votre demande s'y prête. **Créer un thème** met le CSS du thème dans la réponse : **Utiliser ce thème**, en dessous, l'installe ; sinon, enregistrez-le dans un fichier .css et importez-le avec **Réglages > Éditeur et apparence > Importer du CSS…**.
-
-Les compétences intégrées sont dans **Réglages > Moxie AI > Compétences intégrées**, toujours actives. **Personnaliser…** copie une compétence dans le dossier `skills/` du dossier de configuration globale et ouvre la copie, pour que vous en modifiiez les instructions ; c'est ensuite votre copie qui s'exécute. **Réinitialiser** supprime la copie et rétablit la version intégrée. **Réglages > Extensions > Compétences** liste les compétences que vous avez ajoutées. Chacune indique les modes où elle fonctionne (cliquez dessus pour les changer), et son interrupteur la désactive pour l'instant ; ses modes sont gardés pour quand vous la réactivez. Une compétence à vous qui porte le nom d'une compétence intégrée la remplace.
-
 ### Conventions d'écriture
 
 **Réglages > Moxie AI > Aide à l'écriture > Conventions d'écriture** détermine les règles de ponctuation, d'espacement et d'écriture des nombres que suivent Moxie AI et la vérification grammaticale. **Automatique** applique la norme nationale quand la langue en a une (GB/T pour le chinois simplifié, JTF pour le japonais, par exemple) ; sinon, il suit l'usage le plus fréquent dans votre document et ne signale que les incohérences. Choisissez un profil, par exemple **France** ou **Canada** pour le français, et les documents dans cette langue s'y conforment.
@@ -246,13 +213,11 @@ conventions: zh-Hans-CN/fiction, en-GB/govuk
 
 ### Le dossier de configuration globale
 
-**Le dossier de configuration globale contient ce qui s'applique à tous les documents** : votre `agent.md` global et vos compétences globales. Il appartient à l'application, pas à un projet ; **Réglages > Moxie AI > Dossier de configuration globale > Afficher** l'affiche.
+**Le dossier de configuration globale contient ce qui s'applique à tous les documents** : votre `agent.md` global. Il appartient à l'application, pas à un projet ; **Réglages > Moxie AI > Dossier de configuration globale > Afficher** l'affiche.
 
 ```
 agent/                ← le dossier de configuration globale
-├── agent.md          ← les instructions d'écriture globales
-└── skills/
-    └── plan.md       ← une compétence globale
+└── agent.md          ← les instructions d'écriture globales
 ```
 
 Il n'existe ni profil de style ni bibliothèque globaux : ils décrivent un ensemble de textes précis, et appartiennent donc à un projet.
@@ -266,10 +231,9 @@ Il n'existe ni profil de style ni bibliothèque globaux : ils décrivent un ens
 | Fiches de la bibliothèque mentionnées | ✓ | ✓ | |
 | Instructions d'écriture | ✓ | | |
 | Ce que Moxie AI a retenu | ✓ | | |
-| Compétences | ✓ | | |
 | Ton de la complétion (réglages) | | ✓ | |
 
-- **D'abord le global, puis le projet.** Les instructions d'écriture des deux niveaux sont envoyées, celles du projet en dernier, et celles du projet l'emportent en cas de conflit. Une compétence du projet remplace une compétence globale du même nom.
+- **D'abord le global, puis le projet.** Les instructions d'écriture des deux niveaux sont envoyées, celles du projet en dernier, et celles du projet l'emportent en cas de conflit.
 - **Un seul dossier du projet à la fois.** Seul son `.moxie/` compte : si vous avez choisi un dossier du projet, un `.moxie/` situé à côté du document n'est pas lu.
 - **Aucun redémarrage nécessaire.** Modifiez l'un de ces fichiers et la requête suivante utilise la nouvelle version (en une dizaine de secondes pour la complétion).
 
@@ -278,7 +242,6 @@ Il n'existe ni profil de style ni bibliothèque globaux : ils décrivent un ens
 - Le ton et le style de votre texte → le **profil de style**.
 - Qui est qui, et ce que désigne chaque terme → la **bibliothèque**.
 - Ce que Moxie AI doit savoir ou toujours faire dans une conversation → les **instructions d'écriture**.
-- Une tâche que vous demandez encore et encore → une **compétence**.
 - Notes, recherches, chapitres précédents → des fichiers ordinaires dans le **dossier du projet** ; Moxie AI les lit quand une demande le nécessite.
 
 ## Désactiver Moxie AI

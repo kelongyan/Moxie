@@ -27,7 +27,6 @@ const KIND_TEXT: Record<ReportChoice["kind"], TextKey> = {
 const AREA_TEXT: Record<ReportChoice["area"], TextKey> = {
   editor: "reportAreaEditor",
   ai: "reportAreaAi",
-  plugins: "reportAreaPlugins",
   panes: "reportAreaPanes",
   export: "reportAreaExport",
   files: "reportAreaFiles",

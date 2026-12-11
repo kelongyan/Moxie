@@ -21,8 +21,8 @@ type Item =
 /**
  * The composer's mode and model in one control: "Write · gpt-6.1-sol". One
  * list holds the modes, then the models grouped by provider. Without
- * `models` it is the mode alone; with one mode (Create), the model alone,
- * and nothing when there is no model to switch to either.
+ * `models` it is the mode alone; with one mode, the model alone, and nothing
+ * when there is no model to switch to either.
  */
 export function ModePicker({
   mode,

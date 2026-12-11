@@ -86,28 +86,13 @@ pub const COMMANDS: &[Command] = &[
         name: "commands",
         usage: "textus commands [list | run <id>] [--json]",
         summary: "List the command palette's commands, or run one",
-        details: "Plugins' commands included. Runs in the Moxie window in front.",
-        runs: Runs::App,
-    },
-    Command {
-        name: "plugin",
-        usage: "textus plugin list | install <id or path> | enable <id> | disable <id> [--json]",
-        summary: "List, install, turn on or turn off plugins",
-        details: "install takes a plugin from the store by its id, or a package or \
-                  folder by its path. Turning one on asks for its permissions in Moxie.",
+        details: "Runs in the Moxie window in front.",
         runs: Runs::App,
     },
     Command {
         name: "theme",
         usage: "textus theme list | set <id> [--json]",
         summary: "List the editor themes, or choose one",
-        details: "",
-        runs: Runs::App,
-    },
-    Command {
-        name: "skill",
-        usage: "textus skill list [--json]",
-        summary: "List Moxie AI's skills",
         details: "",
         runs: Runs::App,
     },
@@ -149,23 +134,19 @@ pub fn version_line() -> String {
     format!("Moxie {}", env!("CARGO_PKG_VERSION"))
 }
 
-/// `textus help`: every command but the ones kept for later, then the plugin
-/// commands, or `plugins` saying why there are none to show.
-pub fn overview(plugins: &str) -> String {
+/// `textus help`: every command but the ones kept for later.
+pub fn overview() -> String {
     let width = COMMANDS.iter().map(|c| c.name.len()).max().unwrap_or(0);
     let mut out = format!(
         "{} - the next-generation Markdown editor, made for writing with AI\n\n\
          Usage: textus [<file or folder>...]\n\
          \x20      textus <command> [<arguments>]\n\
-         \x20      textus <plugin> <tool> [--<name> <value>...] [--json '<object>']\n\n\
          Commands:\n",
         version_line()
     );
     for c in COMMANDS.iter().filter(|c| c.runs != Runs::NotYet) {
         out.push_str(&format!("  {:width$}  {}\n", c.name, c.summary));
     }
-    out.push_str("\nPlugin commands:\n");
-    out.push_str(plugins);
     out.push_str(
         "\n\nRun 'textus help <command>' for one command's usage. Commands that \
          return data print JSON with --json.\n",

@@ -15,17 +15,12 @@ mod bindings;
 mod commands;
 mod conventions;
 mod distribution;
-mod ext_stats;
 mod extract;
 #[cfg(desktop)]
 mod launch_restore;
 #[cfg(desktop)]
-mod mcp;
-#[cfg(desktop)]
 mod menu;
 mod net;
-mod plugins;
-mod schedule;
 mod settings;
 pub mod startup;
 #[cfg(desktop)]
@@ -71,20 +66,11 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         .manage(PendingChatHandoffs(Mutex::new(HashMap::new())))
         .manage(OpenChatWindows(Mutex::new(Vec::new())))
         .manage(background::BackgroundStatus::default())
-        .manage(background::tray::TrayPlugins::default())
-        .manage(mcp::McpHub::default())
         .manage(cli::app::CliBridge::default())
-        .plugin(tauri_plugin_deep_link::init())
         .on_window_event(|window, event| {
             let app = window.app_handle();
             #[cfg(windows)]
             webview_memory::follow_minimized(window, event);
-            if matches!(
-                event,
-                tauri::WindowEvent::Focused(_) | tauri::WindowEvent::Destroyed
-            ) {
-                schedule::app_state::changed(app);
-            }
             if matches!(event, tauri::WindowEvent::Destroyed) {
                 let no_other_windows = app
                     .webview_windows()
@@ -121,11 +107,6 @@ fn desktop_setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
     crate::editor_windows::detect_wayland();
     #[cfg(target_os = "macos")]
     crate::editor_windows::watch_fullscreen(app.handle());
-    // Plugins' jobs and notifications: before the links, one of which may be
-    // a notification's click that started Moxie.
-    schedule::start(app.handle());
-    // moxie:// links for plugins.
-    plugins::uri::listen(app.handle());
     // Windows/Linux pass an associated file as argv; macOS parks its launch files
     // in LAUNCH_OPENED. With none, restore last session's documents (also what an
     // update relaunch relies on).
@@ -189,13 +170,6 @@ pub fn run() {
         }
     }));
     let builder = builder
-        .register_asynchronous_uri_scheme_protocol(
-            plugins::scheme::SCHEME,
-            |ctx, request, responder| plugins::scheme::handle(ctx.app_handle(), request, responder),
-        )
-        .manage(plugins::uri::PendingUris::default())
-        .manage(plugins::ai_tools::PluginAiTools::default())
-        .manage(plugins::metadata::MetadataIndex::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingOpenPaths(Mutex::new(Vec::new())));
@@ -213,9 +187,6 @@ pub fn run() {
             // Before any window: every window's boot script is made from it.
             settings::init(app.handle());
             startup::mark("stores");
-            tauri::async_runtime::spawn(plugins::moved_skills::install_moved_skills(
-                app.handle().clone(),
-            ));
             crate::editor_windows::build_main_window(app)?;
             startup::mark("main-window");
             #[cfg(desktop)]

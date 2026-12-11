@@ -17,13 +17,12 @@ fn names(tools: &[Tool]) -> Vec<String> {
     tools.iter().map(|t| t.spec.name.to_string()).collect()
 }
 
-/// A tool that arrives at run time, as a plugin's or an MCP server's
-/// will: an owned name and schema, and an async run.
+/// A tool that arrives at run time with an owned name, schema and async run.
 fn runtime_tool<'a>(name: &str, access: Access, modes: &'static [AgentMode]) -> Tool<'a> {
     Tool {
         spec: ToolSpec {
             name: name.to_string().into(),
-            description: format!("{name}, from a plugin").into(),
+            description: format!("{name}, from a tool").into(),
             parameters: json!({"type": "object", "properties": {}}),
         },
         access,
@@ -36,7 +35,7 @@ fn runtime_tool<'a>(name: &str, access: Access, modes: &'static [AgentMode]) -> 
 
 #[test]
 fn a_runtime_tool_is_offered_and_run_through_the_registry() {
-    let mut tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let mut tools = ToolRegistry::builtin(false, AgentMode::Write, false);
     tools.add(runtime_tool("zotero_search", Access::ReadOnly, EVERY_MODE));
     assert!(tools.specs().iter().any(|s| s.name == "zotero_search"));
     let out = execute(&tools, &ctx("Doc."), "zotero_search", r#"{"q":"x"}"#);
@@ -51,7 +50,7 @@ fn a_runtime_tool_is_offered_and_run_through_the_registry() {
 /// ToolOutput::settled): a refused one needs the model again.
 #[test]
 fn valid_proposals_and_comments_are_settled_and_refusals_are_not() {
-    let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let tools = ToolRegistry::builtin(false, AgentMode::Write, false);
     let ctx = ctx("The cat sat on the mat.");
     let settled =
         |name: &str, args: &str| execute(&tools, &ctx, name, &named(ctx.document, args)).settled;
@@ -85,7 +84,7 @@ fn a_tool_is_offered_only_in_the_modes_it_names() {
 
 #[test]
 fn reads_run_together_and_proposals_in_order() {
-    let mut tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let mut tools = ToolRegistry::builtin(false, AgentMode::Write, false);
     tools.add(runtime_tool(
         "make_figure",
         Access::ProposesInItsCall,
@@ -112,36 +111,6 @@ fn a_section_runs_to_the_next_heading_at_its_level() {
     assert_eq!(section_range(&lines, "methods"), Some((4, 9)));
     assert_eq!(section_range(&lines, "Results"), None);
     assert_eq!(section_range(&lines, "  "), None);
-}
-
-#[test]
-fn use_skill_expands_skills_and_loads_packs() {
-    let ws = crate::ai::workspace::load_layers(None, None, None);
-    let doc = "雨はまだ降っていた。美咲は改札の前で、何度も時計を見た。";
-    let ctx = ToolContext {
-        skills: &ws.skills,
-        ..ToolContext::for_document(md(doc))
-    };
-    let call = |name: &str| use_skill(&ctx, &json!({ "name": name }).to_string());
-    let proofread = call("proofread");
-    assert!(proofread.starts_with("Instructions for skill `proofread`"));
-    assert!(
-        proofread.contains("### contract") && proofread.contains("### standards-ja#typography")
-    );
-    for moved in ["describe", "tighten"] {
-        assert!(
-            call(moved).starts_with(&format!("No skill named `{moved}`")),
-            "{moved} is in the market, not built in"
-        );
-    }
-    let fr = call("standards-fr#dialogue");
-    assert!(fr.starts_with("Reference `standards-fr#dialogue`") && fr.contains("guillemets"));
-    let missing = call("nope");
-    assert!(missing.contains("Reference packs: craft, standards-en"));
-    assert!(
-        !missing.contains("tighten"),
-        "a /name-only skill isn't offered"
-    );
 }
 
 /// A document as the editor would send it, in its paragraphs - kept for
@@ -178,7 +147,7 @@ fn ctx(document: &str) -> ToolContext<'static> {
 
 #[test]
 fn check_tools_stop_answering_once_their_budget_is_spent() {
-    let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let tools = ToolRegistry::builtin(false, AgentMode::Write, false);
     let context = ctx("草稿");
     let run = |name: &str, args: &str| execute(&tools, &context, name, args).text;
     let measure = |metric: &str| {
@@ -212,7 +181,7 @@ fn check_tools_stop_answering_once_their_budget_is_spent() {
 
 #[test]
 fn a_long_draft_of_new_text_is_proposed_not_checked() {
-    let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let tools = ToolRegistry::builtin(false, AgentMode::Write, false);
     let paragraph = "港口不是海的终点，是陆地和浪涛握手的地方。".repeat(12);
     let context = ctx(&paragraph);
     let run = |name: &str, text: &str, metric: &str| {
@@ -294,7 +263,7 @@ fn measure_text_counts_exactly() {
 #[test]
 fn the_rules_tools_are_in_the_document_modes() {
     for mode in [AgentMode::Review, AgentMode::Write] {
-        let names = names(&ToolRegistry::builtin(false, false, mode, false).tools);
+        let names = names(&ToolRegistry::builtin(false, mode, false).tools);
         assert!(
             names.iter().any(|n| n == "check_conventions")
                 && names.iter().any(|n| n == "measure_text"),
@@ -304,20 +273,9 @@ fn the_rules_tools_are_in_the_document_modes() {
 }
 
 #[test]
-fn create_mode_is_offered_skills_and_project_files_only() {
-    // Create makes themes, plugins and skills: nothing that reads, checks
-    // or changes the document.
-    assert_eq!(
-        names(&ToolRegistry::builtin(true, true, AgentMode::Create, false).tools),
-        ["use_skill", "find_files", "search_files", "read_file"]
-    );
-    assert!(names(&ToolRegistry::builtin(false, false, AgentMode::Create, false).tools).is_empty());
-}
-
-#[test]
 fn the_project_file_tools_are_offered_only_with_a_project_folder() {
     let names = |has_root: bool| -> Vec<String> {
-        names(&ToolRegistry::builtin(false, has_root, AgentMode::Write, false).tools)
+        names(&ToolRegistry::builtin(has_root, AgentMode::Write, false).tools)
             .into_iter()
             .filter(|n| n.ends_with("_files") || n == READ_FILE_TOOL_NAME)
             .collect()
@@ -332,7 +290,7 @@ fn a_shared_registry_takes_only_the_tools_every_mode_offers() {
     tools.add(runtime_tool("comments", Access::Proposes, DOCUMENT_MODES));
     tools.add(runtime_tool("edits", Access::Proposes, EDITING_MODES));
     tools.add(runtime_tool("lookup", Access::ReadOnly, EVERY_MODE));
-    assert_eq!(names(&tools.tools), ["lookup"]);
+    assert_eq!(names(&tools.tools), ["comments", "lookup"]);
 }
 
 #[test]
@@ -348,12 +306,12 @@ fn every_document_tool_left_out_of_a_mode_is_left_out_of_the_shared_registry() {
     let mut shared = ToolRegistry::shared();
     shared.extend(document_tools());
     for mode in EVERY_MODE {
-        let in_mode = names(&ToolRegistry::builtin(false, false, *mode, false).tools);
+        let in_mode = names(&ToolRegistry::builtin(false, *mode, false).tools);
         for name in names(&shared.tools) {
             assert!(in_mode.contains(&name), "{name} isn't offered in {mode:?}");
         }
     }
-    assert!(!shared.offers(PROPOSE_EDIT_TOOL_NAME) && !shared.offers(ADD_COMMENT_TOOL_NAME));
+    assert!(!shared.offers(PROPOSE_EDIT_TOOL_NAME));
 }
 
 #[test]
@@ -361,7 +319,7 @@ fn read_file_shows_an_image_to_a_model_that_sees_and_find_files_lists() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("map.png"), [0x89, b'P', b'N', b'G']).unwrap();
     std::fs::write(dir.path().join("notes.md"), "").unwrap();
-    let tools = ToolRegistry::builtin(false, true, AgentMode::Review, true);
+    let tools = ToolRegistry::builtin(true, AgentMode::Review, true);
     let seeing = ToolContext {
         root: Some(dir.path()),
         sees_images: true,
@@ -422,7 +380,7 @@ fn find_files_finds_project_files_by_name() {
     std::fs::create_dir_all(dir.path().join("notes")).unwrap();
     std::fs::write(dir.path().join("notes/Lin Wan.md"), "").unwrap();
     std::fs::write(dir.path().join("chapter-1.md"), "").unwrap();
-    let tools = ToolRegistry::builtin(false, true, AgentMode::Write, false);
+    let tools = ToolRegistry::builtin(true, AgentMode::Write, false);
     let in_project = ToolContext {
         root: Some(dir.path()),
         ..ctx("")
@@ -452,7 +410,7 @@ fn read_document_reads_an_inclusive_line_range() {
 #[test]
 fn review_mode_does_not_receive_the_edit_tool() {
     let edit_tool = |mode| {
-        ToolRegistry::builtin(true, true, mode, false)
+        ToolRegistry::builtin(true, mode, false)
             .tools
             .into_iter()
             .find(|tool| tool.spec.name == PROPOSE_EDIT_TOOL_NAME)
@@ -468,7 +426,7 @@ fn an_edit_of_text_an_undecided_rewrite_replaces_goes_into_the_rewrite() {
         replaced: "The lighthouse stood on the rock.".into(),
         text: "The old lighthouse stood alone on its rock.".into(),
     }];
-    let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let tools = ToolRegistry::builtin(false, AgentMode::Write, false);
     let context = ToolContext {
         undecided: &undecided,
         ..ctx(doc)
@@ -507,7 +465,7 @@ fn an_edit_may_change_text_proposed_and_not_decided_yet() {
         text: "It purred all night. Then it slept.".to_string(),
     }];
     for mode in [AgentMode::Write, AgentMode::Write] {
-        let tools = ToolRegistry::builtin(false, false, mode, false);
+        let tools = ToolRegistry::builtin(false, mode, false);
         let context = ToolContext {
             undecided: &undecided,
             ..ctx(doc)
@@ -537,7 +495,7 @@ fn an_edit_may_change_text_proposed_and_not_decided_yet() {
         );
     }
     // This request's own proposals count too.
-    let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let tools = ToolRegistry::builtin(false, AgentMode::Write, false);
     let context = ctx(doc);
     let run = |args: &str| {
         execute(
@@ -559,7 +517,7 @@ fn an_edit_may_change_text_proposed_and_not_decided_yet() {
 #[test]
 fn write_mode_offers_every_edit() {
     let doc = "The cat sat on the mat.";
-    let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let tools = ToolRegistry::builtin(false, AgentMode::Write, false);
     for args in [
         r#"{"action":"replace","anchor":"The cat sat on the mat.","text":"A dog."}"#,
         r#"{"action":"delete","anchor":"The cat sat on the mat."}"#,
@@ -576,7 +534,7 @@ fn write_mode_offers_every_edit() {
         .text;
         assert!(out.starts_with("Edit proposed"), "{args}: {out}");
     }
-    let review = ToolRegistry::builtin(false, false, AgentMode::Review, false);
+    let review = ToolRegistry::builtin(false, AgentMode::Review, false);
     assert!(!review
         .specs()
         .iter()

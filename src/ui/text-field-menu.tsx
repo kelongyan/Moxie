@@ -9,15 +9,15 @@ import "./text-field-menu.css";
 
 /**
  * Moxie's own menu for a text field - undo, cut, copy, paste, select all -
- * where the system's would show (a field of a dialog, a panel, a plugin's
- * page): one look for every right-click in the app.
+ * where the system's would show (a field of a dialog or a panel): one look
+ * for every right-click in the app.
  */
 
 /** What a text field's menu does: its value, as a page's menu returns it. */
 export type TextFieldAction =
   "undo" | "redo" | "cut" | "copy" | "paste" | "selectAll";
 
-/** The menu's items as a plugin page's menu takes them. */
+/** The menu's items in the app's common shape. */
 export function textFieldItems(
   t: Strings,
   selected: boolean,

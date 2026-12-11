@@ -1,5 +1,4 @@
 import type { AiRecords } from "../platform/bindings/files";
-import type { McpServer } from "./mcp";
 import { normaliseSettings } from "./settings-normalise";
 import type { Settings } from "./settings-types";
 import type { UserThemeMeta } from "./settings-values";
@@ -9,8 +8,7 @@ import type { UserThemeMeta } from "./settings-values";
  * the same payload a settings sync would carry. It holds what is shared
  * between computers and the CSS of imported themes, and, when asked, the AI
  * records: conversations and memories. API keys live in the
- * system keychain, never here; an MCP server's environment and header values
- * (its tokens) are left blank, and an import keeps this computer's own.
+ * system keychain, never here.
  */
 
 const FORMAT = "moxie-settings";
@@ -40,23 +38,6 @@ export interface SettingsFile {
   ai: AiRecords | null;
 }
 
-function blanked(values: Record<string, string>): Record<string, string> {
-  return Object.fromEntries(Object.keys(values).map((key) => [key, ""]));
-}
-
-/** A blank value filled from `mine`, where it has one for the same key. */
-function filled(
-  values: Record<string, string>,
-  mine: Record<string, string> | undefined,
-): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(values).map(([key, value]) => [
-      key,
-      value || mine?.[key] || "",
-    ]),
-  );
-}
-
 /** The file's text for `settings`, with the CSS of its imported themes and
  *  any AI records. */
 export function settingsFileText(
@@ -66,11 +47,6 @@ export function settingsFileText(
 ): string {
   const shared: Partial<Settings> = { ...settings };
   for (const key of DEVICE_SETTINGS) delete shared[key];
-  shared.mcpServers = settings.mcpServers.map((server) => ({
-    ...server,
-    env: blanked(server.env),
-    headers: blanked(server.headers),
-  }));
   return JSON.stringify(
     { format: FORMAT, version: 1, settings: shared, themes, ...(ai && { ai }) },
     null,
@@ -137,16 +113,6 @@ export function settingsFromFile(
     return null;
   const incoming = parsed.settings as Partial<Settings>;
   const themes = themeCssOf(parsed.themes);
-  const mcpServers = Array.isArray(incoming.mcpServers)
-    ? incoming.mcpServers.map((server: McpServer) => {
-        const mine = current.mcpServers.find((m) => m.id === server.id);
-        return {
-          ...server,
-          env: filled(server.env ?? {}, mine?.env),
-          headers: filled(server.headers ?? {}, mine?.headers),
-        };
-      })
-    : current.mcpServers;
   const userThemes = mergedThemes(
     incoming.userThemes,
     themes,
@@ -166,7 +132,6 @@ export function settingsFromFile(
     settings: normaliseSettings({
       ...current,
       ...incoming,
-      mcpServers,
       userThemes,
       themeId,
       ...kept,

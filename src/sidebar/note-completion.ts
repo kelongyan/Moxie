@@ -9,10 +9,7 @@ import type { IndexedFile } from "../platform/ipc";
 import { linkToTarget, pathIndex, type LinkStyle } from "../links/link-resolve";
 import { linkStyleAt } from "../links/link-style";
 
-/**
- * `[[` lists the folder's notes - the core's fallback, gone as soon as a
- * plugin (Two-way Links) completes `[[` itself.
- */
+/** `[[` lists the folder's notes. */
 
 /** An index older than this is read again on the next `[[`. */
 const FRESH_MS = 10_000;

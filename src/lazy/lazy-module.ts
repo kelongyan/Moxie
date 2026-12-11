@@ -9,8 +9,8 @@ export interface LazyModule<T> {
   load(): Promise<T>;
   /** The module if it has loaded, for code that can go without it. */
   peek(): T | undefined;
-  /** Forgets this module (a plugin turned off), so a later lazyModule under its
-   *  name starts afresh. */
+  /** Forgets this module, so a later lazyModule under its name starts
+   *  afresh. */
   drop(): void;
 }
 

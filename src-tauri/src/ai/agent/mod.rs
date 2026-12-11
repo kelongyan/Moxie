@@ -45,7 +45,7 @@ fn with_web_section(instructions: String, web: &WebPlan) -> String {
     }
 }
 
-/// Skill loads, file reads, and web searches all consume steps.
+/// File reads and web searches consume steps.
 pub(crate) const MAX_STEPS: usize = 12;
 
 /// Sends one user message and returns the new turns for the frontend's
@@ -55,7 +55,6 @@ pub(crate) const MAX_STEPS: usize = 12;
 #[tauri::command]
 pub async fn ai_agent_message(
     app: AppHandle,
-    window: tauri::Window,
     provider: String,
     // The document, block by block as the editor has it.
     blocks: Vec<doc_blocks::SentBlock>,
@@ -107,7 +106,6 @@ pub async fn ai_agent_message(
         request.request_id.clone(),
         ai_agent_message_inner(
             app,
-            window.label().to_string(),
             &request,
             Document::from_blocks(blocks),
             history,
@@ -128,8 +126,6 @@ pub async fn ai_agent_message(
 #[allow(clippy::too_many_arguments)]
 async fn ai_agent_message_inner(
     app: AppHandle,
-    // The window that asked: only its plugins' tools are offered.
-    window: String,
     request: &AgentRequest,
     document: Document,
     history: Vec<AgentTurn>,
@@ -151,19 +147,9 @@ async fn ai_agent_message_inner(
     let conventions = crate::ai::conventions::for_workspace(&app, &workspace);
     let library = crate::ai::conventions::library_names(&workspace);
     // What the request is about, for picking library entries and, past the
-    // budget, memories: the message as the user's side sent it, before the
-    // reference packs go in.
+    // budget, memories.
     let focus = message.clone();
     workspace.memories.select_for(&focus);
-    // A /name call gets the skill's instructions and reference packs filled in
-    // here, and history keeps the expanded message.
-    let message = crate::ai::builtin::expand_message_with(
-        &message,
-        &workspace.skills,
-        &document,
-        &ui_language,
-        crate::ai::builtin::chosen_profile(&conventions, &document).as_deref(),
-    );
     // Numbered on from the sources earlier replies cited - so from the
     // history as it came, before it is cut down for sending.
     let web_plan = WebPlan::new(web_search, session.native_search(), web_service, &history);
@@ -188,7 +174,7 @@ async fn ai_agent_message_inner(
     // fallback rebuilds its own turn. Create can't read the document, so it
     // isn't told to.
     let reads_document =
-        ToolRegistry::builtin(false, false, mode, false).offers(tools::READ_DOCUMENT_TOOL_NAME);
+        ToolRegistry::builtin(false, mode, false).offers(tools::READ_DOCUMENT_TOOL_NAME);
     let (context, sent_library) = request_context_and_library(
         &workspace,
         &document,
@@ -218,8 +204,6 @@ async fn ai_agent_message_inner(
             let tool_ctx = ToolContext {
                 document: &document,
                 undecided: &undecided,
-                skills: &workspace.skills,
-                ui_language: &ui_language,
                 root: workspace.root.as_deref().map(Path::new),
                 scratch: scratch.as_deref(),
                 sees_images: entry.supports_vision,
@@ -235,7 +219,7 @@ async fn ai_agent_message_inner(
             let stores = tauri::Manager::state::<crate::settings::Stores>(&app);
             // A change through the whole of a long document, chapter by chapter at
             // once: each chapter's helper has propose_edit, and its turns join ours.
-            let helper_tools = ToolRegistry::builtin(false, false, mode, entry.supports_vision)
+            let helper_tools = ToolRegistry::builtin(false, mode, entry.supports_vision)
                 .only(tools::PROPOSE_EDIT_TOOL_NAME);
             let helpers = HelperTurns::default();
             let chapter_run = ChapterRun {
@@ -251,7 +235,6 @@ async fn ai_agent_message_inner(
                 helpers: &helpers,
             };
             let mut tools = ToolRegistry::builtin(
-                workspace.has_usable_skills(),
                 workspace.root.is_some() || scratch.is_some(),
                 mode,
                 entry.supports_vision,
@@ -290,13 +273,6 @@ async fn ai_agent_message_inner(
             }
             // The user's earlier conversations, when they refer to one.
             tools.add(search_conversations_tool(&stores.chat));
-            for tool in installed_tools(&app, &window).await {
-                tools.add(tool);
-            }
-            // Create mode reads the plugins installed, to change one.
-            if let Some(tool) = crate::plugins::read_tool::read_plugin_tool(&app) {
-                tools.add(tool);
-            }
             // Pictures written into the text, begun as their lines stream in.
             let inline = image_run.as_ref().map(|run| run.inline(&tool_ctx.proposed));
             let tool_specs = tools.specs();
@@ -387,17 +363,6 @@ async fn ai_agent_message_inner(
         web.attach_sources(&mut turns);
         turns
     })
-}
-
-/// The tools of the MCP servers the user turned on, and of the asking
-/// window's plugins the user gave ai.tools: what every mode and Research's
-/// researchers offer.
-pub(crate) async fn installed_tools<'a>(app: &AppHandle, window: &str) -> Vec<tools::Tool<'a>> {
-    let mut installed = Vec::new();
-    #[cfg(desktop)]
-    installed.extend(crate::mcp::tools_for_request(app).await);
-    installed.extend(crate::plugins::ai_tools::tools_for_request(app, window));
-    installed
 }
 
 /// A turn as the frontend keeps it: a tool result without the images it

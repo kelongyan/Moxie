@@ -160,9 +160,9 @@ Neben dem WYSIWYG-Editor und dem Quellcodemodus (`Cmd+/`) bietet Moxie drei Arte
 
 Alle findest du im Menü **Ansicht** und unter **Einstellungen → Editor & Design → Ansicht**. Jeder ist eine Einstellung für ganz Moxie: Schaltest du ihn in einem Fenster um, wechselt jeder Tab in jedem Fenster mit, die Dokumente, die du als Nächstes öffnest, erscheinen darin, und Moxie öffnet sich beim nächsten Mal wieder darin.
 
-**Ansicht → Schreibgeschützt** (auch im Rechtsklickmenü eines Tabs) schützt ein Dokument vor Änderungen – durch Tippen, Einfügen, Ablegen, Rückgängig, Moxie AI oder Plugins. Ein Vorhängeschloss neben dem Titel zeigt es an; ein Klick darauf macht das Dokument wieder bearbeitbar.
+**Ansicht → Schreibgeschützt** (auch im Rechtsklickmenü eines Tabs) schützt ein Dokument vor Änderungen – durch Tippen, Einfügen, Ablegen, Rückgängig oder Moxie AI. Ein Vorhängeschloss neben dem Titel zeigt es an; ein Klick darauf macht das Dokument wieder bearbeitbar.
 
-**Ansicht → Befehlspalette…** (`Cmd+Shift+P`) findet alles, was die Menüs können, und jeden Befehl, den ein Plugin hinzufügt, wenn du ein paar Buchstaben seines Namens tippst. Sie wechselt außerdem das Erscheinungsbild (hell, dunkel oder wie das System) und das Editor-Design und schaltet Moxie AI ein oder aus. **Bearbeiten → Suchen & Ersetzen…** (`Cmd+F`) sucht im Dokument, **Bearbeiten → Ersetzen…** (`Cmd+Option+F`) öffnet es mit der Ersetzen-Zeile, und `Cmd+G` springt zum nächsten Treffer.
+**Ansicht → Befehlspalette…** (`Cmd+Shift+P`) findet alles, was die Menüs können, wenn du ein paar Buchstaben seines Namens tippst. Sie wechselt außerdem das Erscheinungsbild (hell, dunkel oder wie das System) und das Editor-Design und schaltet Moxie AI ein oder aus. **Bearbeiten → Suchen & Ersetzen…** (`Cmd+F`) sucht im Dokument, **Bearbeiten → Ersetzen…** (`Cmd+Option+F`) öffnet es mit der Ersetzen-Zeile, und `Cmd+G` springt zum nächsten Treffer.
 
 Der Tab **Gliederung** der Seitenleiste listet die Überschriften des Dokuments auf; ein Klick auf eine führt dorthin. Ein Rechtsklick auf die Gliederung bietet **Alle aufklappen** und **Alle zuklappen**, oder klappe mit `Option`-Klick (`Alt`-Klick) auf den Pfeil einer Überschrift alle auf einmal auf oder zu.
 
@@ -189,7 +189,7 @@ Der Baum ist auch eine kleine Dateiverwaltung. Der Name des übergeordneten Ordn
 
 Zieh Dateien aus dem Finder oder dem Datei-Explorer auf das Fenster, um sie zu öffnen: Dokumente öffnen sich in Tabs, Bilder kommen dort ins Dokument, wo du sie loslässt, und ein Ordner öffnet sich in der Seitenleiste. **Datei → Pfad kopieren** kopiert den vollständigen Pfad des vorderen Dokuments.
 
-Im Terminal öffnet `textus notizen.md` eine Datei in Moxie; **Einstellungen → Allgemein** installiert den Befehl `textus`, falls er noch fehlt. Es kann mehr, ohne ein Fenster zu öffnen: `textus search <Wörter>` findet sie in den Dateien eines Ordners, `textus read` gibt eine PDF- oder Word-Datei als Markdown aus, und `textus help` listet alle Befehle auf, auch die der Plugins.
+Im Terminal öffnet `textus notizen.md` eine Datei in Moxie; **Einstellungen → Allgemein** installiert den Befehl `textus`, falls er noch fehlt. Es kann mehr, ohne ein Fenster zu öffnen: `textus search <Wörter>` findet sie in den Dateien eines Ordners, `textus read` gibt eine PDF- oder Word-Datei als Markdown aus, und `textus help` listet alle Befehle auf.
 
 **Datei → Öffnen…** öffnet auch ein Word-Dokument (`.docx`), ebenso das Ablegen auf dem Fenster: Es wird ein neues, noch nicht gespeichertes Markdown-Dokument gleichen Namens mit seinen Überschriften, Listen, Tabellen, Links, Fußnoten und Bildern. Die Bilder kommen beim Speichern dorthin, wo **Einstellungen → Editor & Design → Bilder** eingefügte Bilder ablegt, und **Speichern** schlägt eine `.md`-Datei neben der Word-Datei vor. Manche Formatierung kann anders aussehen; die Word-Datei selbst wird nie verändert. Nur auf dem Desktop.
 
@@ -201,13 +201,13 @@ Schalte **Einstellungen → Allgemein → Anwendung → Im Hintergrund weiterlau
 
 **Datei → Exportieren** speichert das Dokument als HTML oder PDF; mit installiertem [Pandoc](https://pandoc.org) auch als Word (`.docx`), OpenDocument, RTF, EPUB, LaTeX und mehr. Auf dem Mac druckt **Einstellungen → Editor & Design → PDFs in hellen Farben exportieren** ein PDF auf Weiß in den hellen Farben deines Themes, auch wenn du im dunklen Modus schreibst.
 
-## Plugins, Themes und Skills
+## Themes
 
-**Einstellungen → Erweiterungen → Mehr holen** listet Plugins, Themes und Skills zum Hinzufügen auf: Vim- und Emacs-Tasten, einen PDF-Reader, Diagramme, einen Wissensgraphen, Schreibwerkzeuge und mehr. Jedes hat eine Schaltfläche – **Installieren**, dann **Aktualisieren**, **Ausschalten** oder **Einschalten** – und **Deinstallieren** im Menü daneben. Die Seite eines Plugins zeigt, wie es benutzt wird, und seine Befehle erscheinen im Menü **Plugins** und in der Befehlspalette.
+**Einstellungen → Editor & Design → Editor-Design** wählt das Design des Dokuments, und **Erscheinungsbild** darüber entscheidet hell, dunkel oder System. **CSS importieren…** fügt ein Design aus einer `.css`-Datei hinzu; **Als CSS exportieren…** speichert das aktive Design als bearbeitbaren Ausgangspunkt, und **Eigenes CSS** legt eigene Regeln darüber.
 
 ## Hilfe bekommen
 
-**Hilfe → Problem melden…** (auch unter **Einstellungen → Allgemein**, bei Hilfe) öffnet ein kurzes Formular. Gib an, welche Art von Meldung es ist, welchen Teil von Moxie sie betrifft und bei einem Fehler, wie schlimm er ist, und beschreibe dann, was schiefgegangen ist; Moxie fügt seine Version, dein System, deine Plugins, deine Einstellungen ohne alles Private und die letzten Fehler hinzu – alles wird dir gezeigt, bevor etwas gesendet wird. **Senden** legt sie für dich als Issue auf GitHub an, ganz ohne GitHub-Konto, und nennt dir die Nummer; **Auf GitHub senden** öffnet stattdessen das Formular von GitHub; **Kopieren** legt sie in die Zwischenablage, für einen Chat oder eine E-Mail. Was du schreibst, wird ein öffentliches Issue; eine E-Mail-Adresse oder WeChat-ID, die du hinterlässt, falls wir nachfragen dürfen, geht nur an das Team.
+**Hilfe → Problem melden…** (auch unter **Einstellungen → Allgemein**, bei Hilfe) öffnet ein kurzes Formular. Gib an, welche Art von Meldung es ist, welchen Teil von Moxie sie betrifft und bei einem Fehler, wie schlimm er ist, und beschreibe dann, was schiefgegangen ist; Moxie fügt seine Version, dein System, deine Einstellungen ohne alles Private und die letzten Fehler hinzu – alles wird dir gezeigt, bevor etwas gesendet wird. **Senden** legt sie für dich als Issue auf GitHub an, ganz ohne GitHub-Konto, und nennt dir die Nummer; **Auf GitHub senden** öffnet stattdessen das Formular von GitHub; **Kopieren** legt sie in die Zwischenablage, für einen Chat oder eine E-Mail. Was du schreibst, wird ein öffentliches Issue; eine E-Mail-Adresse oder WeChat-ID, die du hinterlässt, falls wir nachfragen dürfen, geht nur an das Team.
 
 Unter **Einstellungen → Allgemein → Hilfe** kannst du außerdem die Einführung noch einmal ansehen, die Anleitungen öffnen und **Über Moxie** aufrufen, mit der Version und **Nach Updates suchen** (auf dem Mac auch **Moxie → Nach Updates suchen…**). **Hilfe → Zur Community** öffnet die Community-Seite.
 

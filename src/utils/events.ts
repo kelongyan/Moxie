@@ -9,9 +9,7 @@ export const SHOW_REPLACE_EVENT = "moxie:show-replace";
 export const FIND_NEXT_EVENT = "moxie:find-next";
 /** Format › Link: a link around the selection. */
 export const INSERT_LINK_EVENT = "moxie:insert-link";
-/// detail: a sidebar tab's id - a plugin asked for it to be shown
-/// (layout.showSidebarTab); the sidebar opens on it.
-export const SHOW_SIDEBAR_TAB_EVENT = "moxie:show-sidebar-tab";
+/// detail: a sidebar tab's id, to show that tab
 /// Closes the find bar: the iPhone's sidebar drawer opens over it.
 export const CLOSE_FIND_REPLACE_EVENT = "moxie:close-find-replace";
 
@@ -39,15 +37,6 @@ export type TrackChangesAction = "toggle" | "accept-all" | "reject-all";
 /// "bullet-list", "ordered-list", "task-list", "blockquote", "code-block",
 /// "math-block", "rule" or "table".
 export const INSERT_BLOCK_EVENT = "moxie:insert-block";
-/** A folder inside the open one to show in the sidebar (detail: its path),
- *  as a double click on it does: a plugin's import going into what it made. */
-export const SHOW_FOLDER_EVENT = "moxie:show-folder";
-export const INSERT_BLOCK_KINDS: readonly string[] = [
-  ...["h1", "h2", "h3", "h4", "h5", "h6", "paragraph"],
-  ...["bullet-list", "ordered-list", "task-list", "blockquote"],
-  ...["code-block", "math-block", "rule", "table"],
-];
-
 /// detail: "heading" | "bullet-list" | "ordered-list" | "blockquote"; these
 /// toggle rather than only insert.
 export const TOGGLE_BLOCK_EVENT = "moxie:toggle-block";

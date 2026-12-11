@@ -84,8 +84,7 @@ impl Stores {
             json!({}),
             true,
         );
-        let new_profile = settings.missing_at_load();
-        let stores = Self {
+        Self {
             settings: Arc::new(settings),
             ui_state: Arc::new(Store::load(
                 data_dir.join(file_name("ui-state")),
@@ -102,23 +101,7 @@ impl Stores {
                     false,
                 ))
             }),
-        };
-        if new_profile {
-            stores.seed_new_profile();
         }
-        stores
-    }
-
-    /// Marks a new profile as having no moved skills to bring over; an older
-    /// settings file lacks the mark and gets them installed. In memory until the first write.
-    fn seed_new_profile(&self) {
-        let mut inner = self.settings.inner.lock().unwrap();
-        let mut seed = Map::new();
-        seed.insert(
-            crate::plugins::moved_skills::MOVED_KEY.into(),
-            crate::plugins::moved_skills::all_seen_to(),
-        );
-        merge_top_level(&mut inner.payload, &seed);
     }
 
     pub fn patch_settings(&self, patch: &Map<String, Value>) -> u64 {

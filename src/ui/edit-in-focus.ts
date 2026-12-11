@@ -6,9 +6,9 @@ export type FocusedEdit = "undo" | "redo" | "select-all";
 
 /**
  * Edit › Undo, Redo or Select All, wherever the keyboard is: a text field,
- * a plugin frame, a web page tab or the chat window does its own; nothing
- * happens behind an open dialog; else the document on screen. Never the
- * whole window, which WebKit's own Select All would take.
+ * an embedded view or the chat window does its own; nothing happens behind
+ * an open dialog; else the document on screen. Never the whole window,
+ * which WebKit's own Select All would take.
  */
 export function editInFocus(action: FocusedEdit): void {
   const focused = document.activeElement;

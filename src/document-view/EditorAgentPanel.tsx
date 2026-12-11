@@ -172,7 +172,7 @@ export function EditorAgentPanel({
             conversation.conversationId,
           )
         }
-        // `/` picks the kind of piece in Research; skills elsewhere.
+        // `/` picks the kind of piece in Research.
         kinds={
           mode !== "research"
             ? []

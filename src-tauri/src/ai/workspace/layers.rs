@@ -1,6 +1,5 @@
 //! Where a request's workspace comes from: the project folder found for
-//! the document, and the global and project layers loaded over the built
-//! in skills.
+//! the document, and the global and project layers loaded over it.
 
 use super::*;
 
@@ -11,8 +10,8 @@ pub(crate) fn global_agent_dir(app: &AppHandle) -> Result<PathBuf, String> {
         .map(|config| config.join(GLOBAL_DIR))
 }
 
-/// The global layer's folder in the app's config folder: `textus/`, laid out
-/// as a project's `.moxie/` is (agent.md, skills/, memory/).
+/// The global layer's folder in the app's config folder: `moxie/`, laid out
+/// as a project's `.moxie/` is (agent.md, memory/).
 pub(crate) const GLOBAL_DIR: &str = "moxie";
 
 /// Resolves the project folder, the sandbox for the file tools: the folder
@@ -59,9 +58,8 @@ pub(crate) fn project_root(doc_path: Option<&str>, root_override: Option<&str>) 
     resolve_root(doc_path, root_override).filter(|root| !crate::ai::project::is_too_broad(root))
 }
 
-/// Loads the merged agent workspace for a document: the built-in skills,
-/// then the global config folder, then the project folder's `.moxie/`
-/// layer on top.
+/// Loads the agent workspace for a document: the global config folder, then
+/// the project folder's `.moxie/` layer on top.
 pub fn load(
     app: &AppHandle,
     doc_path: Option<&str>,
@@ -87,24 +85,15 @@ pub(crate) fn load_from(
     load_layers(global_dir, doc_path, root_override)
 }
 
-/// The three skill layers: built-in < global < project, by name; a user
-/// skill replaces a built-in of the same name.
 pub(crate) fn load_layers(
     global_dir: Option<&Path>,
     doc_path: Option<&str>,
     root_override: Option<&str>,
 ) -> AgentWorkspace {
-    let mut ws = AgentWorkspace {
-        skills: builtin::skills().to_vec(),
-        ..AgentWorkspace::default()
-    };
+    let mut ws = AgentWorkspace::default();
 
     if let Some(global_dir) = global_dir {
-        let (instructions, skills) = read_layer(global_dir, SkillSource::Global);
-        ws.instructions.extend(instructions);
-        for skill in skills {
-            push_layer_skill(&mut ws.skills, skill);
-        }
+        ws.instructions = read_instructions(global_dir);
     }
 
     let resolved = resolve_root(doc_path, root_override);
@@ -123,31 +112,28 @@ pub(crate) fn load_layers(
         ws.style = crate::ai::project::read_style(root);
         ws.conventions = crate::ai::project::style_conventions(ws.style.as_deref());
         ws.library = crate::ai::project::read_library(root);
-        let (instructions, skills) = read_layer(&project_dir(root), SkillSource::Project);
-        ws.project_instructions = instructions;
-        // Project skills shadow same-named global and built-in ones.
-        for skill in skills {
-            push_layer_skill(&mut ws.skills, skill);
-        }
+        ws.project_instructions = read_instructions(&project_dir(root)).into_iter().next();
     }
     ws.memories = crate::ai::memory::MemoryDirs::new(global_dir, root.as_deref()).load();
 
     ws
 }
 
-pub(crate) fn listed(skills: Vec<AgentSkill>) -> Vec<AgentSkill> {
-    skills
+fn read_instructions(dir: &Path) -> Vec<String> {
+    std::fs::read_to_string(dir.join("agent.md"))
+        .ok()
+        .map(|text| strip_html_comments(&text).trim().to_string())
+        .filter(|text| !text.is_empty())
         .into_iter()
-        .filter(|s| s.invocation != Invocation::Hidden)
         .collect()
 }
 
-/// Guarantees the global config folder exists with its starter files; returns
-/// it. `template` is the starter agent.md, written only when there is none:
-/// all HTML comments, which never reach the model.
+/// Guarantees the global config folder exists with its starter agent.md;
+/// returns it. `template` is the starter agent.md, written only when there is
+/// none: all HTML comments, which never reach the model.
 pub(crate) fn ensure_global_layer(app: &AppHandle, template: &str) -> Result<PathBuf, String> {
     let dir = global_agent_dir(app)?;
-    std::fs::create_dir_all(dir.join("skills")).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let agent_md = dir.join("agent.md");
     if !agent_md.exists() {
         crate::atomic::write_sync(&agent_md, template).map_err(|e| e.to_string())?;

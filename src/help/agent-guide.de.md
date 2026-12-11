@@ -1,6 +1,6 @@
 # Anleitung zu den KI-Funktionen von Moxie
 
-Moxie bringt eine eingebaute KI fürs Schreiben mit, Moxie AI: Vervollständigung, Grammatikprüfung und Unterhaltungen, die dein Dokument lesen und überarbeiten. Diese Anleitung erklärt, wie du einen Dienst verbindest, was die KI-Funktionen können und wie du Moxie AI mit Projektordner, Stilprofil, Lexikon, Schreibanweisungen und Skills zu deinem eigenen Schreibassistenten machst.
+Moxie bringt eine eingebaute KI fürs Schreiben mit, Moxie AI: Vervollständigung, Grammatikprüfung und Unterhaltungen, die dein Dokument lesen und überarbeiten. Diese Anleitung erklärt, wie du einen Dienst verbindest, was die KI-Funktionen können und wie du Moxie AI mit Projektordner, Stilprofil, Lexikon und Schreibanweisungen zu deinem eigenen Schreibassistenten machst.
 
 ## Einen Dienst verbinden
 
@@ -96,7 +96,6 @@ Was Moxie AI über dich und deine Arbeit weiß, steht in ein paar einfachen Mark
 | **Lexikon** | Fakten zu Personen, Orten und Begriffen | `.moxie/library/` |
 | **Schreibanweisungen** | Feste Regeln für jede Unterhaltung | `agent.md` – global und pro Projekt |
 | **Gedächtnis** | Was sich Moxie AI aus deinen Unterhaltungen merkt | `memory/` im globalen Konfigurationsordner und daneben `projects/<Projekt>/memory/` für jedes Projekt |
-| **Skills** | Wiederverwendbare Anweisungen, die du mit `/name` aufrufst | `skills/` – global und pro Projekt |
 | **Globaler Konfigurationsordner** | Was für jedes Dokument gilt | Der Einstellungsordner der App |
 
 „Unterhaltungen“ meint im Folgenden den KI-Bereich und die Schnellfrage. So sieht ein ganzes Projekt auf einen Blick aus:
@@ -109,14 +108,12 @@ mein-roman/              ← der Projektordner
 └── .moxie/              ← die eigenen Einstellungen des Projekts
     ├── style.md         ← Stilprofil
     ├── agent.md         ← Schreibanweisungen für dieses Projekt
-    ├── library/
-    │   ├── lin-wan.md   ← ein Eintrag pro Figur, Ort oder Begriff
-    │   └── harbour-city.md
-    └── skills/
-        └── straffen.md  ← ein Skill pro Datei
+    └── library/
+        ├── lin-wan.md   ← ein Eintrag pro Figur, Ort oder Begriff
+        └── harbour-city.md
 ```
 
-Das Projektmenü legt `.moxie/` und die Dateien darin an, sobald du sie zum ersten Mal brauchst; nur Projekt-Skills fügst du von Hand hinzu. Text in `<!-- -->`-Kommentaren ist in all diesen Dateien eine Notiz für dich selbst und wird nie gesendet.
+Das Projektmenü legt `.moxie/` und die Dateien darin an, sobald du sie zum ersten Mal brauchst. Text in `<!-- -->`-Kommentaren ist in all diesen Dateien eine Notiz für dich selbst und wird nie gesendet.
 
 ### Der Projektordner
 
@@ -124,7 +121,7 @@ Das Projektmenü legt `.moxie/` und die Dateien darin an, sobald du sie zum erst
 
 - Moxie AI kann die Dateien darin auflisten, nach Namen finden, lesen und durchsuchen, um frühere Szenen einer Figur, einen Begriff oder deine Notizen zu finden: Textdateien (Markdown, reiner Text und ähnliche Formate) bis 16 MB, die es abschnittsweise liest, wenn sie lang sind, und den Text von PDF-, Word-, PowerPoint-, Tabellen-, EPUB- und RTF-Dateien. Mit einem Anbieter, der Bilder sehen kann, sieht es sich auch die PNG-, JPEG-, GIF- und WebP-Bilder darin an, bis 6 MB pro Bild. Versteckte Dateien und Ordner, was eine `.gitignore`- oder `.ignore`-Datei ausschließt (wie bei der Dateisuche in der Seitenleiste), Build- und Abhängigkeitsordner (etwa `node_modules`) und gescannte PDFs ohne Textebene bleiben außen vor.
 - Tippst du `@` ins Eingabefeld des Chats, hängst du eine seiner Dateien an deine Nachricht an.
-- Sein Ordner `.moxie/` enthält Stilprofil, Lexikon, Schreibanweisungen und Skills des Projekts.
+- Sein Ordner `.moxie/` enthält Stilprofil, Lexikon und Schreibanweisungen des Projekts.
 
 Die Leiste unter dem Kopf des KI-Bereichs zeigt den Namen des Projektordners; ein Klick darauf öffnet das **Projektmenü**. Liegt dein Material nicht neben dem Entwurf, klicke dort auf **Projektordner wählen…** (oder **Einstellungen > Moxie AI > Projektordner**). Der gewählte Ordner gilt für jedes Dokument – auch für ungespeicherte Entwürfe –, bis du **Keinen Projektordner verwenden** wählst.
 
@@ -202,36 +199,6 @@ Der Tab **Projekt** im KI-Bereich listet alles unter **Gedächtnis** auf, jeweil
 
 **Es lernt auch aus deinen Überarbeitungsentscheidungen.** Wenn du dieselbe Art von Änderung mehrmals ablehnst – 「」 zu “” gemacht, ein Wort gegen ein anderes getauscht, Sätze geteilt, ein Oxford-Komma eingefügt –, bietet Moxie AI nach der Durchsicht an, sie als Vorgabe zu merken: **Merken** speichert sie unter **Gedächtnis**, **Jetzt nicht** wartet auf mehr, und **Nicht mehr fragen** fragt nach dieser Art nicht mehr. Es fragt höchstens einmal am Tag, und gespeichert wird nur auf deinen Klick, auch wenn Automatisch merken aus ist. Gezählt wird nur eine kurze Notiz, welche Arten von Änderungen du angenommen oder abgelehnt hast – auf diesem Computer neben deinen Erinnerungen gespeichert und nie gesendet.
 
-### Skills (/name)
-
-**Ein Skill ist eine wiederverwendbare Sammlung von Anweisungen mit einem Namen** – „straffen“, „gliedern“, „Quellenangaben prüfen“ –, gespeichert in einer Markdown-Datei: oben ein Name und eine einzeilige Beschreibung, darunter die vollständigen Anweisungen.
-
-```markdown
----
-name: straffen
-description: Strafft die ausgewählte Passage, ohne ihre Bedeutung zu ändern
----
-
-Überarbeite den Text Satz für Satz: Streiche überflüssige Wörter,
-teile zu lange Sätze und bewahre Bedeutung und Ton des Originals.
-Gib nur den überarbeiteten Text aus.
-```
-
-Einen Skill kannst du auf zwei Arten verwenden:
-
-1. **Aufrufen**: Tippe `/` ins Eingabefeld des Chats und wähle ihn aus dem Menü, oder tippe seinen Namen und danach deine Bitte: `/straffen sieh dir das noch einmal an`.
-2. **Einfach fragen** (nur bei Anbietern mit Tool Calling): Moxie AI kennt Namen und Beschreibung jedes Skills; passt deine Anfrage zu einem, lädt Moxie AI von selbst die vollständigen Anweisungen und befolgt sie.
-
-War deine Bitte ein eigenes Vorgehen – Schritte, die du wieder brauchen wirst –, bietet Moxie AI unter seiner Antwort an, es als Skill zu behalten, für jedes Dokument oder nur für dieses Projekt. Gespeichert wird nur, wenn du es auswählst.
-
-Skills gibt es auf denselben zwei Ebenen wie Schreibanweisungen: globale Skills im Ordner `skills/` des globalen Konfigurationsordners (**Einstellungen > Erweiterungen > Skills > … > Skill importieren…** kopiert eine Skill-Datei dorthin), Projekt-Skills in `.moxie/skills/` (ein versteckter Ordner – im Finder von macOS blendet <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>.</kbd> ihn ein). Ein Projekt-Skill mit demselben Namen wie ein globaler ersetzt diesen.
-
-### Integrierte Skills
-
-Moxie bringt vier Skills mit. **Korrektur lesen** im Modus Prüfen prüft Rechtschreibung, Grammatik, Zeichensetzung und Zahlen nach den Regeln der Sprache des Textes. **Design entwerfen**, **Plugin bauen** und **Fähigkeit erstellen** unter **Einstellungen > Erweiterungen > Erstellen** machen nach deiner Beschreibung ein Editor-Design, ein kleines Plugin oder einen eigenen Skill. Weitere Skills – Ausbauen, Straffen, Übersetzen, Zusammenfassen, Kontinuität prüfen, E-Mail, Protokoll und andere – findest du unter **Einstellungen > Erweiterungen > Skills > Mehr holen**. Tipp `/` und wähl einen aus, oder gib seinen Namen in einer beliebigen Sprache der App ein: `/proofread`, `/校对` und `/校正` rufen denselben Skill auf. Moxie AI wählt auch selbst einen Skill, wenn deine Anfrage dazu passt. **Design entwerfen** schreibt das CSS des Designs in die Antwort: **Dieses Design verwenden** darunter installiert es; oder speichere es als .css-Datei und importiere es mit **Einstellungen > Editor & Design > CSS importieren…**.
-
-Die integrierten Skills stehen unter **Einstellungen > Moxie AI > Integrierte Skills** und sind immer aktiv. **Anpassen…** kopiert einen Skill in den Ordner `skills/` des globalen Konfigurationsordners und öffnet die Kopie, damit du seine Anweisungen ändern kannst; ab dann läuft deine Kopie. **Zurücksetzen** löscht die Kopie und stellt die integrierte Fassung wieder her. **Einstellungen > Erweiterungen > Skills** listet die Skills auf, die du hinzugefügt hast. Jeder zeigt die Modi, in denen er arbeitet – ein Klick ändert sie –, und sein Schalter schaltet ihn vorerst aus; die Modi bleiben erhalten, bis du ihn wieder einschaltest. Ein eigener Skill mit dem Namen eines integrierten ersetzt diesen.
-
 ### Schreibkonventionen
 
 **Einstellungen > Moxie AI > Schreibassistenz > Schreibkonventionen** legt fest, welchen Regeln für Zeichensetzung, Leerzeichen und Zahlen Moxie AI und die Grammatikprüfung folgen. **Automatisch** wendet die nationale Norm an, wo eine Sprache eine hat (etwa GB/T für vereinfachtes Chinesisch oder JTF für Japanisch); sonst folgt es dem, was dein Dokument schon überwiegend tut, und weist nur auf Uneinheitliches hin. Wählst du ein Profil, zum Beispiel **Deutschland · DIN 5008** oder **Schweiz**, werden Dokumente in dieser Sprache danach geprüft.
@@ -246,13 +213,11 @@ conventions: zh-Hans-CN/fiction, en-GB/govuk
 
 ### Der globale Konfigurationsordner
 
-**Der globale Konfigurationsordner enthält, was für jedes Dokument gilt**: deine globale `agent.md` und deine globalen Skills. Er gehört zur App, nicht zu einem Projekt; **Einstellungen > Moxie AI > Globaler Konfigurationsordner > Anzeigen** zeigt ihn.
+**Der globale Konfigurationsordner enthält, was für jedes Dokument gilt**: deine globale `agent.md`. Er gehört zur App, nicht zu einem Projekt; **Einstellungen > Moxie AI > Globaler Konfigurationsordner > Anzeigen** zeigt ihn.
 
 ```
 agent/                ← der globale Konfigurationsordner
-├── agent.md          ← globale Schreibanweisungen
-└── skills/
-    └── gliedern.md   ← ein globaler Skill
+└── agent.md          ← globale Schreibanweisungen
 ```
 
 Ein globales Stilprofil oder Lexikon gibt es nicht: Beide beschreiben ein bestimmtes Werk und gehören deshalb zu einem Projekt.
@@ -266,10 +231,9 @@ Ein globales Stilprofil oder Lexikon gibt es nicht: Beide beschreiben ein bestim
 | Lexikoneinträge, die vorkommen | ✓ | ✓ | |
 | Schreibanweisungen | ✓ | | |
 | Was sich Moxie AI gemerkt hat | ✓ | | |
-| Skills | ✓ | | |
 | Tonfall der Vervollständigung (Einstellungen) | | ✓ | |
 
-- **Erst global, dann Projekt.** Schreibanweisungen beider Ebenen werden gesendet, die des Projekts zuletzt, und bei einem Widerspruch gelten die des Projekts. Ein Projekt-Skill ersetzt einen globalen Skill gleichen Namens.
+- **Erst global, dann Projekt.** Schreibanweisungen beider Ebenen werden gesendet, die des Projekts zuletzt, und bei einem Widerspruch gelten die des Projekts.
 - **Immer nur ein Projektordner.** Nur dessen `.moxie/` zählt: Hast du einen Projektordner gewählt, wird ein `.moxie/` neben dem Dokument nicht gelesen.
 - **Kein Neustart nötig.** Bearbeite eine dieser Dateien, und die nächste Anfrage verwendet die neue Fassung (die Vervollständigung nach etwa zehn Sekunden).
 
@@ -278,7 +242,6 @@ Ein globales Stilprofil oder Lexikon gibt es nicht: Beide beschreiben ein bestim
 - Wie dein Text klingen soll → das **Stilprofil**.
 - Wer ist wer, was ist was → das **Lexikon**.
 - Was Moxie AI in einer Unterhaltung wissen oder immer tun soll → die **Schreibanweisungen**.
-- Eine Aufgabe, um die du immer wieder bittest → ein **Skill**.
 - Notizen, Recherche, frühere Kapitel → normale Dateien im **Projektordner**; Moxie AI liest sie, wenn eine Anfrage sie braucht.
 
 ## Moxie AI ausschalten

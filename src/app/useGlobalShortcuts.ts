@@ -1,4 +1,3 @@
-import { heldByPlugin } from "../plugins/contributions/editor-key-capture";
 import { useEffect } from "react";
 import { cycleRegion, trackRegionFocus } from "./regions";
 import { useSettings, type HeadingAction } from "../prefs/SettingsContext";
@@ -109,7 +108,6 @@ export function useGlobalShortcuts(opts: {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.defaultPrevented || isImeKeydown(e)) return;
-      if (heldByPlugin(e)) return;
       const combo = comboFromEvent(e);
       if (!combo) return;
       const { shortcuts } = settings;
@@ -249,14 +247,14 @@ export function useGlobalShortcuts(opts: {
         setSettings({ typewriterMode: !settings.typewriterMode });
       } else {
         // A command added from outside, on a combo the app hasn't taken.
-        const command = commandForCombo(combo, settings.commandShortcuts);
+        const command = commandForCombo(combo);
         if (command) {
           e.preventDefault();
           command.run();
         }
       }
     }
-    // Capture phase, so an editor plugin stopping the event can't eat Ctrl+F.
+    // Capture phase, so the editor stopping the event can't eat Ctrl+F.
     window.addEventListener("keydown", onKeyDown, true);
     const untrack = trackRegionFocus();
     return () => {

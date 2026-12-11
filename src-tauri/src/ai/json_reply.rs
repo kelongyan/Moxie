@@ -1,6 +1,6 @@
 //! The JSON a model's reply carries, however it is wrapped - a code fence,
 //! a sentence before or after it. Every request that asks a model for a
-//! JSON answer in plain text reads it here: the memory pass, the skill
+//! JSON answer in plain text reads it here: the memory pass, the
 //! offer, Research's genre, questions and opening.
 
 use serde::de::DeserializeOwned;

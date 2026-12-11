@@ -6,12 +6,11 @@ import type { DocTab } from "./doc-tabs";
  */
 
 /** Whether autosave may give an untitled tab a file of its own: a plain
- *  draft with something besides whitespace in it. Guides, plugin views and
- *  Word imports (whose Save As suggests a place of its own) are left out. */
+ *  draft with something besides whitespace in it. Guides and Word imports
+ *  (whose Save As suggests a place of its own) are left out. */
 export function untitledAutosavable(tab: DocTab): boolean {
   return (
     !tab.path &&
-    !tab.view &&
     !tab.helpDoc &&
     !tab.importedFrom &&
     // Stops at the first visible character, not a copy of the document.

@@ -1,6 +1,6 @@
-//! Every command the frontend can invoke, plugin commands first. One list
-//! for both targets: commands gated #[cfg(desktop)] are not registered on
-//! iOS, where the frontend never calls them.
+//! Every command the frontend can invoke. One list for both targets: commands
+//! gated #[cfg(desktop)] are not registered on iOS, where the frontend never
+//! calls them.
 
 use super::*;
 use ai::client::{ai_complete, ai_grammar_check, fetch_agent_models, set_ai_proxy};
@@ -32,11 +32,10 @@ use commands::fs::{
 use commands::image_host::upload_image;
 #[cfg(desktop)]
 use commands::session::{cancel_session_quit, update_session_paths};
-use commands::theme_gallery::{theme_gallery_catalog, theme_gallery_css, theme_gallery_preview};
 use commands::themes::{delete_theme, load_theme_css, save_theme_css};
 
 pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
-    crate::with_plugin_commands![
+    tauri::generate_handler![
         // Shared: desktop and iOS.
         take_pending_window_paths,
         take_pending_open_paths,
@@ -80,9 +79,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         save_theme_css,
         load_theme_css,
         delete_theme,
-        theme_gallery_catalog,
-        theme_gallery_css,
-        theme_gallery_preview,
         codex_login,
         codex_auth_status,
         codex_logout,
@@ -115,15 +111,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         crate::ai::conventions::conventions_check_document,
         crate::ai::conventions::measure_text,
         crate::ai::workspace::ensure_global_agent_md,
-        crate::ai::workspace::import_agent_skill,
-        crate::ai::workspace::list_skills,
-        crate::ai::workspace::delete_global_skill,
-        crate::ai::workspace::customize_builtin_skill,
-        crate::ai::workspace::reset_builtin_skill,
-        crate::ai::workspace::set_skill_modes,
-        crate::ai::workspace::set_skill_off,
-        crate::ai::workspace::save_written_skill,
-        crate::ai::builtin::builtin_skills_attribution,
         crate::ai::project::list_project_files,
         crate::ai::project::read_project_file,
         crate::ai::project::ensure_project_file,
@@ -137,8 +124,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         crate::ai::memory::memory_remember,
         crate::ai::memory::memory_pass,
         crate::ai::memory::memory_restore,
-        crate::ai::memory::save_offered_skill,
-        crate::ai::memory::ai_offer_skill,
         crate::ai::next_message::suggest_next_message,
         crate::ai::doc_title::suggest_doc_title,
         crate::ai::memory::revision_choices_read,
@@ -165,16 +150,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::own_notes::own_notes_read,
         commands::own_notes::own_notes_write,
         distribution::app_distribution,
-        #[cfg(desktop)]
-        background::tray::set_tray_plugin_items,
-        #[cfg(desktop)]
-        background::tray::take_pending_plugin_command,
-        #[cfg(desktop)]
-        mcp::mcp_status,
-        #[cfg(desktop)]
-        mcp::mcp_restart,
-        #[cfg(desktop)]
-        mcp::mcp_try,
         // iOS only: rename and delete in the document list.
         #[cfg(mobile)]
         commands::documents::rename_entry,
@@ -190,12 +165,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         take_pending_open_folder,
         #[cfg(desktop)]
         commands::folder::pick_open_folder,
-        #[cfg(desktop)]
-        plugins::install::plugin_pick_package,
-        #[cfg(desktop)]
-        plugins::scripts::plugin_open_scripts_dir,
-        #[cfg(desktop)]
-        menu::set_plugin_menu,
         #[cfg(desktop)]
         commands::tree_ops::tree_create_document,
         #[cfg(desktop)]
@@ -235,33 +204,11 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         #[cfg(desktop)]
         tab_drag::start_floating_tab_drag,
         #[cfg(desktop)]
-        commands::floating_window::floating_desktop_supported,
-        #[cfg(desktop)]
-        commands::floating_window::open_floating_window,
-        #[cfg(desktop)]
-        commands::floating_window::close_floating_window,
-        #[cfg(desktop)]
-        commands::floating_window::resize_floating_window,
-        #[cfg(desktop)]
-        commands::floating_window::floating_window_position,
-        #[cfg(desktop)]
-        commands::floating_window::show_floating_owner,
-        #[cfg(desktop)]
         commands::chat_window::detach_chat_window,
         #[cfg(desktop)]
         commands::chat_window::take_chat_handoff,
         #[cfg(desktop)]
         commands::chat_window::close_chat_window,
-        #[cfg(desktop)]
-        commands::web_page::web_page_show,
-        #[cfg(desktop)]
-        commands::web_page::web_page_hide,
-        #[cfg(desktop)]
-        commands::web_page::web_page_close,
-        #[cfg(desktop)]
-        commands::web_page::web_page_navigate,
-        #[cfg(desktop)]
-        commands::web_page::web_page_reload,
         #[cfg(desktop)]
         commands::chat_window::focus_chat_window,
         #[cfg(desktop)]
@@ -270,28 +217,11 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::native_edit::edit_natively,
         #[cfg(desktop)]
         commands::clipboard::clipboard_text,
-        commands::input_source::set_roman_input,
         commands::system_info::system_info,
         commands::fonts::system_font_families,
         commands::system_info::send_problem_report,
         #[cfg(desktop)]
         background::background_status,
-        #[cfg(desktop)]
-        schedule::schedule_set,
-        #[cfg(desktop)]
-        schedule::schedule_clear,
-        #[cfg(desktop)]
-        schedule::schedule_list,
-        #[cfg(desktop)]
-        schedule::host::schedule_take_runs,
-        #[cfg(desktop)]
-        schedule::host::background_host_idle,
-        #[cfg(desktop)]
-        schedule::notify::notify_show,
-        #[cfg(desktop)]
-        schedule::notify::notify_take_open,
-        #[cfg(desktop)]
-        schedule::app_state::app_state,
         #[cfg(desktop)]
         update_session_paths,
         #[cfg(desktop)]

@@ -1,7 +1,7 @@
 /**
- * Writes and parses the tagged chat message: the typed prose plus selection,
- * attachments and skill blocks. The tagged string is what the model sees and
- * history replays; the transcript parses it back to prose and chips.
+ * Writes and parses the tagged chat message: the typed prose plus selection
+ * and attachments. The tagged string is what the model sees and history
+ * replays; the transcript parses it back to prose and chips.
  */
 
 import { escapeHtml } from "../../utils/html";
@@ -29,29 +29,6 @@ export function attachedFileBlock(
   return `<attached-file name="${name}"${where}>\n${content}\n</attached-file>`;
 }
 
-/** Wraps a skill the user called with /name: its instructions, marked as
- *  already loaded. `typed` is an alias they typed, shown in the transcript;
- *  with no prompt (a built-in the backend expands) the block is empty. */
-export function skillBlock(
-  name: string,
-  prompt: string,
-  typed?: string,
-): string {
-  const attr =
-    typed && typed !== `/${name}` ? ` typed="${escapeHtml(typed)}"` : "";
-  return prompt
-    ? `<skill name="${name}"${attr}>\n${prompt}\n</skill>`
-    : `<skill name="${name}"${attr}></skill>`;
-}
-
-function unescapeAttr(text: string): string {
-  return text
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
-}
-
 /** The message with every context block stripped and nothing parsed out -
  *  for callers that only want the prose, like the history list's title. */
 export function userMessageBody(text: string): string {
@@ -59,8 +36,7 @@ export function userMessageBody(text: string): string {
 }
 
 export interface ParsedUserMessage {
-  /** What the user actually typed, with the context blocks removed - a
-   *  skill's expanded instructions folded back into the /name they typed. */
+  /** What the user actually typed, with the context blocks removed. */
   body: string;
   /** The <selected-text> block's content, if the message carried one. */
   selection: string | null;
@@ -72,9 +48,6 @@ const SELECTED_TEXT = /<selected-text>\n?([\s\S]*?)\n?<\/selected-text>\n*/;
 const CURSOR = /<cursor>\n?[\s\S]*?\n?<\/cursor>\n*/;
 const ATTACHED_FILE =
   /<attached-file name="([^"]*)"(?: path="[^"]*")?>\n?[\s\S]*?\n?<\/attached-file>\n*/g;
-const SKILL =
-  /<skill name="([^"]*)"(?: typed="([^"]*)")?>(?:\n?[\s\S]*?\n?)?<\/skill>\n*/;
-
 export function parseUserMessage(text: string): ParsedUserMessage {
   const attachments: string[] = [];
   let body = text.replace(ATTACHED_FILE, (_full, name: string) => {
@@ -83,12 +56,6 @@ export function parseUserMessage(text: string): ParsedUserMessage {
   });
 
   body = body.replace(CURSOR, "");
-  // A /name skill went out with its whole prompt; the user typed the name.
-  body = body.replace(
-    SKILL,
-    (_full, name: string, typed: string | undefined) =>
-      `${typed ? unescapeAttr(typed) : `/${name}`} `,
-  );
 
   let selection: string | null = null;
   const selectionMatch = SELECTED_TEXT.exec(body);

@@ -20,7 +20,7 @@ import { useSourceModes } from "./useSourceModes";
 import { useTabRemoval } from "./close-flow";
 import { folderTabsToClose } from "./close-folder";
 import { usePracticeTab } from "./onboarding-wiring";
-import { usePluginWindow } from "../plugins/usePluginWindow";
+import { setWindowFolderSource } from "../platform/window-folder";
 import type { WindowShell } from "./useWindowShell";
 import type { Settings } from "../prefs/SettingsContext";
 import type { Strings } from "../i18n/strings";
@@ -92,24 +92,15 @@ export function useWindowDocuments({
   });
   useLastCarets(tabs, activeTabId, settings.restoreSessionOnStartup);
   const folderRoot = openFolder.folder ?? openFolder.treeRoot;
-  // `[[` lists the folder's notes while no plugin completes it.
+  useEffect(() => {
+    setWindowFolderSource(() => folderRoot);
+    return () => setWindowFolderSource(null);
+  }, [folderRoot]);
+  // `[[` lists the folder's notes.
   useEffect(() => {
     setNoteCompletionRoot(folderRoot);
     return registerNoteCompletion(() => t.completionNotes);
   }, [folderRoot, t]);
-  usePluginWindow({
-    t,
-    language: settings.language,
-    rootPath: folderRoot,
-    activePath: activeTab.path,
-    tabState,
-    openPathInTab: opening.openPathInTab,
-    openFile: opening.openFile,
-    // Defined below; read when a plugin asks.
-    saveActiveTab: () => saving.saveTab(activeTab.id),
-    closeActiveTab: () => requestCloseTab(activeTab.id),
-  });
-
   const { openHelpTab } = useHelpTabs({
     tabState,
     language: settings.language,

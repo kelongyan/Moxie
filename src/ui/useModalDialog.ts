@@ -36,8 +36,8 @@ export function useModalDialog(
     const dialog = ref.current;
     if (!dialog) return;
     const previous = document.activeElement;
-    // focus() alone puts a contenteditable's caret at its start, so a plugin's
-    // dialog would write at the top of the document.
+    // focus() alone puts a contenteditable's caret at its start, so a dialog
+    // would write at the top of the document.
     const selection = window.getSelection();
     const caret =
       previous instanceof HTMLElement &&

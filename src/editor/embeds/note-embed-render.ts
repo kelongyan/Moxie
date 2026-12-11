@@ -11,11 +11,10 @@ import { basename, isNoteFile, noteStem } from "../../utils/path";
 import { showDocImage } from "../images/image-plugin";
 import { renderDocumentHtml } from "../markdown/render-html";
 import { embedProvider, type EmbedKind } from "./embed-sources";
-import { drawEmbeddedBlocks } from "./embed-plugin-blocks";
 
 /**
  * A note's, a section's or a block's `![[embed]]`, drawn read-only from what
- * the plugin that owns its kind gives. Embeds inside are drawn the same way,
+ * the provider that owns its kind gives. Embeds inside are drawn the same way,
  * at most MAX_DEPTH deep and never one already on the way down: those, and
  * anything that can't be drawn, show as a chip with the link's name.
  */
@@ -167,7 +166,6 @@ export async function fillEmbed(
     const src = img.getAttribute("src");
     if (src) showDocImage(img, src, found.path);
   }
-  drawEmbeddedBlocks(body, found.path, place.signal);
   replaceText(body, WIKILINK, (source) => {
     const span = document.createElement("span");
     span.className = "wikilink";

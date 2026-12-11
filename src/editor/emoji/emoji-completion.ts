@@ -25,7 +25,7 @@ export function addEmojiCompletion(heading: () => string): void {
     id: "textus.emoji",
     owner: "core",
     where: "text",
-    // Left to a plugin listing emoji itself (Quick Insert).
+    // Left out when another source matches from the same place.
     fallback: true,
     pattern: /(?:^|[\s(])(:([a-z0-9_+-]{2,}))$/,
     replaceGroup: 1,

@@ -1,6 +1,6 @@
 /** Keys macOS takes before any app sees them (Show/Hide Dock, Spotlight,
  *  app switching, Hide, Minimize, Quit, Force Quit, Lock Screen, emoji),
- *  as comboFromEvent names them. A plugin's or user's key here never fires. */
+ *  as comboFromEvent names them. A user's key here never fires. */
 const MAC_SYSTEM_COMBOS = new Set([
   "mod+alt+d",
   "mod+space",

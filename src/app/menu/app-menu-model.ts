@@ -1,11 +1,9 @@
 import type { Strings } from "../../i18n/strings";
 import type { Shortcuts } from "../../prefs/SettingsContext";
-import { type PluginMenuEntry } from "./plugin-menu";
 
 import {
   exportEntries,
   formatEntries,
-  pluginsMenu,
   recentEntries,
 } from "./app-menu-sections";
 /**
@@ -62,9 +60,7 @@ export type NativeMenuId =
   | "help-community"
   | "help-report"
   | "help-tutorials"
-  | "manage-plugins"
   | "command-palette"
-  | `plugin-command:${string}`
   // Phone menu only, with no native counterpart.
   | "share"
   | "documents";
@@ -162,7 +158,6 @@ export function buildAppMenu(
   shortcuts: Shortcuts,
   recents: RecentLists,
   checks: MenuChecks = {},
-  plugins: readonly PluginMenuEntry[] = [],
 ): MenuNode[] {
   const mode = viewModeChecks(checks);
   return [
@@ -355,7 +350,6 @@ export function buildAppMenu(
         },
       ],
     },
-    ...pluginsMenu(t, plugins),
     {
       label: t.menuHelp,
       submenu: [
@@ -412,7 +406,6 @@ export function menuBarSections(menu: MenuNode[]): MenuBarSection[] {
 export function buildMobileMenu(
   t: Strings,
   checks: MenuChecks = {},
-  plugins: readonly PluginMenuEntry[] = [],
   /** Moxie AI is offered on this install. */
   ai = true,
 ): MenuNode[] {
@@ -449,7 +442,6 @@ export function buildMobileMenu(
         ]
       : []),
     "separator",
-    ...pluginsMenu(t, plugins),
     { label: t.menuSettings, action: { native: "settings" } },
   ];
 }

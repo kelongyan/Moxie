@@ -1,12 +1,9 @@
 //! The running app's side of `textus`: a listener started in setup that
-//! answers plugin tools and skills itself and hands the rest (commands,
-//! plugins, themes, export) to a window, which answers with `cli_respond`.
+//! hands commands, themes and export to a window, which answers with
+//! `cli_respond`.
 
 use super::ipc::{self, Answer, Request};
-use super::tool_args::{self, LIST_TOOLS, PLUGIN_PREFIX};
-use crate::plugins::ai_tools::{call_tool, offered_tools, short_name, PluginAiTool};
 use serde::Serialize;
-use serde_json::json;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -15,8 +12,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::oneshot;
 
-/// How long a window may take: turning a plugin on waits for the user to
-/// grant its permissions.
+/// How long a window may take.
 const WINDOW_ANSWERS_WITHIN: Duration = Duration::from_secs(600);
 /// How long a window has to open and start listening.
 const WINDOW_READY_WITHIN: Duration = Duration::from_secs(30);
@@ -151,127 +147,14 @@ async fn listen(app: AppHandle) {
 }
 
 async fn handle(app: AppHandle, request: Request) -> Answer {
-    if request.command == LIST_TOOLS {
-        return Answer::ok(tool_lines(&tools(&app)));
-    }
-    if let Some(word) = request.command.strip_prefix(PLUGIN_PREFIX) {
-        return plugin_tool(&app, word, &request.args).await;
-    }
     match request.command.as_str() {
-        "skill" => skills(&app, &request).await,
         "export" => export(&app, request).await,
-        "commands" | "plugin" | "theme" => in_window(&app, request).await,
+        "commands" | "theme" => in_window(&app, request).await,
         other => Answer::fail(format!("'{other}' is not a textus command."), 2),
     }
 }
 
-/// Each plugin tool once, though every window offers its plugins' tools.
-fn tools(app: &AppHandle) -> Vec<(String, PluginAiTool)> {
-    let mut seen = Vec::new();
-    let mut tools = offered_tools(app);
-    tools.retain(|(_, t)| {
-        let key = (t.plugin.clone(), t.name.clone());
-        let new = !seen.contains(&key);
-        seen.push(key);
-        new
-    });
-    tools.sort_by(|a, b| (&a.1.plugin, &a.1.name).cmp(&(&b.1.plugin, &b.1.name)));
-    tools
-}
-
-/// `textus help`'s plugin lines: `  word-count count   Counts words.`
-pub(super) fn tool_lines(tools: &[(String, PluginAiTool)]) -> String {
-    let names: Vec<String> = tools
-        .iter()
-        .map(|(_, t)| format!("{} {}", short_name(&t.plugin), t.name))
-        .collect();
-    let width = names.iter().map(String::len).max().unwrap_or(0);
-    names
-        .iter()
-        .zip(tools)
-        .map(|(name, (_, t))| {
-            let summary = t.description.lines().next().unwrap_or_default();
-            format!("  {name:width$}  {summary}\n")
-        })
-        .collect()
-}
-
 static CALLS: AtomicU64 = AtomicU64::new(0);
-
-async fn plugin_tool(app: &AppHandle, word: &str, args: &[String]) -> Answer {
-    let tools: Vec<_> = tools(app)
-        .into_iter()
-        .filter(|(_, t)| short_name(&t.plugin) == word)
-        .collect();
-    if tools.is_empty() {
-        return Answer::fail(
-            format!("'{word}' is not a textus command or a plugin's. See 'textus help'."),
-            2,
-        );
-    }
-    let help = args.iter().any(|a| a == "--help" || a == "-h");
-    let Some((window, tool)) = args
-        .first()
-        .and_then(|name| tools.iter().find(|(_, t)| &t.name == name))
-    else {
-        let list = format!(
-            "Usage: textus {word} <tool>\n\nTools:\n{}",
-            tool_lines(&tools)
-        );
-        return if help {
-            Answer::ok(list)
-        } else {
-            Answer::fail(list, 2)
-        };
-    };
-    if help {
-        return Answer::ok(tool_args::usage(
-            &tool.plugin,
-            &tool.name,
-            &tool.description,
-            &tool.parameters,
-        ));
-    }
-    let arguments = match tool_args::arguments(&tool.parameters, &args[1..]) {
-        Ok(arguments) => arguments,
-        Err(why) => {
-            return Answer::fail(
-                format!("{why} See 'textus {word} {} --help'.", tool.name),
-                2,
-            )
-        }
-    };
-    let id = format!("cli-{}", CALLS.fetch_add(1, Ordering::Relaxed));
-    match call_tool(app, window, tool, id, arguments).await {
-        Ok(text) => Answer::ok(text),
-        Err(why) => Answer::fail(why, 1),
-    }
-}
-
-async fn skills(app: &AppHandle, request: &Request) -> Answer {
-    if request.args.iter().map(String::as_str).ne(["list"]) {
-        return Answer::fail("Usage: textus skill list", 2);
-    }
-    let skills = crate::ai::workspace::list_skills(app.clone(), None, None).await;
-    if request.json {
-        let list: Vec<_> = skills
-            .iter()
-            .map(|s| json!({ "name": s.name, "description": s.description, "off": s.off }))
-            .collect();
-        return Answer::ok(json!(list).to_string());
-    }
-    let width = skills.iter().map(|s| s.name.len()).max().unwrap_or(0);
-    Answer::ok(
-        skills
-            .iter()
-            .map(|s| {
-                let off = if s.off { " (off)" } else { "" };
-                let line = s.description.lines().next().unwrap_or_default();
-                format!("{:width$}  {line}{off}\n", s.name)
-            })
-            .collect::<String>(),
-    )
-}
 
 /// Hands the request to a window and waits for its answer.
 async fn in_window(app: &AppHandle, request: Request) -> Answer {
@@ -370,10 +253,7 @@ async fn export(app: &AppHandle, request: Request) -> Answer {
     } else if written(&job.out).await {
         Answer::ok(target)
     } else {
-        Answer::fail(
-            "The export didn't finish; Moxie says why in its window.",
-            1,
-        )
+        Answer::fail("The export didn't finish; Moxie says why in its window.", 1)
     };
     crate::commands::export::set_cli_export_target(None);
     answer

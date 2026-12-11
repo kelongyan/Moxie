@@ -17,7 +17,6 @@ import {
   type MenuNode,
 } from "./app-menu-model";
 import { nativeMenuAccelerators, nativeMenuLabels } from "./native-menu-text";
-import { pluginMenuNodes } from "./plugin-menu";
 import { readdirSync, readFileSync } from "node:fs";
 
 /**
@@ -186,17 +185,11 @@ describe("the View menu's on/off items", () => {
     expect(buildMobileMenu(t)[0]).toMatchObject({ label: t.menuDocuments });
   });
 
-  it("give the phone its plugins' commands, and Moxie AI only where it is offered", () => {
-    const plugins = [{ label: "New Quick Note…", command: "notes.new" }];
-    const phone = flatten(buildMobileMenu(t, {}, plugins));
-    expect(
-      phone.find((item) => item.label === "New Quick Note…")?.action,
-    ).toEqual({ native: "plugin-command:notes.new" });
-    expect(phone.map((item) => item.label)).toContain(t.menuManagePlugins);
+  it("offers Moxie AI on the phone only where it is offered", () => {
+    const phone = flatten(buildMobileMenu(t));
     expect(phone.map((item) => item.label)).toContain(t.menuMoxieAi);
-    const china = flatten(buildMobileMenu(t, {}, plugins, false));
+    const china = flatten(buildMobileMenu(t, {}, false));
     expect(china.map((item) => item.label)).not.toContain(t.menuMoxieAi);
-    expect(china.map((item) => item.label)).toContain(t.menuManagePlugins);
   });
 
   it("send the macOS bar every native on/off item by id", () => {
@@ -362,17 +355,5 @@ describe("the menu ids", () => {
     );
     expect(ids.length).toBeGreaterThan(20);
     expect(ids.filter((id) => !known(id))).toEqual([]);
-  });
-
-  it("put a plugin's several commands in a submenu of its name, one alone as it is", () => {
-    const nodes = pluginMenuNodes([
-      { command: "w.new", label: "New database", group: "Workspace" },
-      { command: "a.go", label: "Desk Pet", group: "Desk Pet" },
-      { command: "w.page", label: "New sub-page", group: "Workspace" },
-    ]);
-    expect(nodes.map((n) => [n.label, n.submenu?.length ?? 0])).toEqual([
-      ["Desk Pet", 0],
-      ["Workspace", 2],
-    ]);
   });
 });

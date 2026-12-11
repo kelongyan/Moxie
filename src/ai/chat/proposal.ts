@@ -1,14 +1,7 @@
 import { normalizeMathDelimiters } from "../../utils/markdown-math";
 import { withoutCitationMarkers } from "../citation-markers";
-import { skillBlock } from "./user-message";
-import { SKILL_COMMAND } from "./skill-syntax";
 import { parseImageProposal } from "../revision/generated-images";
-import {
-  EDIT_ACTIONS,
-  type AgentSkill,
-  type EditAction,
-  type EditProposal,
-} from "../types";
+import { EDIT_ACTIONS, type EditAction, type EditProposal } from "../types";
 
 /**
  * A propose_edit tool call's arguments as a validated EditProposal, or null
@@ -71,28 +64,4 @@ export function parseToolProposal(
   if (name === "propose_edit") return parseProposal(argumentsJson);
   if (name === "generate_image") return parseImageProposal(argumentsJson);
   return null;
-}
-
-/**
- * Resolves a leading /name skill invocation: the skill's prompt goes in a
- * <skill> block marked as loaded, so the model doesn't call use_skill again.
- * A slash token that names no skill is left alone. `resolveName` maps IME
- * slashes (`／`, `、`, `・`) and aliases to the canonical name.
- */
-export function resolveSkillMessage(
-  message: string,
-  skills: AgentSkill[],
-  resolveName?: (token: string) => string | null,
-): string {
-  const m = SKILL_COMMAND.exec(message);
-  if (!m) return message;
-  const token = m[1];
-  const name = skills.some((s) => s.name === token)
-    ? token
-    : (resolveName?.(token) ?? null);
-  if (!name) return message;
-  const prompt = skills.find((s) => s.name === name)?.prompt ?? "";
-  const body = skillBlock(name, prompt, `/${token}`);
-  const rest = m[2]?.trim();
-  return rest ? `${body}\n\n${rest}` : body;
 }

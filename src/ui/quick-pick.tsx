@@ -12,13 +12,13 @@ import {
 } from "../utils/list-filter";
 
 /** A list to choose one item from, or several ticked, filtered by what is
- *  typed: the command palette's and a plugin's textus.ui.pick. Requests queue. */
+ *  typed. Requests queue. */
 export interface QuickPickItem {
   label: string;
   description?: string;
   /** A second line under it. */
   detail?: string;
-  /** What the plugin gets back; the label if left out. */
+  /** What the caller gets back; the label if left out. */
   value?: unknown;
   /** With `multiple`: ticked to start with. */
   picked?: boolean;

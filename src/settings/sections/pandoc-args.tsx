@@ -4,7 +4,7 @@ import {
   PANDOC_ARGS_FORMATS,
   type PandocArgsFormat,
 } from "../../prefs/settings-values";
-import { joinCommandLine, splitCommandLine } from "../../prefs/mcp";
+import { joinCommandLine, splitCommandLine } from "../../prefs/command-line";
 import { exportDoc } from "../../platform/ipc";
 import type { Strings } from "../../i18n/strings";
 import { Select } from "../../ui/Select";

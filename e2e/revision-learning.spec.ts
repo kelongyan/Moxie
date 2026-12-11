@@ -27,7 +27,6 @@ function proposal(id: string, anchor: string, text: string) {
 const workspace = (items: unknown[]) => ({
   instructions: [],
   project_instructions: "",
-  skills: [],
   root: null,
   style: null,
   library: [],

@@ -1,13 +1,6 @@
 import { currentStrings } from "../i18n/current";
 import type { Settings } from "../prefs/SettingsContext";
 import { BUILTIN_CONTENT_THEMES } from "../theme/builtin-themes";
-import {
-  installPlugin,
-  loadPlugins,
-  setPluginEnabled,
-} from "../plugins/manager";
-import { pluginName, pluginsSnapshot } from "../plugins/store/plugin-records";
-import { installFromCatalog, loadCatalog } from "../plugins/store/catalog";
 import { emitToWindow } from "../platform/events";
 import { thisWindow } from "../platform/this-window";
 import { runCommand } from "./commands";
@@ -15,9 +8,8 @@ import { runMenuAction } from "./menu/app-menu-actions";
 import { paletteNow, type PaletteEntry } from "./command-palette";
 
 /**
- * The `moxie` commands a window answers: the command palette, plugins,
- * themes and export. Rust's listener (src-tauri/src/cli/app.rs) hands them
- * over; plugins' tools and skills it answers itself.
+ * The `moxie` commands a window answers: the command palette, themes and
+ * export. Rust's listener (src-tauri/src/cli/app.rs) hands them over.
  */
 
 /** Shape shared with CliRequestEvent in src-tauri/src/cli/app.rs. */
@@ -75,7 +67,7 @@ export function rows(
 export function entryId({ run }: PaletteEntry): string {
   if ("command" in run) return run.command;
   if ("local" in run.menu) return run.menu.local;
-  return run.menu.native.replace(/^plugin-command:/, "");
+  return run.menu.native;
 }
 
 const commands: Handler = async (request) => {
@@ -126,55 +118,6 @@ const theme: Handler = async (request, window) => {
   return ok("");
 };
 
-/** A path the user typed, against the terminal's folder. */
-export function againstCwd(path: string, cwd: string): string {
-  if (/^([a-zA-Z]:)?[\\/]/.test(path)) return path;
-  const sep = cwd.includes("\\") && !cwd.includes("/") ? "\\" : "/";
-  return `${cwd.replace(/[\\/]+$/, "")}${sep}${path}`;
-}
-
-const plugin: Handler = async (request) => {
-  const [verb = "list", id, ...rest] = request.args;
-  if (verb === "list" && id === undefined) {
-    await loadPlugins();
-    return rows(
-      request,
-      pluginsSnapshot().records.map((r) => ({
-        id: r.id,
-        version: r.manifest?.version ?? "",
-        status: r.status,
-        name: pluginName(r),
-      })),
-    );
-  }
-  if (
-    !id ||
-    rest.length > 0 ||
-    !["install", "enable", "disable"].includes(verb)
-  )
-    return fail(
-      "Usage: moxie plugin list | install <id or path> | enable <id> | disable <id>",
-      2,
-    );
-  if (verb === "install") {
-    if (/[\\/]/.test(id) || id.startsWith(".")) {
-      const installed = await installPlugin(againstCwd(id, request.cwd));
-      await setPluginEnabled(installed, true);
-      return ok(installed);
-    }
-    await loadCatalog();
-    await installFromCatalog(id);
-    return ok(id);
-  }
-  const record = pluginsSnapshot().records.find((r) => r.id === id);
-  if (!record) return fail(`No plugin '${id}' is installed.`);
-  await setPluginEnabled(id, verb === "enable");
-  const now = pluginsSnapshot().records.find((r) => r.id === id)?.status;
-  if ((now === "on") !== (verb === "enable"))
-    return fail(`${id} is ${now ?? "gone"}.`);
-  return ok("");
-};
-
 /** How long the document has to open in the editor before it exports. */
 const EDITOR_WITHIN_MS = 15_000;
 
@@ -202,7 +145,6 @@ const exportDocument: Handler = async (request, window) => {
 const HANDLERS: Record<string, Handler> = {
   commands,
   theme,
-  plugin,
   export: exportDocument,
 };
 

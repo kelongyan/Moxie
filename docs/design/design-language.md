@@ -1,6 +1,6 @@
 # Moxie design standard
 
-The rules every surface of Moxie is built to: the app, its official plugins, third-party plugins and themes. It is written to be followed by people and by AI agents without further explanation; where a rule needs a judgement, it says what to weigh.
+The rules every surface of Moxie is built to: the app and its themes. It is written to be followed by people and by AI agents without further explanation; where a rule needs a judgement, it says what to weigh.
 
 ## How to read this document
 
@@ -16,23 +16,22 @@ The rules every surface of Moxie is built to: the app, its official plugins, thi
 These are decision rules, used to settle cases the sections below don't cover.
 
 1. **The document gets the most visual weight.** Interface chrome (bars, panels, menus) uses the UI font, small type roles, neutral colours and at most one accent colour on screen at a time. Colour, larger type and decoration belong to the document, where a theme sets them. When a control and the text compete for attention, reduce the control.
-2. **One source for every surface.** The app, plugin pages and plugin popups read the same variables, the same component stylesheet and the same icon set. A component's look is defined once; nothing copies it.
-3. **Prefer what Moxie draws.** A plugin uses the app's lists, menus, dialogs, settings rows and status items before drawing its own page, and draws its own page only from the shared components (section 17).
-4. **Themes own colour and document typography; this standard owns geometry.** Sizes, spacing, radii, elevation and motion are the same under every theme.
-5. **Other products are references, not templates.** A pattern from another app is adopted only as a principle (its density, its order of interaction) and drawn with this standard's tokens and components. If the standard lacks something, the standard is extended first.
-6. **Every rule that can be checked is checked** (section 18.3).
+2. **One source for every surface.** Every surface reads the same variables, the same component stylesheet and the same icon set. A component's look is defined once; nothing copies it.
+3. **Themes own colour and document typography; this standard owns geometry.** Sizes, spacing, radii, elevation and motion are the same under every theme.
+4. **Other products are references, not templates.** A pattern from another app is adopted only as a principle (its density, its order of interaction) and drawn with this standard's tokens and components. If the standard lacks something, the standard is extended first.
+5. **Every rule that can be checked is checked** (section 16).
 
 ## 2. Tokens - In force (the `--ref-*` tier: Planned)
 
 ### 2.1 Tiers
 
-| Tier      | Prefix                                                                                                                                                 | Who may use it                           | Stability                                                                                     |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Reference | `--ref-*`                                                                                                                                              | The design system's own stylesheets only | Private; may change any time                                                                  |
-| Role      | `--ui-*` (interface), `--doc-*` (document), `--text-*`, `--space-*`, `--shape-*`, `--control-height*`, `--dur-*`, `--ease-*`, `--shadow-*`, `--font-*` | The app, plugins, themes                 | **Public API.** Part of the plugin API version; renaming or removing one is a breaking change |
-| Component | unprefixed or component-named custom properties inside one component's CSS (`--tag`)                                                                   | That component only                      | Private                                                                                       |
+| Tier      | Prefix                                                                                                                                                 | Who may use it                           | Stability                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------- |
+| Reference | `--ref-*`                                                                                                                                              | The design system's own stylesheets only | Private; may change any time                                  |
+| Role      | `--ui-*` (interface), `--doc-*` (document), `--text-*`, `--space-*`, `--shape-*`, `--control-height*`, `--dur-*`, `--ease-*`, `--shadow-*`, `--font-*` | The app and themes                       | **Public API.** Renaming or removing one is a breaking change |
+| Component | unprefixed or component-named custom properties inside one component's CSS (`--tag`)                                                                   | That component only                      | Private                                                       |
 
-- Plugins and themes MUST use only role tokens. The list a plugin page receives is `src/plugins/views/theme-vars.ts`; a token not on that list does not exist inside a plugin page.
+- Themes MUST use only role tokens.
 - A stylesheet outside `src/theme/` MUST NOT write a literal colour or shadow (`src/ui/theme-reach.test.ts`). Exceptions: a fallback inside `var()`, a mask (alpha only), a token mixed toward black or white with `color-mix()`, and Windows' caption buttons.
 
 ### 2.2 Naming new tokens
@@ -90,7 +89,7 @@ Each interface colour has exactly one job. A new surface MUST pick its colours f
 
 ### 3.4 Tones: categorical colours - In force (Moxie 1.3.2)
 
-Tags, board columns, graph groups, chart series, timelines and mind-map branches need several distinguishable colours. They MUST come from the tone set, never from a plugin's own palette or a library's default:
+Tags, board columns, graph groups, chart series, timelines and mind-map branches need several distinguishable colours. They MUST come from the tone set, never from a surface's own palette or a library's default:
 
 - `--tone-{gray|red|orange|yellow|green|teal|blue|purple|pink}`: the hue itself, for a dot, a line, a chart series;
 - `--tone-{name}-text`: text in that hue, ≥ 4.5:1 on `--ui-bg`;
@@ -99,17 +98,17 @@ Tags, board columns, graph groups, chart series, timelines and mind-map branches
 Rules:
 
 1. **The theme's palette comes first.** A theme with a signature palette (Dracula, Nord, Catppuccin, One Dark…) SHOULD set the tones from it, so everything in the window - tags, charts, the graph - speaks its colours. A theme that sets none gets the defaults in `src/ui/base.css`: fixed hues at one lightness for light appearances and another for dark. The `-text` and `-tint` forms are derived from the tone (mixed toward `--ui-text`, and 16% over the background), so a theme sets only the nine `--tone-{name}` values.
-2. **Order is fixed**: blue, green, orange, purple, red, teal, yellow, pink, gray. Series 1 and 2 always differ strongly. A plugin assigns tones in that order (an option's tone is its position among the property's options), not by hashing names.
-3. Chart plugins MUST pass the tones to their library as its default palette, and the interface text, border and muted colours as its axis, grid and label colours.
+2. **Order is fixed**: blue, green, orange, purple, red, teal, yellow, pink, gray. Series 1 and 2 always differ strongly. Assign tones in that order (an option's tone is its position among the property's options), not by hashing names.
+3. Charts MUST pass the tones to their library as its default palette, and the interface text, border and muted colours as their axis, grid and label colours.
 
 ## 4. Typography - In force
 
 ### 4.1 Two type systems, never mixed
 
-|           | Font                                          | Owned by      | Used for                                                                                                     |
-| --------- | --------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------ |
-| Interface | `--font-sans` (system UI font), `--font-mono` | This standard | Menus, settings, bars, panels, plugin controls                                                               |
-| Document  | `--doc-font`, `--doc-mono-font`               | The theme     | The user's writing, and anything a plugin draws as content in the document (a table's cells, a card's title) |
+|           | Font                                          | Owned by      | Used for                                                                                            |
+| --------- | --------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------- |
+| Interface | `--font-sans` (system UI font), `--font-mono` | This standard | Menus, settings, bars, panels, controls                                                             |
+| Document  | `--doc-font`, `--doc-mono-font`               | The theme     | The user's writing, and anything drawn as content in the document (a table's cells, a card's title) |
 
 - Interface text MUST NOT use the document font. Document content MUST NOT use the interface type roles for its body text.
 
@@ -139,7 +138,7 @@ The document's size and spacing are two variables: `--doc-font-size` (default: 1
 
 Themes SHOULD keep: a measure of 60–75 Latin characters (about 35–40 CJK characters); body line height 1.6–1.8; paragraph spacing about 0.8 line; headings with more space above than below. Table headers (and, in new themes, headings) MUST NOT break inside a CJK word (`word-break: keep-all`); table cells keep a minimum width of 3.5em.
 
-## 5. Space, grid and layout - In force (5.4 templates: Planned for plugin pages)
+## 5. Space, grid and layout - In force
 
 ### 5.1 The 4 px grid
 
@@ -165,7 +164,7 @@ Two heights: `--control-height` 28 (36) for forms, dialogs and a Settings row's 
 
 **Window** (desktop): sidebar (resizable, 180–480, 240 to start) | document column | AI panel (resizable, 300–720, 380 to start). Widths are kept in base units and drawn times `--chrome-scale` (5.6); each panel takes at most 45% of the window and leaves the document at least 360 × scale, the AI panel counting an open sidebar. The document column centres the text at the theme's measure; the margin for review notes takes 280 on the right when shown. A tab's toolbar is 36 high.
 
-**Surface templates.** A new surface - in the app or a plugin - MUST use one of these:
+**Surface templates.** A new surface MUST use one of these:
 
 | Template              | Structure                                                                                                                                                      |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -181,19 +180,18 @@ Two heights: `--control-height` 28 (36) for forms, dialogs and a Settings row's 
 
 Every surface that appears in the window is one of these. Each row says where it sits, when it comes and goes, what it may hold, and the one thing to use for it. A new surface takes a row; if none fits, this table is extended first - never a new box.
 
-| Surface                                                                                                  | Where                                                                                         | Comes and goes                                                                                                                       | May hold                                                                                                                                                                      | Use                                                                                                                                                                                                                   | Must not                                                                                                   |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Window regions: title bar (with status items), tab bar, sidebar panel, tab view, AI panel, review margin | Fixed regions, flat                                                                           | Always, or toggled by the user                                                                                                       | Their own bars and lists; status items as buttons                                                                                                                             | Sidebar: `views.registerList` or a webview; tab view: `layout.openView`; status: `ui.setStatusItem` (a plugin with several items gets one button opening `useMenuButton`)                                             | Shadows; a header row of their own making (icon buttons are `ui/IconButton.tsx`)                           |
-| Corner card                                                                                              | Bottom right (`CornerStack corner="end"`), bottom left for start-up notes, `--z-toast`        | Something to act on: an update, a plugin suggestion, drafts brought back. Stays until answered; never takes the focus                | One line, at most two buttons (one primary), ×, optional details opened from the line                                                                                         | `ui/CornerToast.tsx` (`CornerToast` in a `CornerStack`); plugins only through `textus.offerPlugin`                                                                                                                    | Closing itself; a second card style                                                                        |
-| Note                                                                                                     | Bottom centre, `--z-toast`                                                                    | Says something and goes by itself (4.5 s, 12 s with an action); a pointer resting on it holds it; the same note said again stays one | Text, its source, at most one action, or a progress bar with Cancel                                                                                                           | `showNotice`, `startProgress` (`ui/notices.tsx`); plugins `ui.notice`, `ui.progress*`                                                                                                                                 | A note system of its own                                                                                   |
-| Bar over the document                                                                                    | Find bar (top end), review bar (bottom centre)                                                | While its task lasts; Escape closes the find bar                                                                                     | Fields and pill buttons                                                                                                                                                       | Their components                                                                                                                                                                                                      | Blur outside macOS and iOS (7)                                                                             |
-| Popover                                                                                                  | Next to what opened it, `--z-popover`; menus `--z-menu`                                       | Hover, a click or a key; a press outside or Escape closes it (not while an input method composes)                                    | Menu rows (`ContextMenu`, at the pointer or hung from a button with `useMenuButton`); a select (`Select`); a typing list (the `/` panel); a hover card; an InfoTip or Tooltip | `.floating-surface` for the box; `useCloseOnOutsideClick` for closing; `ui/placement.ts` (`clampLeft`, `opensBelow`) or `useViewportClamp` for placing                                                                | Its own border, radius, background or shadow; its own outside-click or Escape listener; a hard-coded layer |
-| Dialog                                                                                                   | Centred over a dimmed window, `--z-modal` (`--z-alert` for one that must be answered first)   | Asks and waits; Escape and the dimming cancel                                                                                        | A title, a message or fields, buttons at the end (primary last)                                                                                                               | `showMessage`, `showConfirm`, `showPrompt` (`ui/app-dialog.tsx`), `showPluginForm` for fields; a dialog of its own takes the `.close-prompt` box; plugins `ui.message/confirm/input/form`; `showQuickPick` for a list | Native `alert`, `confirm` or `<select>`; a box of its own                                                  |
-| Phone sheet                                                                                              | From the bottom edge, `--z-sheet`                                                             | What a menu (`ActionSheet`) or a popover card (`BottomCard`) becomes on a phone; a tap outside or Escape closes it                   | Rows, or content and two big buttons                                                                                                                                          | `ui/Sheet.tsx` with its two bodies                                                                                                                                                                                    | Its own dimming, motion or Escape                                                                          |
-| AI panel and Quick Ask                                                                                   | The AI panel beside the document (or its own window); Quick Ask under the paragraph or docked | Opened by the user; Escape in Quick Ask asks to close                                                                                | One `ChatBody` (messages and composer) shared by both, a header of `IconButton`s, the pending-edits bar                                                                       | `ai/chat/ChatBody`, `IconButton`; plugins add tools and skills, not panels                                                                                                                                            | A second message list or composer                                                                          |
-| Floating view                                                                                            | Over the document, `--z-floating`                                                             | Opened by a plugin; moved, folded to a dot and closed by the user                                                                    | A plugin's page                                                                                                                                                               | `layout.openFloating`                                                                                                                                                                                                 | Covering a popover or a dialog                                                                             |
+| Surface                                                                              | Where                                                                                         | Comes and goes                                                                                                                       | May hold                                                                                                           | Use                                                                                                                                                    | Must not                                                                                                   |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Window regions: title bar, tab bar, sidebar panel, tab view, AI panel, review margin | Fixed regions, flat                                                                           | Always, or toggled by the user                                                                                                       | Their own bars and lists                                                                                           | Their own components                                                                                                                                   | Shadows; a header row of their own making (icon buttons are `ui/IconButton.tsx`)                           |
+| Corner card                                                                          | Bottom right (`CornerStack corner="end"`), bottom left for start-up notes, `--z-toast`        | Something to act on: an update, drafts brought back. Stays until answered; never takes the focus                                     | One line, at most two buttons (one primary), ×, optional details opened from the line                              | `ui/CornerToast.tsx` (`CornerToast` in a `CornerStack`)                                                                                                | Closing itself; a second card style                                                                        |
+| Note                                                                                 | Bottom centre, `--z-toast`                                                                    | Says something and goes by itself (4.5 s, 12 s with an action); a pointer resting on it holds it; the same note said again stays one | Text, its source, at most one action                                                                               | `showNotice` (`ui/notices.tsx`)                                                                                                                        | A note system of its own                                                                                   |
+| Bar over the document                                                                | Find bar (top end), review bar (bottom centre)                                                | While its task lasts; Escape closes the find bar                                                                                     | Fields and pill buttons                                                                                     | Their components                                                                                                                                       | Blur outside macOS and iOS (7)                                                                             |
+| Popover                                                                              | Next to what opened it, `--z-popover`; menus `--z-menu`                                       | Hover, a click or a key; a press outside or Escape closes it (not while an input method composes)                                    | Menu rows (`ContextMenu`); a select (`Select`); a typing list (the `/` panel); a hover card; an InfoTip or Tooltip | `.floating-surface` for the box; `useCloseOnOutsideClick` for closing; `ui/placement.ts` (`clampLeft`, `opensBelow`) or `useViewportClamp` for placing | Its own border, radius, background or shadow; its own outside-click or Escape listener; a hard-coded layer |
+| Dialog                                                                               | Centred over a dimmed window, `--z-modal` (`--z-alert` for one that must be answered first)   | Asks and waits; Escape and the dimming cancel                                                                                        | A title, a message or fields, buttons at the end (primary last)                                                    | `showMessage`, `showConfirm`, `showPrompt` (`ui/app-dialog.tsx`); a dialog of its own takes the `.close-prompt` box; `showQuickPick` for a list        | Native `alert`, `confirm` or `<select>`; a box of its own                                                  |
+| Phone sheet                                                                          | From the bottom edge, `--z-sheet`                                                             | What a menu (`ActionSheet`) or a popover card (`BottomCard`) becomes on a phone; a tap outside or Escape closes it                   | Rows, or content and two big buttons                                                                               | `ui/Sheet.tsx` with its two bodies                                                                                                                     | Its own dimming, motion or Escape                                                                          |
+| AI panel and Quick Ask                                                               | The AI panel beside the document (or its own window); Quick Ask under the paragraph or docked | Opened by the user; Escape in Quick Ask asks to close                                                                                | One `ChatBody` (messages and composer) shared by both, a header of `IconButton`s, the pending-edits bar            | `ai/chat/ChatBody`, `IconButton`                                                                                                                       | A second message list or composer                                                                          |
 
-**Layers**, low to high: `--z-bar` (45) bars → `--z-floating` (200) floating views → `--z-popover` (250) popovers, hover cards, the tutorial → `--z-toast` (300) corner cards, notes, the find bar → `--z-menu` (310) menus → `--z-modal` (400) Settings and dialogs → `--z-alert` (450) dialogs that must be answered → `--z-sheet` (500) phone sheets → `--z-select` (1000) a select's list. A surface MUST take its layer from these tokens.
+**Layers**, low to high: `--z-bar` (45) bars → `--z-popover` (250) popovers, hover cards, the tutorial → `--z-toast` (300) corner cards, notes, the find bar → `--z-menu` (310) menus → `--z-modal` (400) Settings and dialogs → `--z-alert` (450) dialogs that must be answered → `--z-sheet` (500) phone sheets → `--z-select` (1000) a select's list. A surface MUST take its layer from these tokens.
 
 **Escape** closes one thing, the innermost: a popover or menu, then a sheet, then a dialog, then the find bar or Quick Ask, then Zen Mode. While an input method is composing, Escape belongs to it.
 
@@ -201,7 +199,7 @@ Every surface that appears in the window is one of these. Each row says where it
 
 ### 5.6 Sizes and scale - In force (Moxie 1.3.12)
 
-Every size in the interface is written once, in **interface pixels** on the 4 px grid, and drawn at the interface's size. Nothing - the app, a plugin, a script - draws a fixed number of screen pixels.
+Every size in the interface is written once, in **interface pixels** on the 4 px grid, and drawn at the interface's size. Nothing - the app or a script - draws a fixed number of screen pixels.
 
 **The scale.** `--chrome-scale` = Interface Text Size × the window's step (1 up to 1200 px wide, then a straight line to 1.35 at 2320 px). The phone's chrome is 1. Hairlines (1–2 px) never scale; the document's typography doesn't either - it has the document's zoom.
 
@@ -213,8 +211,6 @@ Every size in the interface is written once, in **interface pixels** on the 4 px
 | The document's stylesheets (themes, the editor's content, print) | Plain px, `em`, `rem`                                                            | The document's zoom, not the chrome scale                                                                                                                         |
 | Script (a width, a gap, a threshold, a margin)                   | A named constant in interface px                                                 | `scaledPx(n)` (`src/ui/chrome-scale.ts`), or in React `useChromeScale()`. MUST NOT use a bare number. `npm run check` fails on a size constant that isn't scaled. |
 | A side panel's width                                             | Its limits in interface px (`{ min, max }`)                                      | `src/ui/side-panel-width.ts`: shown = chosen × scale, stored in interface px                                                                                      |
-| A plugin page's stylesheet                                       | Tokens, `%`, `vw`, `clamp()`; px on the grid where nothing else fits             | Its `<style>`s and own sheets are scaled as the page loads (`src/ui/scale-lengths.ts`), the same rule as the build's                                              |
-| A plugin page's script                                           | Read sizes from layout (`getBoundingClientRect`), never assume them              | -                                                                                                                                                                 |
 
 **Layout rules that follow from it:**
 
@@ -252,7 +248,6 @@ Every size in the interface is written once, in **interface pixels** on the 4 px
 - File types (`src/ui/file-icons.tsx`): Markdown, pictures and other files are ours; the rest are Lucide's (ISC), stroked thinner to match. A new kind of file takes a Lucide icon before one of our own.
 - Sizes follow the text role beside them: 16 with `body`, 14 with `secondary`, 12 with `caption`.
 - A new icon is added to the set on the same grid and stroke; a surface MUST NOT draw a one-off icon for something the set has.
-- Plugins name icons (`icon: "calendar"` in a list item; `<span class="tx-icon" data-icon="filter">` in a page, names in 15.4) instead of drawing their own.
 - Emoji are content, not icons; the interface MUST NOT use emoji as icons.
 
 ## 9. States and focus - In force
@@ -320,10 +315,9 @@ Only the open and save file dialogs and the macOS system menu bar stay native.
 ### 14.1 What a theme may change
 
 - MAY: every `--doc-*` variable (colours, fonts, the document's typography, its default `--doc-font-size` and `--doc-line-height`), the interface inputs through them (3.1), any `--ui-*` colour, the tones (3.4), and `--revision-*` (how a proposed AI change is drawn).
-- MUST NOT: the app's sizes, spacing, radii, elevation or motion tokens, or the editor's structure (the caret, the selection, revision marks, plugin block frames). The document's own blocks may have their margins, padding and corners.
+- MUST NOT: the app's sizes, spacing, radii, elevation or motion tokens, or the editor's structure (the caret, the selection, revision marks). The document's own blocks may have their margins, padding and corners.
 - A theme with only one colour scheme keeps it; it is not forced into dark.
 - Remote `@import`, image backgrounds and layouts that depend on Typora's DOM are outside the compatibility promise.
-- A theme from an AI reply is held to this list when it is installed: `src/theme/theme-allowlist.ts` parses it with the webview's CSS parser and keeps only rules for `:root`, `html`, `body` and the document (`#write`, `.milkdown`), the variables above, and the document's colour, typography, border and spacing properties; everything else is dropped. A theme that would load anything but a `data:` URI is not offered.
 
 ### 14.2 What a theme MUST provide
 
@@ -333,7 +327,7 @@ Only the open and save file dialogs and the macOS system menu bar stay native.
 
 ### 14.3 Signature palettes
 
-A theme built on a known palette (Dracula, Nord, Catppuccin, Gruvbox, One Dark, Solarized, Tokyo Night, Rosé Pine, Flexoki…) SHOULD set the tones (3.4) from that palette, so plugins - tags, charts, the graph - use its colours. It MUST credit the palette and follow its license and naming policy.
+A theme built on a known palette (Dracula, Nord, Catppuccin, Gruvbox, One Dark, Solarized, Tokyo Night, Rosé Pine, Flexoki…) SHOULD set the tones (3.4) from that palette, so tags, charts and the graph use its colours. It MUST credit the palette and follow its license and naming policy.
 
 ### 14.4 Previews
 
@@ -343,132 +337,14 @@ Every theme's preview is drawn from one fixed sample document (Latin and CJK tex
 
 The official gallery keeps one theme per distinct character (a calm default, warm paper for reading, academic paper, typewriter manuscript, monospace, rich heading hierarchy, card sections, compact, high contrast, and well-known palettes). A theme that differs from another mainly by its accent colour SHOULD be merged into it. A theme withdrawn from the list stays installable for those who have it.
 
-## 15. Plugins - In force
-
-### 15.1 Tiers, most preferred first
-
-1. **Declared**: commands, menu items, `/` items, key bindings, status items, settings.
-2. **Drawn by Moxie**: lists and trees (`views.registerList`), dialogs (`ui.message`, `confirm`, `input`, `pick`, `form`), hover cards, editor decorations.
-3. **A page of the plugin's, built from the shared components**, with popups drawn by Moxie.
-4. **Free drawing** (a chart library, a PDF, a canvas): colours from the tones and interface tokens; the bars and buttons around it from tier 3.
-
-A plugin MUST use the lowest tier that can do the job.
-
-### 15.2 Rules for every plugin page (tiers 3–4)
-
-- Colours, sizes and fonts only from the role tokens; no literal colours, no px font sizes, no own font families.
-- The plugin follows the current theme's colours, tones included, so a Dracula window gets Dracula tags and charts. It has no brand colour of its own.
-- It fits one of the surface templates (5.4).
-- Every control has a name; the page works from the keyboard.
-- A code block page reports its content height (the runtime does this) and never sizes itself to 100% of its frame.
-
-### 15.3 What a plugin page is given - In force (Moxie 1.3.2)
-
-Every plugin page (a sidebar tab, a tab view, a code block, a settings page) gets, before its own HTML and with no setup:
-
-1. **The tokens**: every role token on the list in `src/plugins/views/theme-vars.ts` - colours (tones included), type roles, spacing, shapes, control heights, durations and curves, the popover shadow - kept current when the theme or appearance changes.
-2. **The app's own stylesheets**: `src/ui/motion.css`, `src/ui/design-system.css` and `src/ui/components.css`, the same files the window loads. A `tx-` class in a page is the app's control from the same rule, not a copy.
-3. **Base element styles** (`src/plugins/host/runtime/plugin-ui.css`): bare `button`, `input`, `select`, `textarea`, headings, links, `.toolbar`, `.list`, `.empty` already look like Moxie.
-4. **Attributes on `<html>`**: `data-theme` (`light` | `dark`), `data-platform`, and `data-window-chrome="mobile"` on a phone, so controls take the phone's sizes there.
-5. **The page API** from `acquireTextusApi()` (or `textus`): `t()`, `postMessage`, `onMessage`, `getState` / `setState`, `onExport`, and `menu()` (15.5).
-
-A plugin MUST NOT ship its own copy of any of these, and MUST NOT restyle a `tx-` class.
-
-### 15.4 The components, and how to write them - In force (Moxie 1.3.12)
-
-The list of controls a plugin page may use, with their markup, is
-[docs/dev/plugins/ui.md](../dev/plugins/ui.md) › Controls - one list, for
-the app and plugins alike; the styles are `src/ui/components.css` and
-`src/ui/controls.css`. Class names are public API (2.1): write them exactly
-as there; combine only the modifiers listed. Icons (`<span class="tx-icon"
-data-icon="…">`): `text`, `number`, `select`, `multi`, `date`, `checkbox`,
-`url`, `page`, `filter`, `sort`, `plus`, `more`, `table`, `board`,
-`calendar`, `gallery`, `open`, `chevron`, `left`, `right`, `search`,
-`close`, `check`, `eye-off`, `trash`, `rename`, `sliders`, `refresh`,
-`minus`, `rotate`.
-
-Layout around the controls uses the spacing and layout tokens (5.6), never
-fixed pixels. Nothing in a page draws a shadow except a lifted, dragged
-item and Moxie's popups.
-
-### 15.5 Menus - In force (Moxie 1.3.2)
-
-A right-click menu or a dropdown in a page MUST be Moxie's own:
-
-```js
-const api = acquireTextusApi();
-button.addEventListener("click", async (event) => {
-  const choice = await api.menu(
-    [
-      { label: api.t("sortAscending"), value: "asc" },
-      {
-        label: api.t("sortDescending"),
-        value: "desc",
-        checked: sort === "desc",
-      },
-      "separator",
-      { label: api.t("type"), items: [{ label: "Text", value: "text" }] },
-      { label: api.t("delete"), value: "delete", danger: true },
-    ],
-    event.currentTarget, // or { x: event.clientX, y: event.clientY } for a right-click
-  );
-  if (choice === null) return; // closed without a choice
-});
-```
-
-Items: `{ label, value, checked, danger, disabled }`, `"separator"`, or `{ label, items }` for one level of submenu. The promise resolves to the chosen item's `value` (its `label` when it has none) or `null`. On a phone the same call shows an action sheet. Free text a menu can't hold - a name, a search - goes in a field in the page, or in `textus.ui.input` from the plugin's host code.
-
-Planned: `api.select()` for a field's dropdown and `data-tooltip` for the app's tooltips. Until then use `menu()` with `checked` for a choice, and give an icon button a `title` as well as its `aria-label` (the one hint a page can show); `title` goes when `data-tooltip` comes.
-
-### 15.6 Colours in a plugin page
-
-- Use tokens by their job (3.2). The page's background is `--ui-bg` (a panel) or `--doc-bg` (a tab view, a block in the document).
-- Categorical colour is a tone: assign tones in their order, by position (an option's place among its property's options), so the same list gets the same colours every time.
-- A chart, graph or canvas library gets the tones as its palette and `--ui-text`, `--ui-muted` and `--ui-border` for its labels, axes and grid. Read them with `getComputedStyle(document.documentElement).getPropertyValue("--tone-blue")`, and again when the page gets the `theme` update (the `<html data-theme>` attribute changes).
-- A theme with a signature palette sets the tones (14.3), so a plugin that follows these rules takes the theme's colours without knowing it.
-
-### 15.7 A plugin page, start to finish
-
-```html
-<div class="tx-bar">
-  <div class="tx-segmented" role="tablist">
-    <button class="tx-segment" role="tab" aria-selected="true">Table</button>
-    <button class="tx-segment" role="tab" aria-selected="false">Board</button>
-  </div>
-  <span class="tx-spacer"></span>
-  <button class="tx-icon-button" id="filter" aria-label="Filter">
-    <span class="tx-icon" data-icon="filter"></span>
-  </button>
-  <button class="tx-button small primary">New</button>
-</div>
-<div class="tx-table-frame">
-  <table class="tx-table">
-    <thead>
-      <tr>
-        <th><span class="tx-icon" data-icon="text"></span>Name</th>
-        <th>Status</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>Draft the outline</td>
-        <td><span class="tx-tag status" data-tone="blue">Doing</span></td>
-      </tr>
-    </tbody>
-  </table>
-</div>
-```
-
-No `<style>` is needed for any of it. A page's own CSS is for layout only (grid, flex, widths), with token values.
-
-## 16. Front-end architecture
+## 15. Front-end architecture
 
 Moved to [architecture.md › UI layering](../dev/architecture.md#ui-layering),
 with the folder layers.
 
-## 17. Review checklist
+## 16. Review checklist
 
-Before a change to the interface, a plugin page or a theme is merged:
+Before a change to the interface or a theme is merged:
 
 - [ ] Every colour, size, radius, space, duration and font is a token (2, 3, 4, 5, 6, 10).
 - [ ] Colours are taken by their job (3.2); categorical colours are tones (3.4); the primary button is ink.
@@ -480,4 +356,4 @@ Before a change to the interface, a plugin page or a theme is merged:
 - [ ] Hover, selected, disabled and focus follow section 9; the page works from the keyboard (13).
 - [ ] Motion uses the moves and tokens; nothing moves while typing (10).
 - [ ] Words follow section 12 and are localized.
-- [ ] Light and dark, the four built-in themes, and one imported theme were looked at; a plugin page also in one signature-palette theme.
+- [ ] Light and dark, the four built-in themes, and one imported theme were looked at.
