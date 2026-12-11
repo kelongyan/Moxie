@@ -4,6 +4,7 @@ import {
   type ProviderCatalogEntry,
 } from "../provider-catalog";
 import { readFetchedModels } from "../model-info";
+import { activeCustomModel, customModelLabel } from "../custom-models";
 import {
   localizedLabel,
   useConnectedProviders,
@@ -45,19 +46,22 @@ export function modelChoices(
 
 /** Whether there is anything to switch to: more than one model across
  *  the providers that are ready. With one, the composer lists no models. */
-export function canSwitchModel(groups: { models: string[] }[]): boolean {
+export function canSwitchModel(
+  groups: { models: readonly unknown[] }[],
+): boolean {
   return groups.reduce((n, group) => n + group.models.length, 0) > 1;
 }
 
 export interface ModelGroup {
   provider: string;
   label: string;
-  models: string[];
+  models: { id: string; label: string }[];
 }
 
 export interface ChatModels {
   /** The model the next message goes to ("" before Settings has one). */
   model: string;
+  modelLabel: string;
   provider: string;
   /** The providers ready to use, with their models; empty when there is
    *  nothing to switch to. */
@@ -70,31 +74,46 @@ export interface ChatModels {
 export function useChatModels(): ChatModels {
   const { t, settings, setSettings } = useSettings();
   const catalog = useProviderCatalog();
-  const { connected } = useConnectedProviders(catalog, settings.aiProvider);
+  const { connected, customEndpoint } = useConnectedProviders(
+    catalog,
+    settings.aiProvider,
+  );
   const active = catalog.find((e) => e.id === settings.aiProvider);
   const ready = catalog.filter(
     (e) =>
       e.id === settings.aiProvider ||
       connected[e.id]?.oauth ||
       connected[e.id]?.apiKey ||
-      (e.keyOptional && e.id !== "custom"),
+      (e.keyOptional && !e.auth.includes("custom")),
   );
   const chosen = settings.agentModels;
+  const customModels = customEndpoint?.models ?? [];
+  const current = active?.auth.includes("custom")
+    ? activeCustomModel(customModels, chosen[active.id])
+    : undefined;
+  const model = active?.auth.includes("custom")
+    ? (current?.id ?? "")
+    : active
+      ? chatModel(active, chosen)
+      : "";
   // A provider with nothing to offer isn't listed, not even its name.
   const groups = ready
     .map((entry) => ({
       provider: entry.id,
       label: localizedLabel(entry, t),
-      models: modelChoices(
-        entry,
-        chosen,
-        readFetchedModels(entry.id)?.models,
-        entry.id === settings.aiProvider,
-      ),
+      models: entry.auth.includes("custom")
+        ? customModels.map((m) => ({ id: m.id, label: customModelLabel(m) }))
+        : modelChoices(
+            entry,
+            chosen,
+            readFetchedModels(entry.id)?.models,
+            entry.id === settings.aiProvider,
+          ).map((id) => ({ id, label: id })),
     }))
     .filter((group) => group.models.length > 0);
   return {
-    model: active ? chatModel(active, chosen) : "",
+    model,
+    modelLabel: current ? customModelLabel(current) : model,
     provider: settings.aiProvider,
     groups: canSwitchModel(groups) ? groups : [],
     choose: (provider, model) =>

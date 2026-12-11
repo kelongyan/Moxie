@@ -77,7 +77,7 @@ vi.mock("../../platform/ipc", () => ({
     oauthLogin: vi.fn(),
     oauthLogout: vi.fn(),
     customEndpointStatus: vi.fn().mockResolvedValue(null),
-    setCustomEndpoint: vi.fn().mockResolvedValue(undefined),
+    setCustomEndpoint: vi.fn(),
     clearCustomEndpoint: vi.fn().mockResolvedValue(undefined),
     fetchCustomModels: vi.fn().mockResolvedValue([]),
     testCustomEndpoint: vi.fn().mockResolvedValue(undefined),
@@ -246,19 +246,22 @@ describe("CustomProviderPanel", () => {
     base_url: "https://api.example/v1",
     api_key: null,
     has_api_key: true,
-    model: "m1",
+    models: [{ id: "m1", alias: null }],
+  };
+  const savedModels: CustomEndpointConfig = {
+    ...saved,
+    models: [
+      { id: "m1", alias: "Draft" },
+      { id: "m2", alias: null },
+    ],
   };
 
   async function renderPanel(status: CustomEndpointConfig | null) {
     vi.mocked(auth.customEndpointStatus).mockResolvedValue(status);
     render(<CustomProviderPanel t={resolveStrings("en")} />);
-    await waitFor(() =>
-      expect(
-        screen.getByPlaceholderText(
-          resolveStrings("en").customBaseUrlPlaceholder,
-        ),
-      ).toHaveValue(status?.base_url ?? ""),
-    );
+    const url = screen.getByRole("textbox", { name: "Base URL" });
+    await waitFor(() => expect(url).toBeEnabled());
+    expect(url).toHaveValue(status?.base_url ?? "");
     return screen.getByLabelText(resolveStrings("en").customApiKeyLabel);
   }
 
@@ -298,7 +301,68 @@ describe("CustomProviderPanel", () => {
     );
   });
 
+  it("loads every enabled model, with its alias", async () => {
+    await renderPanel(savedModels);
+
+    expect(screen.getByRole("checkbox", { name: "m1" })).toBeChecked();
+    expect(screen.getByRole("textbox", { name: "Alias for m1" })).toHaveValue(
+      "Draft",
+    );
+    expect(screen.getByRole("checkbox", { name: "m2" })).toBeChecked();
+    expect(screen.getByRole("textbox", { name: "Alias for m2" })).toHaveValue(
+      "",
+    );
+  });
+
+  it("saves only the models enabled for use, with their aliases", async () => {
+    const enabled = {
+      ...savedModels,
+      models: [
+        { id: "m1", alias: "Draft" },
+        { id: "m2", alias: "Fast" },
+      ],
+    };
+    vi.mocked(auth.fetchCustomModels).mockResolvedValueOnce(["m1", "m2", "m3"]);
+    vi.mocked(auth.setCustomEndpoint).mockResolvedValueOnce(enabled);
+    await renderPanel(null);
+    fireEvent.change(screen.getByRole("textbox", { name: "Base URL" }), {
+      target: { value: "https://api.example/v1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Fetch Models" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "m1" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "m2" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Alias for m1" }), {
+      target: { value: " Draft " },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Alias for m2" }), {
+      target: { value: "Fast" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(auth.setCustomEndpoint).toHaveBeenCalledWith(
+        "https://api.example/v1",
+        null,
+        [
+          { id: "m1", alias: "Draft" },
+          { id: "m2", alias: "Fast" },
+        ],
+      ),
+    );
+    expect(screen.getByText("Models saved.")).toBeInTheDocument();
+    // The backend trims aliases; the panel takes its answer, not the draft.
+    expect(screen.getByRole("textbox", { name: "Alias for m1" })).toHaveValue(
+      "Draft",
+    );
+    // Editing after the save makes the success message stale.
+    fireEvent.change(screen.getByRole("textbox", { name: "Alias for m2" }), {
+      target: { value: "Fastest" },
+    });
+    expect(screen.queryByText("Models saved.")).not.toBeInTheDocument();
+  });
+
   it("empties the field after saving a key, and Remove forgets it", async () => {
+    vi.mocked(auth.setCustomEndpoint).mockResolvedValueOnce(saved);
     const key = await renderPanel(null);
     fireEvent.change(
       screen.getByPlaceholderText(
@@ -310,6 +374,7 @@ describe("CustomProviderPanel", () => {
       screen.getByPlaceholderText(resolveStrings("en").customModelPlaceholder),
       { target: { value: "m1" } },
     );
+    fireEvent.click(screen.getByRole("button", { name: "Add model" }));
     fireEvent.change(key, { target: { value: "sk-new" } });
     fireEvent.click(
       screen.getByRole("button", { name: resolveStrings("en").customSave }),
@@ -318,7 +383,7 @@ describe("CustomProviderPanel", () => {
     expect(auth.setCustomEndpoint).toHaveBeenCalledWith(
       "https://api.example/v1",
       "sk-new",
-      "m1",
+      [{ id: "m1", alias: null }],
     );
     expect(key).toHaveAttribute(
       "placeholder",

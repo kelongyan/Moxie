@@ -42,10 +42,26 @@ describe("the composer's model", () => {
   });
 
   it("is a button only when there is another model to switch to", () => {
-    expect(canSwitchModel([{ models: ["llama"] }])).toBe(false);
+    expect(
+      canSwitchModel([{ models: [{ id: "llama", label: "llama" }] }]),
+    ).toBe(false);
     expect(canSwitchModel([])).toBe(false);
-    expect(canSwitchModel([{ models: ["a", "b"] }])).toBe(true);
+    expect(
+      canSwitchModel([
+        {
+          models: [
+            { id: "a", label: "a" },
+            { id: "b", label: "b" },
+          ],
+        },
+      ]),
+    ).toBe(true);
     // One model each from two providers is still a choice.
-    expect(canSwitchModel([{ models: ["a"] }, { models: ["b"] }])).toBe(true);
+    expect(
+      canSwitchModel([
+        { models: [{ id: "a", label: "a" }] },
+        { models: [{ id: "b", label: "b" }] },
+      ]),
+    ).toBe(true);
   });
 });

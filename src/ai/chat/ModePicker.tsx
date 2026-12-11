@@ -16,7 +16,7 @@ export interface ModeChoice {
 
 type Item =
   | { kind: "mode"; choice: ModeChoice }
-  | { kind: "model"; provider: string; model: string };
+  | { kind: "model"; provider: string; model: string; label: string };
 
 /**
  * The composer's mode and model in one control: "Write · gpt-6.1-sol". One
@@ -45,10 +45,11 @@ export function ModePicker({
   const items: Item[] = [
     ...shownModes.map((choice) => ({ kind: "mode" as const, choice })),
     ...groups.flatMap((g) =>
-      g.models.map((model) => ({
+      g.models.map(({ id, label }) => ({
         kind: "model" as const,
         provider: g.provider,
-        model,
+        model: id,
+        label,
       })),
     ),
   ];
@@ -171,8 +172,13 @@ export function ModePicker({
             {item.choice.hint}
           </span>
         </span>
+      ) : item.label !== item.model ? (
+        <span className="mode-picker-mode-text">
+          <span>{item.label}</span>
+          <span className="mode-picker-mode-hint">{item.model}</span>
+        </span>
       ) : (
-        item.model
+        item.label
       )}
     </li>
   );
@@ -195,7 +201,7 @@ export function ModePicker({
         {current && <span className="mode-picker-value">{current.label}</span>}
         {model && (
           <span className="mode-picker-model" title={model}>
-            {model}
+            {models.modelLabel}
           </span>
         )}
       </button>
@@ -233,9 +239,9 @@ export function ModePicker({
                 <li role="presentation" className="mode-picker-provider">
                   {g.label}
                 </li>
-                {g.models.map((m, i) =>
+                {g.models.map(({ id, label }, i) =>
                   option(
-                    { kind: "model", provider: g.provider, model: m },
+                    { kind: "model", provider: g.provider, model: id, label },
                     start + i,
                   ),
                 )}

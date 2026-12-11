@@ -14,6 +14,10 @@ import type {
 import type { AgentSkill_Serialize } from "../platform/bindings/ai-project";
 import type { GalleryTheme_Serialize } from "../platform/bindings/app";
 import type { CustomEndpointStatus_Serialize } from "../platform/bindings/auth";
+import {
+  CUSTOM_ENDPOINT_CHANGED,
+  type CustomEndpointModel,
+} from "../platform/ipc-auth";
 import type { PluginsState_Serialize } from "../platform/bindings/plugins";
 import type { FsEntry_Serialize } from "../platform/bindings/plugin-access";
 import type { SentBlock } from "../ai/doc-blocks";
@@ -22,6 +26,8 @@ import { forgetShimSecrets, pluginApiShim } from "./plugin-shim-api";
 import { webPageCommand } from "./native-web-pages";
 import { makeDevSchedule } from "./schedule-shim";
 import { pathIndex, resolveTarget } from "../links/link-resolve";
+import { emitMenuEvent } from "../platform/menu-events";
+import type { NativeMenuId } from "../app/menu/app-menu-model";
 
 /** The built-in skills as `list_skills` reports them (descriptions abridged). */
 const DEV_BUILTIN_SKILLS: [string, string, string, string, string][] = [
@@ -85,7 +91,7 @@ export function installDevTauriShim(): void {
     customEndpoint: null as {
       baseUrl: string;
       apiKey: string | null;
-      model: string;
+      models: CustomEndpointModel[];
     } | null,
     revisionChoices: null as unknown,
     keptProposals: {} as Record<string, unknown>,
@@ -332,7 +338,7 @@ export function installDevTauriShim(): void {
             base_url: saved.baseUrl,
             api_key: null,
             has_api_key: !!saved.apiKey,
-            model: saved.model,
+            models: saved.models,
           }) satisfies CustomEndpointStatus_Serialize | null,
         );
       }
@@ -347,12 +353,16 @@ export function installDevTauriShim(): void {
             (saved && sameEndpoint(saved.baseUrl, baseUrl)
               ? saved.apiKey
               : null),
-          model: String(args.model ?? ""),
+          models: args.models as CustomEndpointModel[],
         };
-        return Promise.resolve(null);
+        emitSoon(CUSTOM_ENDPOINT_CHANGED, null);
+        return storageCommand("custom_endpoint_status");
       }
+      case "fetch_custom_models":
+        return Promise.resolve([]);
       case "clear_custom_endpoint":
         store.customEndpoint = null;
+        emitSoon(CUSTOM_ENDPOINT_CHANGED, null);
         return Promise.resolve(null);
       case "revision_choices_read":
         return Promise.resolve(store.revisionChoices);
@@ -1354,7 +1364,12 @@ export function installDevTauriShim(): void {
         : `http://${protocol}.localhost/${encodeURIComponent(path)}`,
     invoke: (
       cmd: string,
-      args?: { event?: string; handler?: number; target?: { kind?: string } },
+      args?: {
+        event?: string;
+        handler?: number;
+        target?: { kind?: string };
+        id?: NativeMenuId;
+      },
     ) => {
       log(cmd);
       // Pages and links opened in the browser: `window.__devLinks`.
@@ -1450,6 +1465,11 @@ export function installDevTauriShim(): void {
         return value && typeof value === "object" && "__reject" in value
           ? Promise.reject(value.__reject)
           : Promise.resolve(value);
+      }
+      // The app-drawn menu crosses IPC too; without Rust its events stay here.
+      if (cmd === "trigger_menu_item" && args?.id) {
+        emitMenuEvent(args.id);
+        return Promise.resolve(null);
       }
       if (
         cmd === "plugin:event|listen" &&

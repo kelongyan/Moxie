@@ -66,6 +66,7 @@ export {
 export {
   type OauthStatus,
   type CustomEndpointConfig,
+  type CustomEndpointModel,
   auth,
   imageHostAuth,
 } from "./ipc-auth";

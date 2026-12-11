@@ -13,6 +13,10 @@ export interface OauthStatus {
 /** What custom_endpoint_status reports. The key itself never comes back
  *  (`api_key` is always null), only `has_api_key`. */
 export type CustomEndpointConfig = CustomEndpointStatus_Serialize;
+/** The model entry shared with auth/custom_endpoint.rs. An alias is UI text. */
+export type CustomEndpointModel = CustomEndpointConfig["models"][number];
+/** Emitted by auth/custom_endpoint.rs after a successful save or removal. */
+export const CUSTOM_ENDPOINT_CHANGED = "custom-endpoint-changed";
 
 /** Provider ids with an OAuth flow and their command names, looked up by
  *  provider id as the picker iterates the catalog. */
@@ -57,8 +61,11 @@ export const auth = {
     command("clear_provider_api_key", provider),
 
   customEndpointStatus: () => command("custom_endpoint_status"),
-  setCustomEndpoint: (baseUrl: string, apiKey: string | null, model: string) =>
-    command("set_custom_endpoint", baseUrl, apiKey, model),
+  setCustomEndpoint: (
+    baseUrl: string,
+    apiKey: string | null,
+    models: CustomEndpointModel[],
+  ) => command("set_custom_endpoint", baseUrl, apiKey, models),
   clearCustomEndpoint: () => command("clear_custom_endpoint"),
   fetchCustomModels: (baseUrl: string, apiKey: string | null) =>
     aiCommand("fetch_custom_models", baseUrl, apiKey),

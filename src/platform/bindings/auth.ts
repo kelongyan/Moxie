@@ -29,7 +29,7 @@ export const commands = {
 	 *  Saves the endpoint. A missing key keeps the stored one while the URL stays
 	 *  the same; for another URL the old key is dropped rather than sent to the new host.
 	 */
-	set_custom_endpoint: (baseUrl: string, apiKey: string | null, model: string) => __TAURI_INVOKE<null>("set_custom_endpoint", { baseUrl, apiKey, model }),
+	set_custom_endpoint: (baseUrl: string, apiKey: string | null, models: CustomEndpointModel_Deserialize[]) => __TAURI_INVOKE<CustomEndpointStatus_Serialize>("set_custom_endpoint", { baseUrl, apiKey, models }),
 	custom_endpoint_status: () => __TAURI_INVOKE<CustomEndpointStatus_Serialize | null>("custom_endpoint_status"),
 	clear_custom_endpoint: () => __TAURI_INVOKE<null>("clear_custom_endpoint"),
 	fetch_custom_models: (baseUrl: string, apiKey: string | null) => __TAURI_INVOKE<string[]>("fetch_custom_models", { baseUrl, apiKey }),
@@ -53,31 +53,46 @@ export type ClaudeAuthStatus = {
 	configured: boolean,
 };
 
+export type CustomEndpointModel = CustomEndpointModel_Serialize | CustomEndpointModel_Deserialize;
+
+export type CustomEndpointModel_Deserialize = {
+	id: string,
+	alias?: string | null,
+};
+
+export type CustomEndpointModel_Serialize = {
+	id: string,
+	alias: string | null,
+};
+
 /**
  *  What the settings page is told about the saved endpoint. The key never
  *  goes back to the webview; `api_key` is always null and `has_api_key` says whether one is stored.
+ *  TypeScript: `CustomEndpointConfig` in `platform/ipc-auth.ts`.
  */
 export type CustomEndpointStatus = CustomEndpointStatus_Serialize | CustomEndpointStatus_Deserialize;
 
 /**
  *  What the settings page is told about the saved endpoint. The key never
  *  goes back to the webview; `api_key` is always null and `has_api_key` says whether one is stored.
+ *  TypeScript: `CustomEndpointConfig` in `platform/ipc-auth.ts`.
  */
 export type CustomEndpointStatus_Deserialize = {
 	base_url: string,
 	api_key?: string | null,
 	has_api_key: boolean,
-	model: string,
+	models: CustomEndpointModel_Deserialize[],
 };
 
 /**
  *  What the settings page is told about the saved endpoint. The key never
  *  goes back to the webview; `api_key` is always null and `has_api_key` says whether one is stored.
+ *  TypeScript: `CustomEndpointConfig` in `platform/ipc-auth.ts`.
  */
 export type CustomEndpointStatus_Serialize = {
 	base_url: string,
 	api_key: string | null,
 	has_api_key: boolean,
-	model: string,
+	models: CustomEndpointModel_Serialize[],
 };
 

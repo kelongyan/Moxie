@@ -11,13 +11,11 @@ import {
   useConnectedProviders,
   useProviderSearch,
 } from "./provider-connection";
-import { CustomProviderPanel, ProviderAuthPanel } from "./provider-auth";
+import { ProviderAuthPanel } from "./provider-auth";
+import { CustomProviderPanel } from "./custom-provider";
 import { isImeKeydown } from "../../utils/ime";
-export {
-  ProviderAuthPanel,
-  ApiKeyProviderPanel,
-  CustomProviderPanel,
-} from "./provider-auth";
+export { ProviderAuthPanel, ApiKeyProviderPanel } from "./provider-auth";
+export { CustomProviderPanel } from "./custom-provider";
 
 /// Two compact rows: a searchable provider list, then the active provider's
 /// credentials. The tutorial's connect lesson embeds this same panel.
@@ -170,11 +168,8 @@ export function ProviderListPanel({
           </button>
           {authOpen && (
             <div className="provider-panel">
-              {active.id === "custom" ? (
-                <CustomProviderPanel
-                  t={t}
-                  onStatusChange={() => refreshConnected(active)}
-                />
+              {active.auth.includes("custom") ? (
+                <CustomProviderPanel t={t} />
               ) : (
                 <ProviderAuthPanel
                   key={active.id}
