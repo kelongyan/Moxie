@@ -45,12 +45,8 @@ pub(crate) async fn call(
             anthropic::call_completion(&auth, instructions, user_text, model).await
         }
         "openai-chat-completions" => {
-            let (base_url, api_key, default_model) =
-                route::resolve_chat_completions(app, entry).await?;
-            let model = model
-                .map(str::to_string)
-                .or(default_model)
-                .ok_or_else(|| NOT_CONFIGURED.to_string())?;
+            let (base_url, api_key, model) =
+                route::resolve_chat_completions(app, entry, model).await?;
             custom::call_completion(
                 &base_url,
                 api_key.as_deref(),

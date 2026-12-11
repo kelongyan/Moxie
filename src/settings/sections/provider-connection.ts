@@ -3,6 +3,7 @@ import type { Strings, TextKey } from "../../i18n/strings";
 import type { ProviderCatalogEntry } from "../../ai/provider-catalog";
 import { auth } from "../../platform/ipc";
 import type { AiProvider } from "../../prefs/SettingsContext";
+import { useCustomEndpoint } from "../../ai/custom-models";
 
 /** Whether each AI provider is connected (by account, key or custom
  *  endpoint), and its name as Settings shows it. */
@@ -30,10 +31,6 @@ export function localizedLabel(
 export async function fetchConnected(
   entry: ProviderCatalogEntry,
 ): Promise<{ oauth: boolean; apiKey: boolean }> {
-  if (entry.id === "custom") {
-    const config = await auth.customEndpointStatus();
-    return { oauth: false, apiKey: config !== null };
-  }
   // Checked apart, so a sign-in that can't be read doesn't hide a saved key.
   const [oauth, apiKey] = await Promise.all([
     entry.auth.includes("oauth")
@@ -61,9 +58,20 @@ export function useConnectedProviders(
   activeId: AiProvider,
   onActiveConnectedChange?: (connected: boolean) => void,
 ) {
-  const [connected, setConnected] = useState<
+  const [connections, setConnected] = useState<
     Partial<Record<AiProvider, ConnectedState>>
   >({});
+  const custom = catalog.find((entry) => entry.auth.includes("custom"));
+  const customEndpoint = useCustomEndpoint(!!custom);
+  const connected = custom
+    ? {
+        ...connections,
+        [custom.id]: {
+          oauth: false,
+          apiKey: (customEndpoint?.models.length ?? 0) > 0,
+        },
+      }
+    : connections;
 
   const refreshConnected = useCallback((entry: ProviderCatalogEntry) => {
     fetchConnected(entry)
@@ -72,7 +80,9 @@ export function useConnectedProviders(
   }, []);
 
   useEffect(() => {
-    for (const entry of catalog) refreshConnected(entry);
+    for (const entry of catalog) {
+      if (!entry.auth.includes("custom")) refreshConnected(entry);
+    }
   }, [catalog, refreshConnected]);
 
   const activeConnected = connected[activeId];
@@ -81,7 +91,7 @@ export function useConnectedProviders(
     onActiveConnectedChange?.(isConnected);
   }, [isConnected, onActiveConnectedChange]);
 
-  return { connected, refreshConnected, isConnected };
+  return { connected, refreshConnected, isConnected, customEndpoint };
 }
 
 /** The provider list's search: the query typed and the providers whose

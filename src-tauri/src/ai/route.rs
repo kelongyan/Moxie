@@ -48,15 +48,20 @@ pub async fn resolve_anthropic_auth(app: &AppHandle) -> Result<AnthropicAuth, St
 }
 
 /// Resolves an `openai-chat-completions` provider to (base_url, api_key,
-/// default_model). "custom" is entirely user-supplied.
+/// model). A custom endpoint resolves choices against its saved model list.
 pub async fn resolve_chat_completions(
     app: &AppHandle,
     entry: &ProviderCatalogEntry,
-) -> Result<(String, Option<String>, Option<String>), String> {
-    if entry.id == "custom" {
+    requested_model: Option<&str>,
+) -> Result<(String, Option<String>, String), String> {
+    if entry.auth.contains(&"custom") {
         let config = crate::auth::custom_endpoint::load_custom_endpoint(app)?
             .ok_or_else(|| NOT_CONFIGURED.to_string())?;
-        return Ok((config.base_url, config.api_key, Some(config.model)));
+        let model = config
+            .model_id(requested_model)
+            .ok_or(NOT_CONFIGURED)?
+            .to_owned();
+        return Ok((config.base_url, config.api_key, model));
     }
 
     let base_url = entry
@@ -67,7 +72,10 @@ pub async fn resolve_chat_completions(
     if key.is_none() && !entry.key_optional {
         return Err(NOT_CONFIGURED.to_string());
     }
-    Ok((base_url, key, entry.default_model.map(str::to_string)))
+    let model = requested_model
+        .or(entry.default_model)
+        .ok_or(NOT_CONFIGURED)?;
+    Ok((base_url, key, model.to_owned()))
 }
 
 /// The provider, credentials and model an agent request runs on; None for a
@@ -123,11 +131,9 @@ pub async fn agent_provider(
             )
         }
         "openai-chat-completions" => {
-            let (base_url, api_key, default_model) = resolve_chat_completions(app, entry).await?;
-            let model = model
-                .or_else(|| entry.agent_default_model.map(str::to_string))
-                .or(default_model)
-                .ok_or_else(|| NOT_CONFIGURED.to_string())?;
+            let requested = model.as_deref().or(entry.agent_default_model);
+            let (base_url, api_key, model) =
+                resolve_chat_completions(app, entry, requested).await?;
             let vendor = chat_vendor(&base_url);
             (
                 model,

@@ -10,6 +10,11 @@ import { useSettings } from "../../prefs/SettingsContext";
 import { localeOf, type Strings } from "../../i18n/strings";
 import { SIGN_IN_MODELS, type SignInModels } from "../agent-models";
 import { useActiveProvider } from "../../ai/provider-catalog";
+import {
+  activeCustomModel,
+  customModelLabel,
+  useCustomEndpoint,
+} from "../../ai/custom-models";
 import { ai, auth } from "../../platform/ipc";
 import { Select } from "../../ui/Select";
 import { SettingRow, VERBATIM_INPUT } from "./controls";
@@ -64,8 +69,8 @@ function useFetchedModels(provider: string) {
 
 /// Model picker for writing (completion and grammar) or the chat. Seeded
 /// from the catalog's `knownModels` so it is never empty; sign-in presets
-/// replace those where that login is active. Custom endpoints fall back to
-/// their configured model.
+/// replace those where that login is active. Custom endpoints offer their
+/// saved models and show the alias when one is set.
 function ProviderModelRow({
   t,
   kind,
@@ -96,6 +101,8 @@ function ProviderModelRow({
     [kind, provider, setSettings, settings.agentModels, settings.writingModels],
   );
   const entry = useActiveProvider();
+  const isCustom = entry?.auth.includes("custom") ?? false;
+  const customEndpoint = useCustomEndpoint(isCustom);
 
   // The OAuth backend only accepts its preset family, so a saved API model id
   // becomes that mode's default rather than a blank select.
@@ -162,20 +169,30 @@ function ProviderModelRow({
           .map((m) => ({ value: m, label: describe(m) })),
       ];
   const label = kind === "agent" ? t.agentModelLabel : t.writingModelLabel;
+  const customModels = customEndpoint?.models ?? [];
+  const active = activeCustomModel(customModels, current);
 
   return (
     <SettingRow
       label={label}
-      error={currentMissing ? t.modelMissingHint : null}
+      error={!isCustom && currentMissing ? t.modelMissingHint : null}
     >
-      {signIn || defaultModel || hasList ? (
+      {isCustom && !active ? (
+        <span className="settings-row-value">{t.providerNotConfigured}</span>
+      ) : isCustom || signIn || defaultModel || hasList ? (
         <Select
           className="settings-select settings-model-select"
           aria-label={label}
-          value={current}
+          value={active?.id ?? current}
           onChange={(e) => setCurrent(e.target.value)}
         >
-          {presetOptions.map((o) => (
+          {(isCustom
+            ? customModels.map((m) => ({
+                value: m.id,
+                label: customModelLabel(m),
+              }))
+            : presetOptions
+          ).map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
