@@ -79,10 +79,7 @@ function bump(counts: Record<string, number>, dirs: string[]) {
 /** What was written, moved or trashed shows in the folders it touched, read
  *  again together a moment later. `base` is the opened folder, which relative
  *  paths are in. */
-export function useFileWrites(
-  base: string,
-  refresh: (dirs: string[]) => void,
-) {
+export function useFileWrites(base: string, refresh: (dirs: string[]) => void) {
   useEffect(() => {
     const dirs = new Set<string>();
     let timer: ReturnType<typeof setTimeout> | undefined;

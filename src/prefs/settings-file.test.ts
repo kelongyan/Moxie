@@ -9,6 +9,27 @@ const mine: Settings = {
 };
 
 describe("the settings file", () => {
+  it("drops retired extension settings from old backups but keeps unknown fields", () => {
+    const retired = {
+      mcpServers: [{ id: "old-server", env: { SAMPLE: "private" } }],
+      plugins: { example: { enabled: true } },
+      commandShortcuts: { example: "mod+k" },
+      creations: [{ kind: "skill", id: "old" }],
+    };
+    const backup = JSON.stringify({
+      format: "moxie-settings",
+      settings: { ...retired, futureSetting: true, language: "de" },
+    });
+    const imported = settingsFromFile(backup, mine)!.settings;
+    const oldProfile = { ...imported, ...retired };
+    const exported = JSON.parse(settingsFileText(oldProfile, {})).settings;
+    for (const key of Object.keys(retired)) {
+      expect(imported).not.toHaveProperty(key);
+      expect(exported).not.toHaveProperty(key);
+    }
+    expect(exported).toMatchObject({ futureSetting: true, language: "de" });
+  });
+
   it("comes back as it went, this computer's folders kept", () => {
     const other: Settings = {
       ...mine,

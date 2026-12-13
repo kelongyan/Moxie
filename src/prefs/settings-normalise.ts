@@ -32,8 +32,16 @@ import {
   storedAgentMode,
 } from "./settings-values";
 
-/** Saved settings read back whole: a missing, ill-typed or unknown value
- *  takes its default, and fields this version doesn't know are kept. */
+/** Old profiles can include server headers and environment values. Keep
+ *  fields from newer versions, but never carry retired settings forward. */
+export function withoutRetiredSettings(raw: Raw | Settings): Raw {
+  const current: Raw = { ...raw };
+  delete current.mcpServers;
+  delete current.plugins;
+  delete current.commandShortcuts;
+  delete current.creations;
+  return current;
+}
 
 /** A stored provider-to-model map: its string entries, nothing else. */
 /** Points within Word's range, at its 0.1 pt step. */
@@ -94,7 +102,7 @@ function readSettings(parsed: Raw | null): Settings {
   try {
     return {
       ...DEFAULT_SETTINGS,
-      ...parsed,
+      ...withoutRetiredSettings(parsed),
       onboardingShown:
         typeof parsed.onboardingShown === "boolean"
           ? parsed.onboardingShown

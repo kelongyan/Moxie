@@ -25,7 +25,6 @@ product/en/bullets
 quick/en/selection-formal
 report/en/add-row
 review/en/email-before-send
-skill/en/project-shadows-global
 social/en/tweet
 style/cross/en-profile-zh-doc
 task/continue

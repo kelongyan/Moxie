@@ -546,7 +546,7 @@ impl UserTurn {
 
 #[derive(Clone, Default)]
 pub struct TurnOutcome {
-    /// What the user typed (after any /skill expansion).
+    /// What the user typed.
     pub message: String,
     /// What went out as the user's message: the selection or cursor block,
     /// then the message - what the history keeps.

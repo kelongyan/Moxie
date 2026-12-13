@@ -1,5 +1,8 @@
 import type { AiRecords } from "../platform/bindings/files";
-import { normaliseSettings } from "./settings-normalise";
+import {
+  normaliseSettings,
+  withoutRetiredSettings,
+} from "./settings-normalise";
 import type { Settings } from "./settings-types";
 import type { UserThemeMeta } from "./settings-values";
 
@@ -45,7 +48,7 @@ export function settingsFileText(
   themes: ThemeCss,
   ai: AiRecords | null = null,
 ): string {
-  const shared: Partial<Settings> = { ...settings };
+  const shared = withoutRetiredSettings(settings);
   for (const key of DEVICE_SETTINGS) delete shared[key];
   return JSON.stringify(
     { format: FORMAT, version: 1, settings: shared, themes, ...(ai && { ai }) },
