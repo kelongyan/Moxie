@@ -1,4 +1,4 @@
-//! Pure checks for the built-in skill suite: platform counts, Japanese and
+//! Pure checks for writing evaluations: platform counts, Japanese and
 //! Korean register, borrowing from a style sample, punctuation-only edits,
 //! paired CJK marks, list items in a reply and where an edit landed.
 

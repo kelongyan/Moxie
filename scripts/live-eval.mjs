@@ -19,7 +19,6 @@ const baselines = join(root, "src-tauri/src/ai/live_eval/baselines");
 const SUITES = {
   matrix: "live_eval::live_agent_matrix",
   continuing: "live_eval::continuing",
-  builtin: "live_eval::live_agent_builtin",
   completion: "live_eval::live_completion_matrix",
   grammar: "live_eval::live_grammar_matrix",
   all: "live_eval",
@@ -106,8 +105,7 @@ export function results(path) {
       ...b.failed.map((id) => [id, false]),
     ]);
   }
-  // agent.jsonl, or the one suite file a builtin, completion or grammar run
-  // writes.
+  // agent.jsonl, or the single file a completion or grammar run writes.
   const suites = readdirSync(path).filter((f) => f.endsWith(".jsonl"));
   const file = join(
     path,

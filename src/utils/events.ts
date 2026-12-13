@@ -9,7 +9,6 @@ export const SHOW_REPLACE_EVENT = "moxie:show-replace";
 export const FIND_NEXT_EVENT = "moxie:find-next";
 /** Format › Link: a link around the selection. */
 export const INSERT_LINK_EVENT = "moxie:insert-link";
-/// detail: a sidebar tab's id, to show that tab
 /// Closes the find bar: the iPhone's sidebar drawer opens over it.
 export const CLOSE_FIND_REPLACE_EVENT = "moxie:close-find-replace";
 
