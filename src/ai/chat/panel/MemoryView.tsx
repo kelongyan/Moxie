@@ -97,11 +97,7 @@ export function MemorySections({
         <h4>
           {t.memoryStyle}
           {info.style && (
-            <button
-              type="button"
-              title=".moxie/style.md"
-              onClick={onOpenStyle}
-            >
+            <button type="button" title=".moxie/style.md" onClick={onOpenStyle}>
               {t.memoryEdit}
             </button>
           )}

@@ -83,8 +83,7 @@ fn each_picture_starts_once_its_line_has_streamed_in() {
     let run = ImageRun::offline(2);
     let ledger = Mutex::default();
     let pictures = run.inline(&ledger);
-    let text =
-        "One.\n\n![港口](moxie-picture:16:9 Harbour)\n\nTwo.\n\n![船](moxie-picture:Boats)";
+    let text = "One.\n\n![港口](moxie-picture:16:9 Harbour)\n\nTwo.\n\n![船](moxie-picture:Boats)";
     let json = serde_json::json!({"action": "append", "text": text}).to_string();
     let started = streamed(&pictures, "c1", &json);
     assert_eq!(started.len(), 2, "{started:?}");

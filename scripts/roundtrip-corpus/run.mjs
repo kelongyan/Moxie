@@ -99,7 +99,7 @@ for (const [kind, list] of Object.entries(failures)) {
 }
 if (!Object.keys(failures).length) console.log("  none");
 console.log(
-  `\nKnown, each a case docs/dev/saving.md explains: ${known.length}`,
+  `\nKnown, each a case docs/dev/markdown-roundtrip.md explains: ${known.length}`,
 );
 for (const failure of known)
   console.log(`  ${failure.id} [${failure.edit} seed ${failure.seed}]`);

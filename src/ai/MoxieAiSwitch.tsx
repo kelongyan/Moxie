@@ -44,8 +44,7 @@ export function useMoxieAiResume() {
   const { moxieAi, moxieAiResumeAt } = settings;
   useEffect(() => {
     if (moxieAi || moxieAiResumeAt === null) return;
-    const resume = () =>
-      setSettings({ moxieAi: true, moxieAiResumeAt: null });
+    const resume = () => setSettings({ moxieAi: true, moxieAiResumeAt: null });
     const wait = moxieAiResumeAt - Date.now();
     if (wait <= 0) {
       resume();
