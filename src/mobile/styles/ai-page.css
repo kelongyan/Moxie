@@ -1,9 +1,9 @@
 /* Moxie AI on a phone: a page of its own beside the document, switched to
-   from the title row's capsule. */
+   from the title row's page switch. */
 
 @media (max-width: 760px) {
   /* The title row: the menu and the document's name at the left, the
-     capsule at the right, in the row's one line. */
+     page switch at the right, in the row's one line. */
   :root[data-window-chrome="mobile"]
     .window-bar:has(.page-switch)
     .window-bar-title {

@@ -61,7 +61,7 @@
   height: 44px;
   padding: 0 4px;
   border: none;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: none;
   color: var(--ui-text);

@@ -342,7 +342,7 @@
     min-height: 36px;
     padding: 0 0 0 12px;
     gap: 0;
-    /* The close button's 44pt reaches past the pill's 36. */
+    /* The close button's 44pt reaches past the tab's 36. */
     overflow: visible;
     font-size: var(--text-secondary);
   }

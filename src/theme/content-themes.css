@@ -114,79 +114,111 @@
   --doc-code-bg: #1c2419;
 }
 
-/* Folio - a printed page: warm cream stock, ink-brown text, Times for the
-   Latin, 方正悠宋 (思源宋 behind it) for the Chinese, generous leading and
-   near-square corners. After the Typora "claude-like" theme, pushed further
-   towards paper. The accent is darkened from that theme's #bc6a3a, which
-   measured 3.79:1 on this stock, under the 4.5:1 the contrast test holds a
-   built-in theme to. */
+/* Folio - a printed page. Flexoki's ink-and-paper palette adapted to a
+   warmer, serif-led book page: paper-white stock, brown-black type, an
+   orange accent from Flexoki's orange ramp, and its base ladder for borders
+   and code. Every foreground is checked at >= 4.5:1 on both the page and the
+   code surface, in light and in dark. */
 
 [data-content-theme="folio"] {
-  --doc-bg: #f8f3e9;
-  --doc-text: #1f1b16;
-  --doc-muted: #6b6155;
-  --doc-border: #d9cbb2;
-  --doc-quote-border: #c2ae92;
-  --doc-accent: #8f3f1d;
-  --doc-code-bg: #efe6d2;
-  --doc-highlight-bg: #f3e3b8;
+  --doc-bg: #faf7ec;
+  --doc-text: #2e2a25;
+  --doc-muted: #6f6a60;
+  --doc-border: #e2ddd0;
+  --doc-quote-border: #d3c9b5;
+  --doc-accent: #9d4310;
+  --doc-code-bg: #f1eee0;
+  --doc-highlight-bg: #faeed0;
   --doc-font:
     "Times New Roman", "方正悠宋 简", "FZYouSongS-R-GB", "Source Han Serif SC",
     "Source Han Serif CN", "Noto Serif SC", "Songti SC", "STSong", "SimSun",
     serif;
-  /* Set for a page: a little larger, much more leading, paragraphs closer
-     than the blocks they sit in, corners only barely rounded. */
+  /* A page's rhythm: paragraphs a little looser than lines, boxes looser
+     than paragraphs, corners only barely rounded. */
   --doc-font-size: 1.0625rem;
-  --doc-line-height: 1.85;
-  --doc-gap: 0.9em;
-  --doc-gap-box: 1.8em;
+  --doc-line-height: 1.88;
+  --doc-gap: 1em;
+  --doc-gap-box: 1.9em;
   --doc-list-gap: 0.42em;
   --doc-radius: 2px;
   --doc-radius-sm: 2px;
-  --doc-token-keyword: #7a2e2e;
-  --doc-token-string: #3f6b3a;
-  --doc-token-number: #8a5a1e;
-  --doc-token-function: #2f4f6f;
-  --doc-token-tag: #7a2e2e;
+  /* Flexoki's hues at the gradient that stays readable on the code surface:
+     its 600/400 ramp is too light for #f1eee0 / #282726. */
+  --doc-token-keyword: #942822;
+  --doc-token-string: #536907;
+  --doc-token-number: #71320d;
+  --doc-token-function: #1a4f8c;
+  --doc-token-tag: #942822;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"])[data-content-theme="folio"] {
-    --doc-bg: #1b1712;
-    --doc-text: #e7ddcc;
-    --doc-muted: #a4957e;
-    --doc-border: #3a3228;
-    --doc-quote-border: #55493a;
-    --doc-accent: #d08a5a;
-    --doc-code-bg: #241e17;
-    --doc-highlight-bg: #4a3a18;
-    --doc-token-keyword: #e08f7a;
-    --doc-token-string: #9dc08b;
-    --doc-token-number: #d9a76a;
-    --doc-token-function: #8fb3d9;
-    --doc-token-tag: #e08f7a;
+    --doc-bg: #1d1b19;
+    --doc-text: #e6e4d9;
+    --doc-muted: #9f9d96;
+    --doc-border: #403e3c;
+    --doc-quote-border: #575653;
+    --doc-accent: #f0a063;
+    --doc-code-bg: #282726;
+    --doc-highlight-bg: #503d02;
+    --doc-token-keyword: #e8705f;
+    --doc-token-string: #a0af54;
+    --doc-token-number: #ec8b49;
+    --doc-token-function: #66a0c8;
+    --doc-token-tag: #e8705f;
   }
 }
 
 :root[data-theme="dark"][data-content-theme="folio"] {
-  --doc-bg: #1b1712;
-  --doc-text: #e7ddcc;
-  --doc-muted: #a4957e;
-  --doc-border: #3a3228;
-  --doc-quote-border: #55493a;
-  --doc-accent: #d08a5a;
-  --doc-code-bg: #241e17;
-  --doc-highlight-bg: #4a3a18;
-  --doc-token-keyword: #e08f7a;
-  --doc-token-string: #9dc08b;
-  --doc-token-number: #d9a76a;
-  --doc-token-function: #8fb3d9;
-  --doc-token-tag: #e08f7a;
+  --doc-bg: #1d1b19;
+  --doc-text: #e6e4d9;
+  --doc-muted: #9f9d96;
+  --doc-border: #403e3c;
+  --doc-quote-border: #575653;
+  --doc-accent: #f0a063;
+  --doc-code-bg: #282726;
+  --doc-highlight-bg: #503d02;
+  --doc-token-keyword: #e8705f;
+  --doc-token-string: #a0af54;
+  --doc-token-number: #ec8b49;
+  --doc-token-function: #66a0c8;
+  --doc-token-tag: #e8705f;
 }
 
-/* Document-level faces for this theme only, never app chrome: code in
-   Ioskeley Mono, a step down in size so a listing does not shout over the
-   prose (0.82em of 17px is 14px, the size editors default to). */
+/* Type on a page: a touch of tracking keeps CJK glyphs from crowding, and
+   headings step down gradually instead of jumping. Unlayered on purpose, so
+   these win over the shared @layer moxie-content rules while leaving each
+   heading's ornament (h2 rule, h3 bar, h4 dot) to that stylesheet. */
+[data-content-theme="folio"] .milkdown {
+  letter-spacing: 0.012em;
+}
+
+[data-content-theme="folio"] .milkdown :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--doc-font);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.32;
+}
+
+[data-content-theme="folio"] .milkdown h1 {
+  font-size: 1.95em;
+  margin: 1.6em 0 0.7em;
+  letter-spacing: 0.01em;
+}
+
+[data-content-theme="folio"] .milkdown h2 {
+  margin: 1.45em 0 0.6em;
+}
+
+[data-content-theme="folio"] .milkdown h3 {
+  margin: 1.3em 0 0.5em;
+}
+
+[data-content-theme="folio"] .milkdown h4 {
+  margin: 1.2em 0 0.45em;
+}
+
+/* Code at a step below the prose: a listing shouldn't shout over the page. */
 [data-content-theme="folio"] .milkdown {
   --font-mono:
     "Ioskeley Mono", "Ioskeley Mono Term", "Ioskeley Mono NL", "JetBrains Mono",
@@ -200,11 +232,4 @@
 
 [data-content-theme="folio"] .milkdown :not(pre) > code {
   font-size: 0.88em;
-}
-
-/* Headings take the same page face as the prose: at 650 the browser's
-   family fallback for CJK reaches for a sans, which reads as a magazine,
-   not a book. */
-[data-content-theme="folio"] .milkdown :is(h1, h2, h3, h4, h5, h6) {
-  font-family: var(--doc-font);
 }

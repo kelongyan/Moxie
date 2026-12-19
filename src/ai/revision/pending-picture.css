@@ -117,7 +117,7 @@
 .pending-picture-retry {
   padding: 2px 12px;
   border: 1px solid var(--doc-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: none;
   color: var(--doc-text);
@@ -147,7 +147,7 @@
   right: 8px;
   padding: 2px 12px;
   border: 1px solid var(--doc-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--doc-bg, var(--ui-bg));
   color: var(--doc-text);
@@ -202,7 +202,7 @@
   position: relative;
   display: inline-block;
   overflow: hidden;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
 }
 

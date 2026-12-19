@@ -29,7 +29,7 @@
 .grammar-kind {
   flex: none;
   padding: 1px 8px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   font-size: var(--text-caption);
   font-weight: 600;
@@ -78,7 +78,7 @@
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: none;
   color: inherit;
@@ -111,7 +111,7 @@
   gap: 8px;
   padding: 4px 4px 4px 12px;
   border: none;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-primary);
   color: var(--ui-on-primary);
@@ -140,7 +140,7 @@
 .grammar-popover-ignore {
   padding: 4px 8px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: none;
   color: var(--ui-text);

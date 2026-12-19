@@ -44,7 +44,7 @@
   font-size: var(--text-caption);
   line-height: 1.4;
   padding: 2px 4px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   border: none;
   background: color-mix(in srgb, var(--ui-selected-text) 16%, transparent);
@@ -506,7 +506,7 @@ button.agent-context-chip:hover {
   max-width: 100%;
   padding: 2px 8px 2px 4px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: transparent;
   color: var(--ui-text);
@@ -522,7 +522,7 @@ button.agent-context-chip:hover {
 .agent-source-num {
   min-width: 16px;
   padding: 0 4px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--doc-code-bg);
   color: var(--ui-muted);

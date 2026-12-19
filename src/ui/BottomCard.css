@@ -11,7 +11,7 @@
   width: 38px;
   height: 5px;
   margin: 8px auto 12px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: color-mix(in srgb, var(--ui-text) 18%, transparent);
 }
@@ -30,7 +30,7 @@
 .bottom-card-actions button {
   flex: 1;
   padding: 12px 12px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   border: 1px solid var(--ui-border);
   background: var(--ui-surface);

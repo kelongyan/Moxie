@@ -64,7 +64,7 @@
 .tutorial-chapter {
   padding: 2px 8px;
   border: 1px solid transparent;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   color: var(--ui-muted);
   font-size: var(--text-caption);
@@ -91,7 +91,7 @@
 
 .tutorial-progress-segment {
   height: 3px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-border);
   transition:
@@ -270,7 +270,7 @@
   place-items: center;
   width: 18px;
   height: 18px;
-  border-radius: 50%;
+  border-radius: var(--shape-control);
   corner-shape: round;
   color: var(--ui-accent);
   background: var(--tutorial-soft);
@@ -408,7 +408,7 @@
   margin-left: auto;
   flex-shrink: 0;
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   padding: 4px 8px;
   background: var(--ui-bg);

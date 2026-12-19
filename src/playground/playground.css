@@ -50,7 +50,7 @@ body {
 .playground-tag {
   padding: 1px 8px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   color: var(--ui-muted);
   font-size: var(--text-footnote);
@@ -87,7 +87,7 @@ body {
   align-items: center;
   min-height: var(--control-height-sm);
   padding: 0 12px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-primary);
   color: var(--ui-on-primary);

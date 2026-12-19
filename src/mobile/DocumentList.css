@@ -48,7 +48,7 @@
   height: 44px;
   padding: 0;
   border: none;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: none;
   color: inherit;
@@ -93,13 +93,12 @@
   color: var(--ui-muted);
 }
 
-/* A small segmented control, as in Files' view switcher. The raised
-   segment is one thumb under both buttons that slides to the chosen one. */
+/* One flat selection under both buttons slides to the chosen view. */
 .document-list-views {
   position: relative;
   display: flex;
   padding: 2px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: color-mix(in srgb, var(--ui-text, currentColor) 8%, transparent);
 }
@@ -112,10 +111,9 @@
   left: 2px;
   width: calc(50% - 2px);
   /* Concentric with the track: its radius less the 2px inset. */
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control-inner);
   corner-shape: round;
-  background: var(--ui-bg);
-  box-shadow: var(--shadow-raised);
+  background: var(--ui-selected);
   transition: transform var(--dur-medium) var(--ease-spring);
 }
 

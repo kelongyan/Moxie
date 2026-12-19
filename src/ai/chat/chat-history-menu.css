@@ -100,7 +100,7 @@
   display: flex;
   align-items: center;
   padding: 2px 4px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   opacity: 0;
   flex-shrink: 0;
@@ -133,7 +133,7 @@
   margin: 4px 4px 8px;
   padding: 4px 8px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-bg);
   color: var(--ui-text);

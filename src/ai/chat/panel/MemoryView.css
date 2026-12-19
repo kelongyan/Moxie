@@ -74,7 +74,7 @@
 
 .memory-count {
   padding: 0 4px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: color-mix(in srgb, var(--ui-text) 7%, transparent);
   font-variant-numeric: tabular-nums;
@@ -163,7 +163,7 @@
 
 .memory-aliases span {
   padding: 0 4px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: color-mix(in srgb, var(--ui-text) 7%, transparent);
 }
@@ -203,7 +203,7 @@
 
 .memory-empty-actions button {
   padding: 4px 12px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   border: 1px solid var(--ui-border);
   background: var(--ui-surface);
@@ -250,7 +250,7 @@
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: none;
   color: var(--ui-muted);
@@ -330,7 +330,7 @@
   margin: 0 0 12px;
   padding: 4px 8px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: transparent;
   color: var(--ui-text);
@@ -375,7 +375,7 @@
 
 .memory-badge {
   padding: 0 4px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: color-mix(in srgb, var(--ui-text) 7%, transparent);
 }

@@ -78,7 +78,7 @@
 
 .paper-outline input {
   min-height: var(--control-height-sm);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
 }
 
@@ -230,7 +230,7 @@
   max-width: 100%;
   overflow: hidden;
   padding: 1px 8px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   background: var(--ui-subtle);
   color: var(--ui-muted);
   font-size: var(--text-footnote);

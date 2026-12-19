@@ -31,7 +31,7 @@
   user-select: none;
 }
 
-/* A plain row, not one of the card's pill buttons. */
+/* A plain row, without the card's action-button frame. */
 .corner-toast .corner-toast-summary {
   display: flex;
   flex: 1 1 0;
@@ -72,14 +72,14 @@
   color: var(--ui-muted, inherit);
 }
 
-/* An icon-only button is a circle (tx-icon-button), not the card's pill. */
+/* An icon-only button keeps the shared square footprint (tx-icon-button). */
 .corner-toast .corner-toast-close {
   width: var(--control-height-sm);
   min-height: 0;
   height: var(--control-height-sm);
   padding: 0;
   border: 0;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
 }
 
 .corner-toast-more {
@@ -87,7 +87,7 @@
   flex-basis: 100%;
   padding: 0 4px 4px 36px;
   color: var(--ui-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-footnote);
 }
 
 /* A phone: the card spans the width with room inside; once open, the
