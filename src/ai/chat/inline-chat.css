@@ -111,7 +111,7 @@
 }
 
 /* The suggested next messages, between the last reply and the box: small
-   capsules that wrap, each cut short rather than widening the panel. */
+   compact controls that wrap, each cut short rather than widening the panel. */
 .inline-chat-follow-ups {
   flex: 0 0 auto;
   display: flex;
@@ -140,7 +140,7 @@
 /* In the panel and the detached window the field is one rounded box on the
    panel's foot, lit at its edge on focus. Quick Ask keeps the open layout. */
 :is(.agent-panel-body, .chat-window-body) .inline-chat-field {
-  /* A medium container with capsule controls, kept a padding clear of its
+  /* A medium container with compact controls, kept a padding clear of its
      corners. */
   gap: var(--space-2);
   padding: var(--space-2);
@@ -217,7 +217,7 @@
   font-size: var(--text-caption);
   color: var(--ui-text);
   border: 1px solid color-mix(in srgb, var(--ui-accent) 30%, transparent);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
   padding: 2px 4px;
@@ -309,7 +309,7 @@
   gap: 4px;
   padding: 2px 4px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   font-size: var(--text-caption);
   color: var(--ui-muted);
@@ -770,7 +770,7 @@
 .agent-diff-chip {
   padding: 1px 4px;
   line-height: 1.4;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   /* Counts change in place without their digits shifting. */
   font-variant-numeric: tabular-nums;
@@ -1105,7 +1105,7 @@
   height: 1.05em;
   margin-left: 2px;
   vertical-align: -0.15em;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-accent);
   animation: agent-caret-pulse var(--dur-blink) var(--ease-standard) infinite;
@@ -1324,13 +1324,13 @@
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
-  /* The disc grows with the number in it (Interface Text Size), and into
-     a pill past two digits. */
+  /* The label grows with the number without turning long counts into
+     another rounded capsule. */
   min-width: calc(18px * var(--ui-text-scale, 1));
   height: calc(18px * var(--ui-text-scale, 1));
   padding-inline: calc(4px * var(--ui-text-scale, 1));
   margin-top: 1px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-success);
   color: var(--ui-on-fill);
@@ -1394,7 +1394,7 @@ li[data-state="kept"] .agent-proposal-sentence-text {
   stroke-linejoin: round;
 }
 
-/* The note's badge in the text: same number, same disc. */
+/* The note's badge in the text uses the same compact label as the margin. */
 .agent-comment-num {
   flex: none;
   display: inline-grid;
@@ -1403,7 +1403,7 @@ li[data-state="kept"] .agent-proposal-sentence-text {
   min-width: calc(18px * var(--ui-text-scale, 1));
   height: calc(18px * var(--ui-text-scale, 1));
   padding-inline: calc(4px * var(--ui-text-scale, 1));
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--review-note-line);
   color: var(--ui-on-fill);

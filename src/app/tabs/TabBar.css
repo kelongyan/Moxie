@@ -13,7 +13,7 @@
   scrollbar-width: none;
   border-bottom: 1px solid var(--ui-border);
   flex-shrink: 0;
-  /* Pill drags must never read as a text selection. */
+  /* Tab drags must never read as a text selection. */
   user-select: none;
   -webkit-user-select: none;
 }
@@ -22,7 +22,7 @@
   display: none;
 }
 
-/* An arriving pill takes its full width at once while neighbours slide
+/* An arriving tab takes its full width at once while neighbours slide
    aside; growing its width reflowed the bar every frame. */
 
 .tab-pill {
@@ -68,14 +68,14 @@
   animation: motion-exit var(--dur-fast) var(--ease-in) forwards;
 }
 
-/* An incoming tab riding this bar mid-drag. No pop-in: a pill still scaling
+/* An incoming tab riding this bar mid-drag. No pop-in: a tab still scaling
    would skew the slot math that positions it. */
 .tab-pill-preview {
   pointer-events: none;
   animation: none;
 }
 
-/* The pill following the cursor is its own tiny OS window, since nothing in
+/* The tab following the cursor is its own tiny OS window, since nothing in
    this webview can paint beyond the window's edge. */
 
 .tab-pill-title {
@@ -85,7 +85,7 @@
 }
 
 /* Opened to look: the next file looked at takes its place. Not
-   .tab-pill-preview, the pill a dragged-in tab shows, which takes no clicks. */
+   .tab-pill-preview, the tab a dragged-in tab shows, which takes no clicks. */
 .tab-pill-looking .tab-pill-title {
   font-style: italic;
 }
@@ -100,7 +100,7 @@
   opacity: 0.7;
 }
 
-/* At the pill's end: a short name's tab is wider than its name, and a
+/* At the tab's end: a short name's tab is wider than its name, and a
    click in its middle opens it, never closes it. */
 .tab-pill-close {
   margin-left: auto;
@@ -113,7 +113,7 @@
   align-items: center;
   padding: 0 2px;
   line-height: 1;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
 }
 
@@ -130,7 +130,7 @@
   color: var(--ui-muted);
   font-size: calc(var(--text-body-large) * var(--window-scale, 1));
   padding: 4px 8px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
 }
 

@@ -241,7 +241,7 @@
   height: calc(20px * var(--chrome-scale));
   padding: 0;
   border: none;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: none;
   color: inherit;
@@ -368,7 +368,7 @@
   color: var(--ui-muted);
   white-space: nowrap;
   padding: 2px 8px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   border: 1px solid var(--ui-border);
   cursor: default;

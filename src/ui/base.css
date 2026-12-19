@@ -232,6 +232,13 @@
   box-shadow: var(--shadow-popover);
 }
 
+/* A choice list continues its control's frame instead of taking a card's
+   larger corners. Searchable provider lists share the same surface. */
+.floating-surface:is(.ui-select-menu, .combobox-popover) {
+  border-radius: var(--shape-control);
+  corner-shape: round;
+}
+
 /* Tones: the categorical colours (tags, board lists, chart series, graph
    groups), in a fixed order. Fixed hues, lightness and
    chroma per appearance; a theme with a palette of its own sets them. Each

@@ -19,7 +19,7 @@
   color: var(--ui-text);
   background: var(--ui-bg);
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
 }
 .quick-pick-input:focus {

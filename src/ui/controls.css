@@ -108,7 +108,7 @@
 }
 /* A zoom's value resets it when clicked. */
 .tx-zoom > button.tx-value {
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   cursor: pointer;
 }
 .tx-zoom > button.tx-value:hover {
@@ -162,15 +162,15 @@ input[type="checkbox"].tx-switch,
   height: 1.5em;
   margin: 0;
   border: none;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: color-mix(in srgb, var(--ui-muted) 38%, var(--ui-bg));
   font-size: var(--text-body-large);
   cursor: pointer;
   transition: background-color var(--dur-base) var(--ease-standard);
 }
-/* The thumb lands with UISwitch's slight overshoot; reduced motion jumps
-   it, and only the track's colour fades. */
+/* The inset thumb follows the track's rectangular shape. Reduced motion
+   jumps it, and only the track's colour fades. */
 input[type="checkbox"].tx-switch::after,
 .settings-row input[type="checkbox"]::after {
   content: "";
@@ -179,7 +179,7 @@ input[type="checkbox"].tx-switch::after,
   left: var(--switch-inset);
   width: var(--switch-thumb);
   height: var(--switch-thumb);
-  border-radius: 50%;
+  border-radius: var(--shape-control-inner);
   corner-shape: round;
   background: var(--ui-on-fill);
   box-shadow: var(--shadow-thumb);
@@ -205,7 +205,7 @@ input[type="checkbox"].tx-switch:active::after,
   transition-duration: calc(var(--dur-fast) * var(--motion-travel));
 }
 
-/* A value picked from a few: a capsule that opens Moxie's menu
+/* A value picked from a few: a framed control that opens Moxie's menu
    (api.menu), its chevron at its end. */
 .tx-select {
   display: inline-flex;
@@ -214,7 +214,7 @@ input[type="checkbox"].tx-switch:active::after,
   min-height: var(--control-height-sm);
   padding: 0 var(--space-2) 0 var(--space-3);
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-surface);
   color: inherit;
@@ -245,7 +245,7 @@ input[type="range"].tx-slider {
   position: relative;
   height: 3px;
   overflow: hidden;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: color-mix(in srgb, var(--ui-text) 10%, transparent);
 }
@@ -296,7 +296,7 @@ input[type="range"].tx-slider {
   outline: none;
 }
 
-/* A month: seven columns, a heading row of weekdays, round days that may
+/* A month: seven columns, a heading row of weekdays, day cells that may
    be today, out of the month, picked, or marked (a dot). */
 .tx-calendar {
   display: grid;
@@ -315,7 +315,7 @@ input[type="range"].tx-slider {
   min-height: 0;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: transparent;
   color: var(--ui-text);
@@ -405,8 +405,7 @@ input[type="range"].tx-slider {
   box-shadow: var(--shadow-popover);
 }
 
-/* Square corners for a control that sits in a grid or a table, where a
-   capsule reads wrong: add tx-square to a button, field or select. */
+/* Tighter corners for controls embedded in a grid or a table. */
 .tx-square,
 .tx-square.tx-input,
 .tx-square.tx-select,

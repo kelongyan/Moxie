@@ -107,7 +107,7 @@
   max-width: 45%;
   padding: 2px 4px;
   border: none;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: none;
   color: var(--ui-muted);
@@ -178,7 +178,7 @@
   height: var(--control-height-sm);
   padding: 0 8px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-bg);
 }
@@ -304,7 +304,7 @@
   margin-left: auto;
   padding: 2px 8px;
   border: none;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: none;
   color: var(--ui-accent);

@@ -156,7 +156,7 @@
 
 .review-note-actions button {
   padding: 2px 8px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   border: 1px solid var(--review-note-border);
   background: var(--ui-surface);
@@ -334,7 +334,7 @@
   padding: 0 4px;
   vertical-align: 0.2em;
   border: 0;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--review-note-line);
   color: var(--ui-on-fill);
@@ -403,7 +403,7 @@
   margin-bottom: 4px;
 }
 
-/* A disc for one or two digits, a pill past that. */
+/* Number labels keep their compact corners when more digits are added. */
 .revision-note-num,
 .review-note-num {
   display: inline-grid;
@@ -412,7 +412,7 @@
   min-width: calc(16px * var(--ui-text-scale, 1));
   height: calc(16px * var(--ui-text-scale, 1));
   padding-inline: calc(4px * var(--ui-text-scale, 1));
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-success);
   color: var(--ui-on-fill);
@@ -514,7 +514,7 @@
   height: 1.1em;
   margin: 0 1px;
   vertical-align: -0.15em;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-success);
 }
@@ -609,7 +609,7 @@ del .revision-note-picture {
   overflow: hidden;
   color: transparent;
   vertical-align: -0.15em;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-danger);
 }

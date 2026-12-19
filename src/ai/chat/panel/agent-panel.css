@@ -188,7 +188,7 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
   color: var(--ui-accent);
@@ -308,7 +308,7 @@
   flex-shrink: 0;
   padding: 1px 8px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: none;
   color: var(--ui-muted);
@@ -348,7 +348,7 @@
   min-width: 0;
   padding: 4px 8px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: var(--ui-surface);
   color: inherit;

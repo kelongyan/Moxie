@@ -58,7 +58,7 @@
 .sidebar-body::-webkit-scrollbar-thumb {
   border: 0;
   background: transparent;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
 }
 
@@ -105,7 +105,7 @@
   align-items: center;
   padding: 4px 4px;
   border: none;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: transparent;
   color: var(--ui-muted);

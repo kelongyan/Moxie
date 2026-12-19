@@ -1,4 +1,4 @@
-/* The phone's page capsule: two equal halves and a pill that slides. */
+/* The phone's page switch: two equal halves and a sliding selection. */
 
 .page-switch {
   position: relative;
@@ -6,7 +6,7 @@
   grid-template-columns: 1fr 1fr;
   min-width: 132px;
   padding: 2px;
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control);
   corner-shape: round;
   background: color-mix(in srgb, var(--ui-text) 6%, transparent);
   pointer-events: auto;
@@ -18,10 +18,9 @@
   bottom: 2px;
   left: 2px;
   width: calc(50% - 2px);
-  border-radius: var(--shape-pill);
+  border-radius: var(--shape-control-inner);
   corner-shape: round;
-  background: var(--ui-surface);
-  box-shadow: var(--shadow-raised);
+  background: var(--ui-selected);
   transition: transform var(--dur-slow) var(--ease-spring-bouncy);
 }
 
