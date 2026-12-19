@@ -34,7 +34,7 @@ path: one transaction, one undo step, no direct-apply fallback.
 The composer's mode (`AgentMode`, see
 [ai-concepts.md](ai-concepts.md#not-a-file-modes)) decides what reaches
 this pipeline, and it is enforced in Rust, not only asked for in the prompt
-(`tools.rs`'s `builtin_tools`):
+(`tools/mod.rs`'s `ToolRegistry::builtin`):
 
 | Mode   | `propose_edit` |
 | ------ | -------------- |
@@ -69,7 +69,7 @@ Reject lets the picture go in the backend too. A call that made no picture
 refusal like any other: no preview, and its card is the service's reason.
 
 New text with pictures writes each one into its text as a line of its own
-(`![alt](textus-picture:16:9 description)`); the backend starts the picture
+(`![alt](moxie-picture:16:9 description)`); the backend starts the picture
 the moment that line has streamed in (`images/inline.rs`) and tells the
 frontend (`StreamEvent::Picture`), which draws the line as its frame
 (`withBegunPictures`). The text and its pictures are one proposal.

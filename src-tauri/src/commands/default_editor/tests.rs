@@ -48,9 +48,7 @@ fn windows_lists_textus_under_open_with_without_taking_the_default() {
     );
     assert_eq!(
         find(r"Software\RegisteredApplications", "Moxie"),
-        Some(&registry::Data::Text(
-            r"Software\Moxie\Capabilities".into()
-        ))
+        Some(&registry::Data::Text(r"Software\Moxie\Capabilities".into()))
     );
     // Everything stays under HKEY_CURRENT_USER's Software.
     assert!(values.iter().all(|v| v.key.starts_with(r"Software\")));
@@ -85,10 +83,7 @@ fn linux_finds_the_packaged_desktop_entry_in_search_order() {
     let installed =
         |paths: &'static [&'static str]| move |p: &Path| paths.iter().any(|q| p == Path::new(q));
     assert_eq!(
-        installed_desktop_id(
-            &dirs,
-            installed(&["/usr/share/applications/Moxie.desktop"])
-        ),
+        installed_desktop_id(&dirs, installed(&["/usr/share/applications/Moxie.desktop"])),
         Some("Moxie.desktop")
     );
     assert_eq!(

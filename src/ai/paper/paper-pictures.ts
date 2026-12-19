@@ -10,8 +10,7 @@ export interface PaperPicture {
   caption: string;
 }
 
-const PICTURE =
-  /^\s*!\[([^\]\n]*)\]\(moxie-generated:([0-9a-z]+)[^)\n]*\)\s*$/;
+const PICTURE = /^\s*!\[([^\]\n]*)\]\(moxie-generated:([0-9a-z]+)[^)\n]*\)\s*$/;
 const CAPTION = /^\s*\*(.+)\*\s*$/;
 
 /** The pictures of the finished paper `markdown`, in reading order, each
