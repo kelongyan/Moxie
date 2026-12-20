@@ -5,7 +5,8 @@
 //! version of it; the index lives in memory for this run of the app.
 
 use super::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// The folder, at the project's top, that holds the references.
 pub(crate) const REFERENCES_DIR: &str = "references";
@@ -24,6 +25,7 @@ const K1: f64 = 1.2;
 const B: f64 = 0.75;
 
 /// Lines `first..=last` of a file, and the words in them.
+#[derive(Clone)]
 struct Passage {
     first: usize,
     last: usize,
@@ -32,6 +34,7 @@ struct Passage {
     len: u32,
 }
 
+#[derive(Clone)]
 struct IndexedFile {
     stamp: (u64, Option<std::time::SystemTime>),
     passages: Vec<Passage>,
@@ -40,6 +43,7 @@ struct IndexedFile {
 /// Each project's indexed files, by path relative to its references folder.
 type Index = HashMap<String, IndexedFile>;
 static INDEXES: Mutex<Option<HashMap<PathBuf, Index>>> = Mutex::new(None);
+static INDEX_REVISION: AtomicU64 = AtomicU64::new(0);
 
 /// The words of `text`, lowercased: runs of letters and digits, and in Chinese,
 /// Japanese and Korean, which have no spaces, every two neighbouring characters.
@@ -138,7 +142,8 @@ fn reference_text(path: &Path, rel: &str) -> Result<String, String> {
 /// until `deadline`, deleted ones dropped. Returns how many still wait.
 fn refresh(index: &mut Index, dir: &Path, deadline: Instant) -> usize {
     let walked = walk_readable_files(dir, false);
-    index.retain(|rel, _| walked.files.contains(rel));
+    let present: HashSet<&str> = walked.files.iter().map(String::as_str).collect();
+    index.retain(|rel, _| present.contains(rel.as_str()));
     let mut waiting = 0;
     for rel in &walked.files {
         let path = dir.join(rel);
@@ -164,12 +169,16 @@ fn refresh(index: &mut Index, dir: &Path, deadline: Instant) -> usize {
 /// import, so the first search finds them ready.
 pub(crate) fn warm_references(root: &Path) {
     let dir = root.join(REFERENCES_DIR);
+    // Build away from the lock: searches keep serving the previous snapshot
+    // while a large import is extracted instead of waiting behind it.
+    let mut built = Index::new();
+    refresh(&mut built, &dir, Instant::now() + Duration::from_secs(600));
     let mut indexes = INDEXES.lock().unwrap_or_else(|e| e.into_inner());
-    let index = indexes
+    *indexes
         .get_or_insert_with(HashMap::new)
         .entry(root.to_path_buf())
-        .or_default();
-    refresh(index, &dir, Instant::now() + Duration::from_secs(600));
+        .or_default() = built;
+    INDEX_REVISION.fetch_add(1, Ordering::SeqCst);
 }
 
 /// The passages of `root`'s references that best answer `query`, best first,
@@ -188,12 +197,20 @@ pub fn search_references(root: &Path, query: &str) -> String {
     if wanted.is_empty() {
         return "Pass `query`: the words the passages should contain.".to_string();
     }
-    let mut indexes = INDEXES.lock().unwrap_or_else(|e| e.into_inner());
-    let index = indexes
-        .get_or_insert_with(HashMap::new)
-        .entry(root.to_path_buf())
-        .or_default();
-    let waiting = refresh(index, &dir, Instant::now() + INDEX_TIME);
+    // Refresh a private snapshot. The global lock is held only to copy it in
+    // and out, never while a file is extracted or walked.
+    let (mut index, seen_revision) = {
+        let mut indexes = INDEXES.lock().unwrap_or_else(|e| e.into_inner());
+        (
+            indexes
+                .get_or_insert_with(HashMap::new)
+                .get(root)
+                .cloned()
+                .unwrap_or_default(),
+            INDEX_REVISION.load(Ordering::SeqCst),
+        )
+    };
+    let waiting = refresh(&mut index, &dir, Instant::now() + INDEX_TIME);
 
     let all: Vec<(&String, &Passage)> = index
         .iter()
@@ -249,5 +266,15 @@ pub fn search_references(root: &Path, query: &str) -> String {
             "... ({waiting} files not indexed yet - search again for them)"
         ));
     }
-    out.join("\n\n")
+    let result = out.join("\n\n");
+    // A full warm finished while this snapshot was refreshing: keep its
+    // complete index rather than replacing it with our partial view.
+    if INDEX_REVISION.load(Ordering::SeqCst) == seen_revision {
+        let mut indexes = INDEXES.lock().unwrap_or_else(|e| e.into_inner());
+        *indexes
+            .get_or_insert_with(HashMap::new)
+            .entry(root.to_path_buf())
+            .or_default() = index;
+    }
+    result
 }

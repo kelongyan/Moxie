@@ -76,16 +76,15 @@ export function useWritesInPlace({
         stopped?: boolean;
       }[],
     ) => {
+      const completed = placed.filter(
+        (p) => !p.streaming && !p.stopped && !blocked.current.has(p.callId),
+      );
+      if (completed.length === 0) return;
       const empty = documentIsEmpty();
       if (!empty) return;
       const token = documentToken();
-      for (const p of placed)
-        if (
-          !p.streaming &&
-          !p.stopped &&
-          !blocked.current.has(p.callId) &&
-          writesInPlace(empty, p.proposal)
-        ) {
+      for (const p of completed)
+        if (writesInPlace(empty, p.proposal)) {
           marked.current.set(p.callId, token);
           autoApplied.current.add(p.callId);
         }

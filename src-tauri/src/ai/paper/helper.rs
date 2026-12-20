@@ -12,7 +12,7 @@ use super::{Note, Paper, PaperEvent, SharedBudget};
 use crate::ai::tools::ToolRegistry;
 use crate::ai::web::WebPlan;
 use aicompat::agent::{run_agent_loop, AgentTurn, ToolCall};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 /// What a question's helper is told; `own` is what it is told about the
 /// user's own material, and `delegates` whether it may hand parts over.
@@ -208,7 +208,7 @@ async fn helper(
         Vec::new(),
         AgentTurn::user(first),
         steps,
-        |turns: Vec<AgentTurn>| {
+        |turns: Arc<Vec<AgentTurn>>| {
             let (instructions, specs) = (&instructions, &specs);
             async move { model.step(instructions, &turns, specs).await }
         },

@@ -225,6 +225,8 @@ fn check_conventions_reports_by_rule_with_lines() {
         out.contains("No convention issues found in lines 1-3."),
         "{out}"
     );
+    let out = check_conventions(&ctx(doc), r#"{"start_line":5,"end_line":5}"#);
+    assert!(out.contains("L5 fix"), "{out}");
     let out = check_conventions(&ctx(doc), r#"{"heading":"没有"}"#);
     assert!(out.starts_with("No heading matching"), "{out}");
     // A draft is judged against the document.

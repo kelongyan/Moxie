@@ -14,86 +14,153 @@ export interface PartialString {
  * in: returns every flat string field whose value has started, however the
  * fragment ends. Display only; parseProposal on the complete arguments wins.
  */
+const SIMPLE_ESCAPES: Record<string, string> = {
+  '"': '"',
+  "\\": "\\",
+  "/": "/",
+  b: "\b",
+  f: "\f",
+  n: "\n",
+  r: "\r",
+  t: "\t",
+};
+
+type ScanState =
+  | "start"
+  | "key"
+  | "keyString"
+  | "keyEscape"
+  | "keyUnicode"
+  | "colon"
+  | "value"
+  | "valueString"
+  | "valueEscape"
+  | "valueUnicode"
+  | "skipValue"
+  | "afterValue"
+  | "done";
+
+/**
+ * Incremental form of the partial-arguments scanner. Tool arguments arrive in
+ * many small deltas; rescanning the whole accumulated string made a long edit
+ * quadratic. Each character is visited once here, and `snapshot()` is the
+ * same shape `parsePartialToolArgs` returns.
+ */
+export class PartialToolArgsStream {
+  private fields: Record<string, PartialString> = {};
+  private state: ScanState = "start";
+  private key = "";
+  private valueKey = "";
+  private unicode = "";
+
+  feed(fragment: string): void {
+    for (let i = 0; i < fragment.length && this.state !== "done"; i++)
+      this.step(fragment[i]);
+  }
+
+  snapshot(): Record<string, PartialString> {
+    return { ...this.fields };
+  }
+
+  private step(ch: string): void {
+    const whitespace = /\s/.test(ch);
+    switch (this.state) {
+      case "start":
+        if (ch === "{") this.state = "key";
+        else if (!whitespace) this.state = "done";
+        return;
+      case "key":
+        if (whitespace || ch === ",") return;
+        if (ch === "}") this.state = "done";
+        else if (ch === '"') {
+          this.key = "";
+          this.state = "keyString";
+        } else this.state = "done";
+        return;
+      case "keyString":
+        if (ch === "\\") this.state = "keyEscape";
+        else if (ch === '"') this.state = "colon";
+        else this.key += ch;
+        return;
+      case "keyEscape":
+        if (ch === "u") {
+          this.unicode = "";
+          this.state = "keyUnicode";
+        } else {
+          this.key += SIMPLE_ESCAPES[ch] ?? ch;
+          this.state = "keyString";
+        }
+        return;
+      case "keyUnicode":
+        this.unicode += ch;
+        if (this.unicode.length === 4) {
+          const code = parseInt(this.unicode, 16);
+          if (!Number.isNaN(code)) this.key += String.fromCharCode(code);
+          this.state = "keyString";
+        }
+        return;
+      case "colon":
+        if (whitespace) return;
+        if (ch === ":") this.state = "value";
+        else if (ch === "}") this.state = "done";
+        else this.state = "done";
+        return;
+      case "value":
+        if (whitespace) return;
+        if (ch === '"') {
+          this.valueKey = this.key;
+          this.fields[this.valueKey] = { value: "", complete: false };
+          this.state = "valueString";
+        } else if (ch === "}") this.state = "done";
+        else this.state = "skipValue";
+        return;
+      case "valueString":
+        if (ch === "\\") this.state = "valueEscape";
+        else if (ch === '"') {
+          this.fields[this.valueKey].complete = true;
+          this.state = "afterValue";
+        } else this.fields[this.valueKey].value += ch;
+        return;
+      case "valueEscape":
+        if (ch === "u") {
+          this.unicode = "";
+          this.state = "valueUnicode";
+        } else {
+          this.fields[this.valueKey].value += SIMPLE_ESCAPES[ch] ?? ch;
+          this.state = "valueString";
+        }
+        return;
+      case "valueUnicode":
+        this.unicode += ch;
+        if (this.unicode.length === 4) {
+          const code = parseInt(this.unicode, 16);
+          if (!Number.isNaN(code))
+            this.fields[this.valueKey].value += String.fromCharCode(code);
+          this.state = "valueString";
+        }
+        return;
+      case "skipValue":
+        if (ch === ",") this.state = "key";
+        else if (ch === "}") this.state = "done";
+        return;
+      case "afterValue":
+        if (whitespace) return;
+        if (ch === ",") this.state = "key";
+        else if (ch === "}") this.state = "done";
+        else this.state = "done";
+        return;
+      case "done":
+        return;
+    }
+  }
+}
+
 export function parsePartialToolArgs(
   fragment: string,
 ): Record<string, PartialString> {
-  const fields: Record<string, PartialString> = {};
-  const n = fragment.length;
-  let i = 0;
-
-  const skipWhitespace = () => {
-    while (i < n && /\s/.test(fragment[i])) i++;
-  };
-
-  /** Reads the JSON string starting at fragment[i] === '"', decoding
-   *  escapes, stopping cleanly if the fragment ends first. */
-  const readString = (): PartialString => {
-    i++;
-    let out = "";
-    while (i < n) {
-      const ch = fragment[i];
-      if (ch === '"') {
-        i++;
-        return { value: out, complete: true };
-      }
-      if (ch === "\\") {
-        if (i + 1 >= n) break; // escape cut off at the fragment boundary
-        const esc = fragment[i + 1];
-        if (esc === "u") {
-          if (i + 6 > n) break; // \uXXXX cut off mid-hex
-          const code = parseInt(fragment.slice(i + 2, i + 6), 16);
-          if (!Number.isNaN(code)) out += String.fromCharCode(code);
-          i += 6;
-        } else {
-          const simple: Record<string, string> = {
-            '"': '"',
-            "\\": "\\",
-            "/": "/",
-            b: "\b",
-            f: "\f",
-            n: "\n",
-            r: "\r",
-            t: "\t",
-          };
-          out += simple[esc] ?? esc;
-          i += 2;
-        }
-      } else {
-        out += ch;
-        i++;
-      }
-    }
-    i = n;
-    return { value: out, complete: false };
-  };
-
-  skipWhitespace();
-  if (fragment[i] !== "{") return fields;
-  i++;
-
-  for (;;) {
-    skipWhitespace();
-    if (i >= n || fragment[i] === "}") return fields;
-    if (fragment[i] === ",") {
-      i++;
-      continue;
-    }
-    if (fragment[i] !== '"') return fields; // malformed - stop guessing
-    const key = readString();
-    if (!key.complete) return fields;
-    skipWhitespace();
-    if (i >= n || fragment[i] !== ":") return fields;
-    i++;
-    skipWhitespace();
-    if (i >= n) return fields;
-    if (fragment[i] === '"') {
-      const value = readString();
-      fields[key.value] = value;
-      if (!value.complete) return fields;
-    } else {
-      while (i < n && fragment[i] !== "," && fragment[i] !== "}") i++;
-    }
-  }
+  const stream = new PartialToolArgsStream();
+  stream.feed(fragment);
+  return stream.snapshot();
 }
 
 /** A streaming proposal that already knows where it lands: `proposal.text`
@@ -114,7 +181,14 @@ export function draftProposal(
    *  block. */
   blocks?: SentBlock[],
 ): DraftProposal | null {
-  const fields = parsePartialToolArgs(fragment);
+  return draftProposalFromFields(parsePartialToolArgs(fragment), blocks);
+}
+
+/** The same decision when the fields were already parsed incrementally. */
+export function draftProposalFromFields(
+  fields: Record<string, PartialString>,
+  blocks?: SentBlock[],
+): DraftProposal | null {
   const action = fields.action;
   if (!action?.complete) return null;
   if (!EDIT_ACTIONS.includes(action.value as EditAction)) return null;

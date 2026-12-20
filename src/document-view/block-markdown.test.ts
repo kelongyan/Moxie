@@ -42,4 +42,12 @@ describe("blockMarkdown", () => {
       expect(spy).toHaveBeenCalledTimes(1);
     });
   });
+
+  it("reuses the serialized blocks while the document object is unchanged", async () => {
+    editor = await createTestEditor("one\n\ntwo\n");
+    editor.action((ctx) => {
+      const { doc } = ctx.get(editorViewCtx).state;
+      expect(serializeBlocks(ctx, doc)).toBe(serializeBlocks(ctx, doc));
+    });
+  });
 });

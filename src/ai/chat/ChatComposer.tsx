@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { prepareList, rankList } from "../../utils/list-filter";
 import { ai } from "../../platform/ipc";
 import { ComposerPicker } from "./ComposerPicker";
 import {
@@ -7,7 +5,6 @@ import {
   MENTION_TRIGGER,
   KIND_TRIGGER,
 } from "./composer-triggers";
-import { basename } from "../../utils/path";
 import type { PanelMode } from "../../prefs/SettingsContext";
 import {
   CloseIcon,
@@ -18,7 +15,7 @@ import {
 } from "../../ui/icons";
 import { ComposerToggles, KindChip } from "./ComposerTools";
 import { WritingBriefPanel } from "./WritingBriefPanel";
-import { briefIsSet, useWritingBrief, withBrief } from "./writing-brief";
+import { briefIsSet, useComposerBrief, withBrief } from "./writing-brief";
 import { ModeAndModelPicker, ModePicker, type ModeChoice } from "./ModePicker";
 import { Tooltip } from "../../ui/Tooltip";
 import { FollowUpChips } from "./FollowUpChips";
@@ -40,12 +37,7 @@ import {
 } from "./composer-types";
 import { isImeKeydown } from "../../utils/ime";
 import { pickerContent } from "./composer-picker-content";
-
-/** A tablet's sheet has no room for the model: it is picked in Settings
- *  there, as on a phone. */
-function mobileChrome() {
-  return document.documentElement.dataset.windowChrome === "mobile";
-}
+import { matchFiles, mobileChrome } from "./composer-utils";
 
 export type {
   ChatComposerHandle,
@@ -60,15 +52,6 @@ import { explainError } from "../../utils/error-explain";
  * The input row: textarea, attachments, selection chip, send button and the
  * `/` and `@` pickers. Owns its input state; the caller hears only onSend.
  */
-/** The project's files `query` finds by the shared list filter: by name
- *  first, then anywhere in the path. */
-function matchFiles(paths: string[], query: string): string[] {
-  const list = prepareList(
-    paths.map((path) => ({ label: basename(path), keywords: path, path })),
-  );
-  return rankList(list, query, Infinity).map((entry) => entry.path);
-}
-
 export function ChatComposer({
   docPath,
   workspaceRoot,
@@ -120,8 +103,12 @@ export function ChatComposer({
     offered: modeValues,
     onModeChange,
   });
-  const [brief, setBrief] = useWritingBrief();
-  const [briefOpen, setBriefOpen] = useState(false);
+  const {
+    brief,
+    setBrief,
+    open: briefOpen,
+    setOpen: setBriefOpen,
+  } = useComposerBrief();
   const briefLabels = labels.brief ?? defaultBriefLabels();
   const options = useRequestOptions(defaultWebSearch, compact);
   const webSearch = options.webSearch;

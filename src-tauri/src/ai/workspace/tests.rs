@@ -105,3 +105,35 @@ fn the_walk_up_never_takes_a_folder_too_broad() {
     }
     std::fs::remove_dir_all(&root).ok();
 }
+
+#[test]
+fn oversized_instructions_and_library_entries_are_capped_with_a_note() {
+    let root = scratch("limits");
+    let global = root.join("global");
+    let project = root.join("project");
+    write(
+        &global.join("agent.md"),
+        &"g".repeat(MAX_INSTRUCTIONS_CHARS + 500),
+    );
+    write(
+        &project.join(".moxie/agent.md"),
+        &"p".repeat(MAX_INSTRUCTIONS_CHARS + 500),
+    );
+    write(
+        &project.join(".moxie/library/big.md"),
+        &"l".repeat(crate::ai::project::MAX_LIBRARY_ENTRY_CHARS + 500),
+    );
+    let doc = project.join("chapter.md");
+    write(&doc, "Text.");
+
+    let ws = load_layers(Some(&global), doc.to_str(), None);
+    assert!(ws.instructions[0].contains("truncated at 12000"));
+    assert!(ws.instructions[0].chars().count() < MAX_INSTRUCTIONS_CHARS + 100);
+    assert!(ws
+        .project_instructions
+        .as_deref()
+        .is_some_and(|text| text.contains("truncated at 12000")));
+    assert!(ws.library[0].body.contains("truncated at 7000"));
+    assert!(ws.library[0].body.chars().count() < crate::ai::project::MAX_LIBRARY_ENTRY_CHARS + 100);
+    std::fs::remove_dir_all(&root).ok();
+}

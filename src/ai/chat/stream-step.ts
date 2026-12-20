@@ -1,9 +1,23 @@
 import type { AgentTurn } from "../types";
 import type { StreamEvent } from "../../platform/ipc";
 import { thinkingDone, thinkingEvent, type Thought } from "./thought";
-import { parsePartialToolArgs } from "./partial-tool-args";
+import { PartialToolArgsStream, type PartialString } from "./partial-tool-args";
 import { resolveBlockTarget } from "../doc-blocks";
 import type { DocumentSnapshot } from "../doc-markdown";
+
+const commentParsers = new WeakMap<
+  Map<string, string>,
+  Map<string, PartialToolArgsStream>
+>();
+
+function parsersFor(commentArgs: Map<string, string>) {
+  let parsers = commentParsers.get(commentArgs);
+  if (!parsers) {
+    parsers = new Map();
+    commentParsers.set(commentArgs, parsers);
+  }
+  return parsers;
+}
 
 /** What has streamed in so far for the in-flight exchange: landed turns plus
  *  the prose being generated. Display only; the resolved turns enter
@@ -70,7 +84,10 @@ export function streamStep(
       if (event.name !== "propose_edit" && event.name !== "add_comment") break;
       // The reply stays; the row under it says an edit (or a note) is
       // coming.
-      if (event.name === "add_comment") commentArgs.set(event.callId, "");
+      if (event.name === "add_comment") {
+        commentArgs.set(event.callId, "");
+        parsersFor(commentArgs).set(event.callId, new PartialToolArgsStream());
+      }
       return {
         next: {
           turns,
@@ -85,7 +102,14 @@ export function streamStep(
       if (!commentArgs.has(event.callId)) break;
       const args = (commentArgs.get(event.callId) ?? "") + event.delta;
       commentArgs.set(event.callId, args);
-      const call = streamedComment(prev, event.callId, args, blocks);
+      const parser = parsersFor(commentArgs).get(event.callId);
+      parser?.feed(event.delta);
+      const call = streamedComment(
+        prev,
+        event.callId,
+        parser?.snapshot() ?? {},
+        blocks,
+      );
       return call && prev
         ? {
             next: {
@@ -100,6 +124,7 @@ export function streamStep(
       // Interim prose that streamed before a tool call is dropped, as the
       // backend prefers tool calls over accompanying text.
       const landed = event.turn.kind === "ToolCall" ? event.turn.call_id : null;
+      if (landed) commentParsers.get(commentArgs)?.delete(landed);
       return {
         next: {
           turns: [...turns, event.turn],
@@ -123,10 +148,10 @@ export function streamStep(
 function streamedComment(
   prev: StreamingState | null,
   callId: string,
-  args: string,
+  fields: Record<string, PartialString>,
   blocks: DocumentSnapshot["blocks"],
 ): AgentTurn | null {
-  const { anchor, block, comment } = parsePartialToolArgs(args);
+  const { anchor, block, comment } = fields;
   const shown = prev?.comments?.some(
     (c) => c.kind === "ToolCall" && c.call_id === callId,
   );

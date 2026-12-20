@@ -148,7 +148,10 @@ export function EditorAgentPanel({
           docPath={filePath}
           memory
           documentText={
-            run((ctx) => ctx.get(editorViewCtx).state.doc.textContent) ?? ""
+            run(
+              (ctx) =>
+                cachedDocument(ctx, ctx.get(editorViewCtx).state.doc).markdown,
+            ) ?? ""
           }
         />
       )}

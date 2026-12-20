@@ -2,6 +2,7 @@
 //! until the model replies or the steps run out.
 
 use super::*;
+use std::sync::Arc;
 
 /// Runs the tool-calling loop shared by every agent-capable provider until
 /// the model gives a final answer or `max_steps` is hit.
@@ -18,7 +19,7 @@ use super::*;
 /// Dropping the loop's future drops the request in flight. Results are
 /// recorded in call order whatever order they finish in.
 pub async fn run_agent_loop<Step, StepFut, ExecuteTool, ToolFut, Output, HowToRun, OnEvent>(
-    history: Vec<AgentTurn>,
+    history: impl Into<Arc<Vec<AgentTurn>>>,
     user_turn: AgentTurn,
     max_steps: usize,
     mut step: Step,
@@ -27,7 +28,7 @@ pub async fn run_agent_loop<Step, StepFut, ExecuteTool, ToolFut, Output, HowToRu
     mut on_event: OnEvent,
 ) -> Result<Vec<AgentTurn>, String>
 where
-    Step: FnMut(Vec<AgentTurn>) -> StepFut,
+    Step: FnMut(Arc<Vec<AgentTurn>>) -> StepFut,
     StepFut: std::future::Future<Output = Result<StepResult, String>>,
     ExecuteTool: Fn(ToolCall) -> ToolFut,
     ToolFut: std::future::Future<Output = Output>,
@@ -35,25 +36,25 @@ where
     HowToRun: Fn(&str) -> ToolRun,
     OnEvent: FnMut(LoopEvent<'_>),
 {
-    let mut turns = history;
-    turns.push(user_turn.clone());
+    let mut turns = history.into();
+    Arc::make_mut(&mut turns).push(user_turn.clone());
     let mut new_turns = vec![user_turn];
     let mut retried = false;
 
     for step_index in 0..max_steps {
-        let mut result = step(turns.clone()).await?;
+        let mut result = step(Arc::clone(&turns)).await?;
         // A garbled step is retried once per request: it is usually a sampling
         // accident, but text that really contains U+FFFD must not cost a retry
         // on every step.
         if !retried && garbled(&result) {
             retried = true;
             on_event(LoopEvent::Retry);
-            result = step(turns.clone()).await?;
+            result = step(Arc::clone(&turns)).await?;
         }
         match result {
             StepResult::Done(text) => {
                 let turn = AgentTurn::assistant(text);
-                turns.push(turn.clone());
+                Arc::make_mut(&mut turns).push(turn.clone());
                 new_turns.push(turn);
                 return Ok(new_turns);
             }
@@ -88,7 +89,7 @@ where
                     if amends {
                         on_event(LoopEvent::Turn(call));
                     }
-                    turns.push(call.clone());
+                    Arc::make_mut(&mut turns).push(call.clone());
                     new_turns.push(call.clone());
                 }
                 let remaining = max_steps - step_index - 1;
@@ -107,7 +108,7 @@ where
                     };
                     on_event(LoopEvent::Turn(&result_turn));
                     new_turns.push(result_turn.clone());
-                    turns.push(match budget_note(remaining) {
+                    Arc::make_mut(&mut turns).push(match budget_note(remaining) {
                         Some(note) if index + 1 == count => with_note(result_turn, &note),
                         _ => result_turn,
                     });

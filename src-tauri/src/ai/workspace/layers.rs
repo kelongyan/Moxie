@@ -120,12 +120,20 @@ pub(crate) fn load_layers(
 }
 
 fn read_instructions(dir: &Path) -> Vec<String> {
-    std::fs::read_to_string(dir.join("agent.md"))
-        .ok()
-        .map(|text| strip_html_comments(&text).trim().to_string())
-        .filter(|text| !text.is_empty())
-        .into_iter()
-        .collect()
+    let Some((raw, cut)) = read_capped_chars(&dir.join("agent.md"), MAX_INSTRUCTIONS_CHARS) else {
+        return Vec::new();
+    };
+    let mut text = strip_html_comments(&raw).trim().to_string();
+    if cut || text.chars().count() > MAX_INSTRUCTIONS_CHARS {
+        text = text
+            .chars()
+            .take(MAX_INSTRUCTIONS_CHARS)
+            .collect::<String>()
+            .trim_end()
+            .to_string();
+        text.push_str("\n\n[Writing instructions truncated at 12000 characters.]");
+    }
+    (!text.is_empty()).then_some(text).into_iter().collect()
 }
 
 /// Guarantees the global config folder exists with its starter agent.md;

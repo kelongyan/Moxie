@@ -7,7 +7,7 @@
 use crate::ai::agent::{Model, Watch};
 use aicompat::agent::{run_agent_loop, AgentTurn, ToolOutput, ToolRun, ToolSpec};
 use std::future::Future;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 /// What a stage's check makes of a hand-over.
 pub(crate) enum Checked<T> {
@@ -66,7 +66,7 @@ pub(crate) async fn hand_over_checked<T: Send, F: Future<Output = Checked<T>>>(
         Vec::new(),
         AgentTurn::user(task.message),
         task.steps,
-        |turns: Vec<AgentTurn>| {
+        |turns: Arc<Vec<AgentTurn>>| {
             let specs = &specs;
             async move {
                 match watch {

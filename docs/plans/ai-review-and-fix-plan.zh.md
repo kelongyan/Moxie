@@ -288,47 +288,47 @@
 
 ## Phase 4 · 性能与可维护性
 
-- [ ] **AI-70（P2）只在有完成提案时判空**
+- [x] **AI-70（P2）只在有完成提案时判空**
   - 证据：`useEditorProposals.ts:126-132` + `useWritesInPlace.ts:52` 每次流式 show 都读整篇 `textContent`。
   - 修复：先 `placed.some(p => !p.streaming)` 再判空。
   - 验收：Profiler 或 `performance.mark` 对比流式开销。
 
-- [ ] **AI-71（P2）复用文档序列化**
+- [x] **AI-71（P2）复用文档序列化**
   - 证据：`pending-join.ts:30-32` 与 `pending-place.ts:312` 每提案每轮两次 `serializeBlocks`。
   - 修复：复用 `cachedDocument(ctx, doc)` 的 blocks/markdown。
   - 验收：流式压测下调用次数下降。
 
-- [ ] **AI-72（P2）`usePendingEdits` 每 render 复制预览与状态**
+- [x] **AI-72（P2）`usePendingEdits` 每 render 复制预览与状态**
   - 证据：`usePendingEdits.ts:71-73,104-106`。
   - 修复：按需派生，避免每帧全量拼接。
   - 验收：Profiler 记录每次 `setPreviews` 耗时。
 
-- [ ] **AI-73（P2）面板 `memory` 回调每次读整篇文本**
+- [x] **AI-73（P2）面板 `memory` 回调每次读整篇文本**
   - 证据：`EditorAgentPanel.tsx:129-131`。
   - 修复：只在 Memory 页可见时读取或缓存。
   - 验收：同 AI-72。
 
-- [ ] **AI-74（P2）`parsePartialToolArgs` 每次从头重扫（近似 O(n²)）**
+- [x] **AI-74（P2）`parsePartialToolArgs` 每次从头重扫（近似 O(n²)）**
   - 证据：`proposal-stream.ts:60-90`、`partial-tool-args.ts:74-97`。
   - 修复：增量解析或设上限；先用 50KB 参数打点量化。
   - 验收：大文本提案流式计时。
 
-- [ ] **AI-75（P2）references 索引持锁提取且删除检查 O(N²)**
+- [x] **AI-75（P2）references 索引持锁提取且删除检查 O(N²)**
   - 证据：`ai/project/references.rs:139-159,165-173,191-196`。
   - 修复：索引快照化、后台构建；删除检查用集合。
   - 验收：大目录导入后搜索立即可用。
 
-- [ ] **AI-76（P2）重复克隆历史/工具列表；conventions 全文扫描**
+- [x] **AI-76（P2）重复克隆历史/工具列表；conventions 全文扫描**
   - 证据：`aicompat/src/agent/run.rs:44,51`、`ai/agent/mod.rs:301`、`ai/agent/lists.rs:79-175`、`tools/conventions.rs:56-75`。
   - 修复：共享只读历史、按范围检查。
   - 验收：长会话/长文档 CPU 对比。
 
-- [ ] **AI-77（P2）临界大文件拆分**
+- [x] **AI-77（P2）临界大文件拆分**
   - 现状：`useEditorProposals.ts`（约 445 行）、`ChatBody.tsx`（约 467 行）接近 500 行上限，职责混杂。
   - 修复：按 stream / arrival policy / supersede / message queue 拆分，不按行数硬切。
   - 验收：`node scripts/check-code-shape.mjs` 通过且无新增 hooks 超限。
 
-- [ ] **AI-78（P2）项目配置读取无大小上限**
+- [x] **AI-78（P2）项目配置读取无大小上限**
   - 证据：`workspace/layers.rs:122-129`、`project/library.rs:82-105`。
   - 修复：设上限并截断提示。
   - 验收：超大 agent.md/library 不撑爆 prompt。
@@ -381,3 +381,4 @@
 | 2026-12-20 | Phase 1 完成 | 见提交 | AI-10…AI-31 全部勾选；`cargo test -p aicompat` 143、`cargo test --lib -- ai::` 555 通过；前端单测 230、相关 e2e 83 通过；`cargo clippy -D warnings` 通过                                    |
 | 2026-12-20 | Phase 2 完成 | 见提交 | AI-40…AI-44 全部勾选；`aicompat` 145、`atomic::` 7、`auth::` 8、`ai::web::fetch::` 11、`ai::project::` 27、`ai::agent::tests::` 31、`ai::images::` 30 通过；`cargo clippy -D warnings` 通过 |
 | 2026-12-20 | Phase 3 完成 | 见提交 | AI-50…AI-60 全部勾选；前端定向单测 472 项、e2e 53 项通过；Rust `ai::agent::tests::` 31 项通过（含提示词与十语言名称校验）                                                                   |
+| 2026-12-20 | Phase 4 完成 | 见提交 | AI-70…AI-78 全部勾选；前端 `src/ai/chat`、`src/ai/revision`、`src/document-view` 830 项通过；`aicompat` 145、Rust `ai::` 559 通过；`cargo clippy -D warnings`、代码形状检查通过             |

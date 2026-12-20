@@ -1,5 +1,6 @@
 use serde::Serialize;
 use std::collections::BTreeMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
@@ -15,6 +16,24 @@ mod tests;
 /// unless the user chose another; the global config folder applies to every
 /// document.
 pub const WORKSPACE_DIR_NAME: &str = ".moxie";
+
+/// Most characters read from one standing instruction file. A huge
+/// agent.md must not turn every request into a multi-megabyte prompt.
+pub(crate) const MAX_INSTRUCTIONS_CHARS: usize = 12_000;
+
+/// Reads at most `max_chars` of a text file without loading the rest into
+/// memory. The boolean is true when the file held more text than the cap.
+pub(crate) fn read_capped_chars(path: &Path, max_chars: usize) -> Option<(String, bool)> {
+    let file = std::fs::File::open(path).ok()?;
+    let mut bytes = Vec::new();
+    file.take((max_chars as u64).saturating_mul(4).saturating_add(4))
+        .read_to_end(&mut bytes)
+        .ok()?;
+    let text = String::from_utf8_lossy(&bytes);
+    let over = text.chars().count() > max_chars;
+    let kept: String = text.chars().take(max_chars).collect();
+    Some((kept, over))
+}
 
 /// Where a project's settings live: `<project folder>/.moxie/`.
 pub fn project_dir(root: &Path) -> PathBuf {

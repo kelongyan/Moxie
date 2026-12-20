@@ -71,7 +71,15 @@ pub(super) fn check_conventions(ctx: &ToolContext, arguments: &str) -> String {
             let end = line_arg("end_line").unwrap_or(total).clamp(start, total);
             (start, end)
         };
-        let report = rules::check_document(ctx.document, ctx.conventions, level, ctx.library);
+        // Check only the requested range: a whole-document scan here made a
+        // line-range request pay for every other block in a long document.
+        let start = range.0.saturating_sub(1).min(lines.len());
+        let end = range.1.min(lines.len());
+        let slice = lines[start..end].join("\n");
+        let mut report = rules::check_document(&slice, ctx.conventions, level, ctx.library);
+        for finding in &mut report.findings {
+            finding.line = finding.line.map(|line| line + range.0 - 1);
+        }
         (
             report,
             format!("lines {}-{}", range.0, range.1),

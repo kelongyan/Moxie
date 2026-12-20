@@ -4,7 +4,7 @@
 //! item (`<call>#<n>`), and joined again in the history sent back.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
 
@@ -49,18 +49,17 @@ pub(crate) fn split_calls(result: StepResult) -> StepResult {
             out.push(turn);
             continue;
         };
-        let items = list_key(name).and_then(|key| {
-            let args: Value = serde_json::from_str(arguments).ok()?;
-            args.get(key)?
-                .as_array()
+        let parsed = list_key(name).and_then(|_| serde_json::from_str::<Value>(arguments).ok());
+        let items = parsed.as_ref().and_then(|args| {
+            args.get(list_key(name)?)
+                .and_then(Value::as_array)
                 .filter(|items| !items.is_empty())
-                .cloned()
         });
         let Some(items) = items else {
             out.push(turn);
             continue;
         };
-        for (n, item) in items.into_iter().enumerate() {
+        for (n, item) in items.iter().enumerate() {
             out.push(AgentTurn::ToolCall {
                 call_id: item_id(call_id, n),
                 name: name.clone(),
@@ -76,10 +75,10 @@ pub(crate) fn split_calls(result: StepResult) -> StepResult {
 /// History for the model: each list's item calls joined into the call the
 /// model made, at the first item's place, and their results into one, at
 /// the first result's - each item's numbered when there are several.
-pub(crate) fn join_calls(turns: &[AgentTurn]) -> Vec<AgentTurn> {
+pub(crate) fn join_calls(turns: &Arc<Vec<AgentTurn>>) -> Arc<Vec<AgentTurn>> {
     let mut items: HashMap<&str, Vec<(usize, &str)>> = HashMap::new();
     let mut results: HashMap<&str, Vec<(usize, &AgentTurn)>> = HashMap::new();
-    for turn in turns {
+    for turn in turns.iter() {
         match turn {
             AgentTurn::ToolCall {
                 call_id,
@@ -100,14 +99,14 @@ pub(crate) fn join_calls(turns: &[AgentTurn]) -> Vec<AgentTurn> {
         }
     }
     if items.is_empty() {
-        return turns.to_vec();
+        return Arc::clone(turns);
     }
     let lists: std::collections::HashSet<String> = items.keys().map(|l| l.to_string()).collect();
     fn joined<'a>(lists: &std::collections::HashSet<String>, id: &'a str) -> Option<&'a str> {
         list_of(id).map(|(l, _)| l).filter(|l| lists.contains(*l))
     }
     let mut out = Vec::with_capacity(turns.len());
-    for turn in turns {
+    for turn in turns.iter() {
         match turn {
             AgentTurn::ToolCall {
                 call_id,
@@ -172,7 +171,7 @@ pub(crate) fn join_calls(turns: &[AgentTurn]) -> Vec<AgentTurn> {
             _ => out.push(turn.clone()),
         }
     }
-    out
+    Arc::new(out)
 }
 
 /// Where a list call's streaming arguments are: the JSON scanned so far,

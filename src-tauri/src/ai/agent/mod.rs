@@ -12,6 +12,7 @@ use aicompat::agent::{
 use aicompat::capabilities::ThinkingLevel;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use std::sync::Arc;
 use tauri::ipc::Channel;
 use tauri::AppHandle;
 
@@ -162,7 +163,7 @@ async fn ai_agent_message_inner(
     if !entry.supports_vision {
         sent_history = without_history_images(sent_history);
     }
-    let history = compact_history(sent_history);
+    let history = Arc::new(compact_history(sent_history));
 
     // A selected picture is shown to a model that can see, not only its
     // Markdown: "what's in this picture", "redo it brighter".
@@ -285,7 +286,7 @@ async fn ai_agent_message_inner(
             // Pictures written into the text, begun as their lines stream in.
             let inline = image_run.as_ref().map(|run| run.inline(&tool_ctx.proposed));
             let tool_specs = tools.specs();
-            let step = |turns: Vec<AgentTurn>| {
+            let step = |turns: Arc<Vec<AgentTurn>>| {
                 let (agent, instructions, tool_specs) = (&agent, &instructions, &tool_specs);
                 let channel = on_event;
                 let inline = inline.as_ref();
@@ -305,10 +306,8 @@ async fn ai_agent_message_inner(
                     })
                 }
             };
-            // `history` is cloned so the plain-chat fallback below still has
-            // it; `run_agent_loop` would otherwise have consumed it.
             match run_agent_loop(
-                history.clone(),
+                Arc::clone(&history),
                 user_turn,
                 MAX_STEPS,
                 step,
@@ -339,7 +338,7 @@ async fn ai_agent_message_inner(
                         &app,
                         &request.provider,
                         &instructions,
-                        history,
+                        Arc::unwrap_or_clone(history),
                         message,
                         Some(&agent.model),
                     )
@@ -355,7 +354,7 @@ async fn ai_agent_message_inner(
                 &app,
                 &request.provider,
                 &instructions,
-                history,
+                Arc::unwrap_or_clone(history),
                 message,
                 model,
             )
