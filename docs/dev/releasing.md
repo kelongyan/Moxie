@@ -121,7 +121,8 @@ Record the installer filename and SHA256 in the release report.
 
    The script reads the ignored local `.gitee-token`, creates or reuses the
    Gitee Release, uploads the exe and its `.sha256` sidecar, and never prints
-   the token.
+   the token. Git pushes use the configured Gitee SSH key; the token is only
+   used for API calls.
 
 9. Verify both releases:
 
