@@ -2,7 +2,7 @@
 //! dialect, plans the step's thinking parameters, and turns on the
 //! provider's own web search in that dialect's shape.
 
-use crate::agent::{AgentTurn, EventSink, StepResult, StepUsage, ToolSpec};
+use crate::agent::{AgentTurn, EventSink, ProviderEvent, StepResult, StepUsage, ToolSpec};
 use crate::capabilities::{self, NativeSearch, Thinking, ThinkingLevel};
 use crate::providers::anthropic::{self, AnthropicAuth};
 use crate::providers::{custom, openai_api_key, openai_codex, openai_responses_compatible};
@@ -163,7 +163,15 @@ impl AgentProvider {
                     // `stream` support varies across compatible servers even more than
                     // `tools` does, so a failed streamed step is retried once without
                     // streaming (and without thinking parameters, which some servers take
-                    // only when streaming).
+                    // only when streaming) - but only while nothing has reached the
+                    // user yet: after events went out, a second attempt would duplicate
+                    // or misplace what the first one showed.
+                    let emitted = std::sync::atomic::AtomicBool::new(false);
+                    let tracking = |event: ProviderEvent<'_>| {
+                        emitted.store(true, std::sync::atomic::Ordering::Relaxed);
+                        on_event(event);
+                    };
+                    let tracked: EventSink = &tracking;
                     match custom::agent_step_streaming(
                         base_url,
                         api_key,
@@ -175,12 +183,15 @@ impl AgentProvider {
                         *vendor,
                         thinking,
                         *stream_usage,
-                        on_event,
+                        tracked,
                     )
                     .await
                     {
                         Ok(result) => Ok(result),
                         Err(error) if capabilities::is_thinking_refusal(&error) => Err(error),
+                        Err(error) if emitted.load(std::sync::atomic::Ordering::Relaxed) => {
+                            Err(error)
+                        }
                         Err(_) => {
                             custom::agent_step(
                                 base_url,
@@ -236,5 +247,89 @@ mod tests {
             api_key: "k".into()
         })
         .falls_back_to_plain_chat());
+    }
+
+    /// A server answering each request with one prepared response, then
+    /// closing the connection.
+    fn serve(responses: Vec<Vec<u8>>) -> String {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for response in responses {
+                let Ok((mut socket, _)) = listener.accept() else {
+                    return;
+                };
+                let mut buf = [0u8; 8192];
+                let _ = socket.read(&mut buf);
+                let _ = socket.write_all(&response);
+                let _ = socket.flush();
+            }
+        });
+        format!("http://{addr}/v1")
+    }
+
+    fn json_response(body: &str) -> Vec<u8> {
+        format!(
+            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+            body.len()
+        )
+        .into_bytes()
+    }
+
+    /// A stream that declares more bytes than it sends and then closes: the
+    /// client sees it fail part-way through.
+    fn broken_stream(chunk: &str) -> Vec<u8> {
+        format!(
+            "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\ncontent-length: 5000\r\nconnection: close\r\n\r\n{chunk}"
+        )
+        .into_bytes()
+    }
+
+    fn step(provider: &AgentProvider) -> (Result<(StepResult, Option<StepUsage>), String>, usize) {
+        let events = std::sync::atomic::AtomicUsize::new(0);
+        let sink = |_event: ProviderEvent<'_>| {
+            events.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        };
+        let history = [AgentTurn::User {
+            text: "hi".into(),
+            images: Vec::new(),
+        }];
+        let result = crate::block_on(provider.step("be helpful", &history, &[], &sink));
+        (result, events.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    fn chat(base_url: String) -> AgentProvider {
+        on(Endpoint::ChatCompletions {
+            base_url,
+            api_key: None,
+            vendor: custom::Vendor::Generic,
+            stream_usage: false,
+        })
+    }
+
+    #[test]
+    fn a_stream_that_already_showed_text_is_not_retried_without_streaming() {
+        let base_url = serve(vec![broken_stream(
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\n",
+        )]);
+        let (result, events) = step(&chat(base_url));
+        assert!(events > 0, "the delta reached the sink");
+        let error = match result {
+            Err(error) => error,
+            Ok(_) => panic!("no silent second attempt after events"),
+        };
+        assert!(error.contains("stream failed"), "{error}");
+    }
+
+    #[test]
+    fn a_stream_that_failed_before_any_event_falls_back_to_plain_chat() {
+        let base_url = serve(vec![
+            broken_stream(""),
+            json_response(r#"{"choices":[{"message":{"role":"assistant","content":"Done."}}]}"#),
+        ]);
+        let (result, events) = step(&chat(base_url));
+        assert!(result.is_ok(), "{:?}", result.as_ref().err());
+        assert_eq!(events, 0, "the plain answer came back in one piece");
     }
 }

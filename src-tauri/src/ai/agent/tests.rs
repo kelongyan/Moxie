@@ -22,6 +22,32 @@ fn a_length_the_user_asks_for_is_noticed() {
     }
 }
 
+#[test]
+fn history_images_are_counted_and_dropped_for_a_provider_without_vision() {
+    let image = ImageAttachment {
+        name: "chart.png".into(),
+        mime: "image/png".into(),
+        data_base64: "A".repeat(200_000),
+    };
+    let user = AgentTurn::User {
+        text: "look".into(),
+        images: vec![image.clone()],
+    };
+    // Past the history budget on the picture's bytes alone.
+    assert!(turn_chars(&user) > HISTORY_BUDGET);
+    let stripped = without_history_images(vec![user]);
+    match &stripped[0] {
+        AgentTurn::User { images, .. } => assert!(images.is_empty()),
+        other => panic!("expected a user turn, got {other:?}"),
+    }
+    let result = AgentTurn::ToolResult {
+        call_id: "c1".into(),
+        output: "seen".into(),
+        images: vec![image],
+    };
+    assert!(turn_chars(&result) > HISTORY_BUDGET);
+}
+
 /// The whole tool path a writing request takes, with a scripted model:
 /// read the section it was asked about, propose an edit quoting it,
 /// get told when a quote doesn't match, retry with the right one.

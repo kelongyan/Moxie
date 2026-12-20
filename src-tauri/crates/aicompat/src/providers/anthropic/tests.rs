@@ -438,6 +438,27 @@ fn stream_accumulator_rebuilds_text_and_tool_use_blocks() {
 }
 
 #[test]
+fn malformed_streamed_tool_arguments_are_reported_not_run_as_empty_input() {
+    let (acc, _) = run_stream(&[
+        json!({"type": "message_start"}),
+        json!({"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "tu_1", "name": "propose_edit"}}),
+        json!({"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta", "partial_json": "{\"action\":"}}),
+        json!({"type": "content_block_stop", "index": 0}),
+        json!({"type": "message_stop"}),
+    ]);
+    assert_eq!(acc.invalid_tool_arguments(), Some("propose_edit"));
+
+    // A call with no arguments at all is still a call with `{}` input.
+    let (empty, _) = run_stream(&[
+        json!({"type": "message_start"}),
+        json!({"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "tu_2", "name": "read_document"}}),
+        json!({"type": "content_block_stop", "index": 0}),
+        json!({"type": "message_stop"}),
+    ]);
+    assert_eq!(empty.invalid_tool_arguments(), None);
+}
+
+#[test]
 fn stream_accumulator_ignores_server_tool_blocks_and_reports_errors() {
     let (acc, events) = run_stream(&[
         json!({"type": "content_block_start", "index": 0, "content_block": {"type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search"}}),

@@ -199,6 +199,19 @@ impl StreamAccumulator {
         }
     }
 
+    /// The first tool call whose streamed arguments aren't valid JSON. An
+    /// empty stream of arguments is a call with no input (`{}`), not this.
+    pub(crate) fn invalid_tool_arguments(&self) -> Option<&str> {
+        self.blocks.iter().find_map(|block| match block {
+            StreamBlock::ToolUse { name, args, .. }
+                if !args.trim().is_empty() && serde_json::from_str::<Value>(args).is_err() =>
+            {
+                Some(name.as_str())
+            }
+            _ => None,
+        })
+    }
+
     /// The response's content blocks, as the API would have sent them
     /// whole.
     pub(crate) fn into_content(self) -> Vec<Value> {

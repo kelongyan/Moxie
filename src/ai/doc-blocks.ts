@@ -60,7 +60,8 @@ export function blockKind(node: ProseNode): BlockKind {
   return "picture";
 }
 
-/** FNV-1a over the block's UTF-8 bytes, as four base-36 digits. */
+/** FNV-1a over the block's UTF-8 bytes, as six base-36 digits: four had
+ *  only ~1.7M values and collided in long documents. */
 function hashId(text: string): string {
   let h = 0x811c9dc5;
   for (const byte of new TextEncoder().encode(text)) {
@@ -68,7 +69,7 @@ function hashId(text: string): string {
     h = Math.imul(h, 0x01000193) >>> 0;
   }
   let out = "";
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     const d = h % 36;
     out += d < 10 ? String.fromCharCode(48 + d) : String.fromCharCode(87 + d);
     h = Math.floor(h / 36);
@@ -171,7 +172,7 @@ export function resolveBlockEdit(
     action: fields.action,
     anchor: runText,
     text:
-      fields.action === "replace" && run.last > run.first
+      fields.action === "replace"
         ? keepPictures(runBlocks, fields.text, complete).text
         : fields.text,
   };

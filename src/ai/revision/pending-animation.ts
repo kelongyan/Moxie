@@ -324,6 +324,14 @@ export function dropAnimation(callId: string) {
   animations.delete(callId);
 }
 
+/** Drops the reveals this editor drew: its unmount leaves no frame timer or
+ *  widget reference behind. */
+export function dropAnimationsOf(view: EditorView) {
+  for (const [callId, anim] of [...animations]) {
+    if (anim.view === view) dropAnimation(callId);
+  }
+}
+
 /** Feeds streamed text into the callId's green widget, and once more with
  *  `done`. The widget picks the state up whenever it is created. */
 export function streamPendingInsertText(

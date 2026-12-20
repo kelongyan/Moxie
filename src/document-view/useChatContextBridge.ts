@@ -53,6 +53,7 @@ export function useChatContextBridge({
     conversation,
     supersedePending,
     requestTargetRef,
+    quickTargetRef,
     detachedTargetRef,
     addPreviews,
   } = proposals;
@@ -62,14 +63,14 @@ export function useChatContextBridge({
   const quickSendContext = useCallback(async () => {
     const sent = await sendContext();
     if (sent) {
-      requestTargetRef.current = {
+      quickTargetRef.current = {
         range: sent.range,
         selectionMarkdown: sent.selectionMarkdown,
         cursor: sent.cursor?.pos ?? null,
       };
     }
     return sent;
-  }, [sendContext, requestTargetRef]);
+  }, [sendContext, quickTargetRef]);
 
   // The docked panel sends against the document and selection as they read
   // at the moment of sending.

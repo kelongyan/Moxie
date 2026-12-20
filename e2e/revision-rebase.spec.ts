@@ -109,6 +109,20 @@ test("an edit in a changed sentence sets that change aside, keeps the other, and
   );
 });
 
+test("a mixed choice on a rebased rewrite writes only the taken change and keeps the edit", async ({
+  page,
+}) => {
+  await propose(page);
+  await typeAfter(page, "黛玉也不说破", "，只是笑");
+  await expect(page.locator(".review-bar-pos")).toContainText("2");
+  // Keep the second change's original; Accept takes the first.
+  await page.locator(".milkdown .pending-pick-keep").last().click();
+  await acceptAll(page);
+  await expect(page.locator(`${editor} p`)).toHaveText(
+    "这一句呼应第一回，是一个起点。宝玉初见黛玉便觉似曾相识。贾母一句胡说，轻轻带过。黛玉也不说破，只是笑。二人从此相识。",
+  );
+});
+
 test("an edit while a rewrite streams in is kept, and the rewrite still lands around it", async ({
   page,
 }) => {

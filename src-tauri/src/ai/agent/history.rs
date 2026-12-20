@@ -16,11 +16,43 @@ pub(super) const HISTORY_BUDGET: usize = 150_000;
 pub(super) const HISTORY_DROP_STEP: usize = HISTORY_BUDGET / 3;
 
 pub(super) fn turn_chars(turn: &AgentTurn) -> usize {
+    // Images ride with the turn as base64: counting only the words let a few
+    // pasted pictures grow the request far past the budget.
+    let images = match turn {
+        AgentTurn::User { images, .. } | AgentTurn::ToolResult { images, .. } => {
+            images.iter().map(|i| i.data_base64.len()).sum()
+        }
+        _ => 0,
+    };
     match turn {
-        AgentTurn::User { text, .. } | AgentTurn::Assistant { text, .. } => text.len(),
+        AgentTurn::User { text, .. } | AgentTurn::Assistant { text, .. } => text.len() + images,
         AgentTurn::ToolCall { arguments, .. } => arguments.len(),
-        AgentTurn::ToolResult { output, .. } => output.len(),
+        AgentTurn::ToolResult { output, .. } => output.len() + images,
     }
+}
+
+/// Earlier user images are dropped for a provider that can't see: replaying
+/// them fails the request, and the model was told about them when it saw them.
+pub(crate) fn without_history_images(history: Vec<AgentTurn>) -> Vec<AgentTurn> {
+    history
+        .into_iter()
+        .map(|turn| match turn {
+            AgentTurn::User { text, images } if !images.is_empty() => AgentTurn::User {
+                text,
+                images: Vec::new(),
+            },
+            AgentTurn::ToolResult {
+                call_id,
+                output,
+                images,
+            } if !images.is_empty() => AgentTurn::ToolResult {
+                call_id,
+                output,
+                images: Vec::new(),
+            },
+            turn => turn,
+        })
+        .collect()
 }
 
 /// Memory chips' turns (a remember call and its result) aren't sent: the model

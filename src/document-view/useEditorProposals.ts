@@ -14,28 +14,21 @@ import {
   pendingEditKey,
   stoppedRewrite,
 } from "../ai/revision/pending-edit-plugin";
-import { ProposalStream } from "../ai/revision/proposal-stream";
 import {
-  drawn,
-  perCall,
-  typewriter,
-  type ProposalCanvas,
-} from "../ai/revision/proposal-display";
-import { isRefusal } from "../ai/revision/proposal-status";
-import { isProposalTool } from "../ai/chat/proposal";
+  makeStreamHost,
+  type StreamArrival,
+  type StreamHost,
+} from "../ai/revision/editor-stream-host";
+import { stoppedDraftTurns } from "../ai/chat/cancelled-turns";
 import type { EditProposal } from "../ai/types";
-import type { GeneratedImageData, StreamEvent } from "../platform/ipc";
+import type { GeneratedImageData } from "../platform/ipc";
 import type { Settings } from "../prefs/SettingsContext";
 import { prefersReducedMotion } from "../ui/motion";
 import { storeImage } from "../editor/images/image-plugin";
 import { showMessage } from "../ui/app-dialog";
 import { cachedDocument, cachedDocumentMarkdown } from "../ai/doc-markdown";
 import { offerOldPictureTrash } from "../ai/revision/old-picture";
-import {
-  generatedIdsIn,
-  noteBegunPicture,
-  withBegunPictures,
-} from "../ai/revision/generated-images";
+import { generatedIdsIn } from "../ai/revision/generated-images";
 import { resolveStrings } from "../i18n/strings";
 import { useLatest } from "../utils/hooks/useLatest";
 import { announce } from "../ui/announce";
@@ -194,10 +187,15 @@ export function useEditorProposals({
   // earlier one it overlaps, and leaves the rest for the user to decide.
   // Superseded proposals read as "replaced", not "rejected", downstream.
   const supersedePending = useRef(false);
+  // Quick Ask has its own supersede flag and target: both surfaces can be
+  // writing at once, and one starting must not clear the other's previews.
+  const supersedeQuick = useRef(false);
   const earlierPreviews = useRef<Set<string>>(new Set());
   // Recorded at send time, so a selection made while the reply streams
   // can't redirect a replace_selection proposal.
   const requestTargetRef = useRef<SelectionTarget | null>(null);
+  // The same, for Quick Ask's captured selection.
+  const quickTargetRef = useRef<SelectionTarget | null>(null);
   // The same, for a request from the detached window: the selection it was
   // shown when it asked for context, not whatever has been pushed since.
   const detachedTargetRef = useRef<SelectionTarget | null>(null);
@@ -227,17 +225,13 @@ export function useEditorProposals({
   } = pendingEdits;
   const addPreviews = useCallback(
     (
-      proposals: {
-        callId: string;
-        proposal: EditProposal;
-        streaming?: boolean;
-        stopped?: boolean;
-      }[],
+      proposals: StreamArrival[],
       target: SelectionTarget | null,
+      supersede: { current: boolean } = supersedePending,
     ) => {
       // Shown at once: a picture not painted yet is its frame in place.
-      if (supersedePending.current) {
-        supersedePending.current = false;
+      if (supersede.current) {
+        supersede.current = false;
         earlierPreviews.current = new Set(
           run((ctx) =>
             (
@@ -305,68 +299,62 @@ export function useEditorProposals({
     () => settingsRef.current.enableEditAnimation && !prefersReducedMotion(),
     [settingsRef],
   );
-  const proposalStream = useMemo(() => {
-    // Pictures written into the text show as their frames.
-    const canvas: ProposalCanvas = {
-      text: withBegunPictures,
-      show: (callId, proposal, streaming, stopped) =>
-        addPreviews(
-          [
-            {
-              callId,
-              proposal: {
-                ...proposal,
-                text: withBegunPictures(callId, proposal.text ?? ""),
-              },
-              streaming: streaming || undefined,
-              stopped: stopped || undefined,
-            },
-          ],
-          requestTargetRef.current,
-        ),
-      discard: discardRefused,
-    };
-    return new ProposalStream(
-      perCall(
-        { typewriter: typewriter(canvas), drawn: drawn(canvas) },
+  const blocksNow = useCallback(
+    () =>
+      run(
+        (ctx) => cachedDocument(ctx, ctx.get(editorViewCtx).state.doc).blocks,
+      ) ?? [],
+    [run],
+  );
+  const panelStream = useMemo(
+    () =>
+      makeStreamHost({
+        target: requestTargetRef,
+        supersede: supersedePending,
+        addPreviews,
+        discard: discardRefused,
         animated,
-      ),
-      () =>
-        run(
-          (ctx) => cachedDocument(ctx, ctx.get(editorViewCtx).state.doc).blocks,
-        ) ?? [],
-    );
-    // requestTargetRef is a stable ref; addPreviews and discard are stable
-    // per editor.
-  }, [addPreviews, discardRefused, run, animated]);
-  // Not memoized: the conversations read it through a ref.
-  const handleStreamEvent = (event: StreamEvent) => {
-    // A picture written into a proposal's text is being made: show its frame.
-    if (event.type === "picture") {
-      noteBegunPicture(event.callId, event.line, event.id, {
-        width: event.width,
-        height: event.height,
-      });
-      return;
-    }
-    // A garbled step is asked for again: drop its drafts, as on failure.
-    if (event.type === "retry") {
-      proposalStream.finish("failed");
-      return;
-    }
-    if (event.type === "turn" && event.turn.kind === "ToolResult")
-      proposalStream.result(event.turn.call_id, isRefusal(event.turn.output));
-    else if (event.type === "toolStart")
-      proposalStream.toolStart(event.callId, event.name);
-    else if (event.type === "toolArgsDelta")
-      proposalStream.argsDelta(event.callId, event.delta);
-    else if (
-      event.type === "turn" &&
-      event.turn.kind === "ToolCall" &&
-      isProposalTool(event.turn.name)
-    )
-      proposalStream.finalCall(event.turn.call_id, event.turn.arguments);
-  };
+        blocksNow,
+      }),
+    [addPreviews, discardRefused, animated, blocksNow],
+  );
+  const quickStream = useMemo(
+    () =>
+      makeStreamHost({
+        target: quickTargetRef,
+        supersede: supersedeQuick,
+        addPreviews,
+        discard: discardRefused,
+        animated,
+        blocksNow,
+      }),
+    [addPreviews, discardRefused, animated, blocksNow],
+  );
+  const finishExchange = useCallback(
+    (host: StreamHost, outcome: "stopped" | "failed") => {
+      const stopped = host.stream.finish(outcome);
+      stopWritingInPlace(stopped.map((call) => call.callId));
+      return stoppedDraftTurns(stopped);
+    },
+    [stopWritingInPlace],
+  );
+  // Leaving the editor (tab closed, source mode) releases any reveal timer
+  // or queued redraw these streams still hold.
+  useEffect(
+    () => () => {
+      panelStream.dispose();
+      quickStream.dispose();
+    },
+    [panelStream, quickStream],
+  );
+  const panelStopped = useCallback(
+    () => finishExchange(panelStream, "stopped"),
+    [finishExchange, panelStream],
+  );
+  const quickStopped = useCallback(
+    () => finishExchange(quickStream, "stopped"),
+    [finishExchange, quickStream],
+  );
   // Owned here so a finished exchange is saved to history when the popup
   // closes. Only sidebar history restoration resumes one.
   const agentModel = settings.agentModels[settings.aiProvider] || undefined;
@@ -376,8 +364,10 @@ export function useEditorProposals({
     settings.aiProvider,
     settings.enableWebSearch,
     agentModel,
-    handleStreamEvent,
+    panelStream.handle,
     pendingEdits.allStatuses,
+    true,
+    panelStopped,
   );
   // Quick Ask's one-off exchange, kept out of History. "Continue in the
   // panel" hands it to `conversation`.
@@ -387,9 +377,10 @@ export function useEditorProposals({
     settings.aiProvider,
     settings.enableWebSearch,
     agentModel,
-    handleStreamEvent,
+    quickStream.handle,
     pendingEdits.allStatuses,
     false,
+    quickStopped,
   );
   useEffect(() => {
     citations.current = {
@@ -411,33 +402,31 @@ export function useEditorProposals({
       supersedePending.current = true;
       return;
     }
-    stopWritingInPlace(
-      proposalStream.finish(conversation.error ? "failed" : "stopped"),
-    );
-  }, [
-    conversation.busy,
-    conversation.error,
-    proposalStream,
-    stopWritingInPlace,
-  ]);
+    finishExchange(panelStream, conversation.error ? "failed" : "stopped");
+  }, [conversation.busy, conversation.error, panelStream, finishExchange]);
   useEffect(() => {
     if (quickConversation.busy) {
-      supersedePending.current = true;
+      supersedeQuick.current = true;
       return;
     }
-    stopWritingInPlace(
-      proposalStream.finish(quickConversation.error ? "failed" : "stopped"),
-    );
+    finishExchange(quickStream, quickConversation.error ? "failed" : "stopped");
   }, [
     quickConversation.busy,
     quickConversation.error,
-    proposalStream,
-    stopWritingInPlace,
+    quickStream,
+    finishExchange,
   ]);
   // Proposals resolve here whether the chat is embedded or detached.
   const showProposals = useCallback(
     (proposals: { callId: string; proposal: EditProposal }[]) => {
       addPreviews(proposals, requestTargetRef.current);
+    },
+    [addPreviews],
+  );
+  // Quick Ask's proposals resolve against its own captured selection.
+  const showQuickProposals = useCallback(
+    (proposals: { callId: string; proposal: EditProposal }[]) => {
+      addPreviews(proposals, quickTargetRef.current, supersedeQuick);
     },
     [addPreviews],
   );
@@ -447,9 +436,11 @@ export function useEditorProposals({
     quickConversation,
     supersedePending,
     requestTargetRef,
+    quickTargetRef,
     detachedTargetRef,
     addPreviews,
     showProposals,
+    showQuickProposals,
     storePicture,
   };
 }

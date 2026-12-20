@@ -1,6 +1,44 @@
 use super::*;
 
 #[test]
+fn an_incomplete_response_is_a_failure_not_a_shorter_success() {
+    let event = json!({
+        "type": "response.incomplete",
+        "response": { "incomplete_details": { "reason": "max_output_tokens" } }
+    });
+    let failure = unfinished_event(&event, "Codex").expect("a failure");
+    assert!(
+        failure.contains("stopped before the reply was finished"),
+        "{failure}"
+    );
+    assert!(failure.contains("max_output_tokens"), "{failure}");
+    // A completed event reports nothing, and a failed one keeps its error.
+    assert!(unfinished_event(&json!({"type": "response.completed"}), "Codex").is_none());
+    let failed = unfinished_event(
+        &json!({"type": "response.failed", "response": {"error": {"message": "boom"}}}),
+        "Codex",
+    )
+    .expect("a failure");
+    assert!(
+        failed.contains("request failed") && failed.contains("boom"),
+        "{failed}"
+    );
+
+    // The non-streaming body says the same.
+    let body: ResponsesResult = serde_json::from_value(json!({
+        "status": "incomplete",
+        "incomplete_details": { "reason": "content_filter" },
+        "output": []
+    }))
+    .unwrap();
+    let failure = body.unfinished("Codex").expect("a failure");
+    assert!(failure.contains("content_filter"), "{failure}");
+    let done: ResponsesResult =
+        serde_json::from_value(json!({"status": "completed", "output": []})).unwrap();
+    assert!(done.unfinished("Codex").is_none());
+}
+
+#[test]
 fn citation_markers_are_taken_out_of_text_and_arguments() {
     // Delimited, as the model writes them.
     assert_eq!(

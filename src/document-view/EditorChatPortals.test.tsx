@@ -76,7 +76,7 @@ it("loads each chat on first open without hiding the editor or replacing its con
       controls: { chatGuard: null, quickAskHost: quickHost },
       review: {},
       bridge: {},
-      proposals: { showProposals },
+      proposals: { showProposals, showQuickProposals: showProposals },
     },
     review: { notes: {} },
     filePath: "/note.md",

@@ -51,6 +51,9 @@ pub struct ToolContext<'a> {
     pub proposed: std::sync::Mutex<ProposalLedger>,
     /// How often this request has called each check tool (CHECK_BUDGETS).
     pub checks: std::sync::Mutex<std::collections::HashMap<&'static str, usize>>,
+    /// What the request's message carries for edits that name no block: a
+    /// selected passage, or a cursor position.
+    pub targets: EditTargets,
 }
 
 impl<'a> ToolContext<'a> {
@@ -68,6 +71,7 @@ impl<'a> ToolContext<'a> {
             library: &[],
             proposed: Default::default(),
             checks: Default::default(),
+            targets: EditTargets::default(),
         }
     }
 

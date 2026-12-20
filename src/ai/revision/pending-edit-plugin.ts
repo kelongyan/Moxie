@@ -14,7 +14,11 @@ import type {
 } from "./pending-types";
 import { pendingEditKey } from "./pending-types";
 export { pendingEditKey } from "./pending-types";
-import { dropAnimation, stillRevealing } from "./pending-animation";
+import {
+  dropAnimation,
+  dropAnimationsOf,
+  stillRevealing,
+} from "./pending-animation";
 import type { SentencePickLabels } from "./pending-widgets";
 import {
   type SentenceHooks,
@@ -151,7 +155,7 @@ export function createPendingEditPlugin(options: {
           ? {
               ...p,
               sentences: {
-                hunks: p.sentences.hunks,
+                ...p.sentences,
                 changes: p.sentences.changes.map((c, i) =>
                   i === meta.index ? { ...c, take: meta.take } : c,
                 ),
@@ -178,6 +182,16 @@ export function createPendingEditPlugin(options: {
       const rest = prev.previews.filter((p) => p.callId !== meta.callId);
       // An Accept applies and removes its preview in one transaction; the
       // others still have to be mapped through that edit.
+      const previews = tr.docChanged ? mapPreviews(rest, tr).survivors : rest;
+      dropRemovedAnimations(prev.previews, previews);
+      return {
+        previews,
+        decoration: buildDecorations(tr.doc, previews, animate(), hooks),
+      };
+    }
+    if (meta?.type === "removeMany") {
+      const gone = new Set(meta.callIds);
+      const rest = prev.previews.filter((p) => !gone.has(p.callId));
       const previews = tr.docChanged ? mapPreviews(rest, tr).survivors : rest;
       dropRemovedAnimations(prev.previews, previews);
       return {
@@ -362,6 +376,7 @@ export function createPendingEditPlugin(options: {
           return {
             destroy() {
               stopPictures();
+              dropAnimationsOf(editorView);
             },
             update(view) {
               syncDisplay(view, display());

@@ -154,7 +154,7 @@ describe("ProposalStream", () => {
     stream.argsDelta("c1", '{"action":"append","text":"done"}');
     stream.finalCall("c1", '{"action":"append","text":"done"}');
     const before = calls.length;
-    expect(stream.finish("stopped")).toEqual(["c1"]);
+    expect(stream.finish("stopped")).toEqual([{ callId: "c1" }]);
     expect(calls.length).toBe(before);
     // The result came after a stop? It no longer belongs to this exchange.
     stream.result("c1", true);
@@ -170,5 +170,17 @@ describe("ProposalStream", () => {
       effect: "discard",
       callId: "c1",
     });
+  });
+
+  it("a stop returns the proposal a draft was kept as", () => {
+    const { stream, calls } = machine();
+    stream.toolStart("c1", "propose_edit");
+    stream.argsDelta("c1", '{"action":"append","text":"partial wor');
+    const stopped = stream.finish("stopped");
+    expect(stopped).toHaveLength(1);
+    expect(stopped[0].callId).toBe("c1");
+    expect(stopped[0].proposal?.action).toBe("append");
+    expect(stopped[0].proposal?.text).toBe("partial wor");
+    expect(calls.at(-1)).toMatchObject({ effect: "finalize", callId: "c1" });
   });
 });

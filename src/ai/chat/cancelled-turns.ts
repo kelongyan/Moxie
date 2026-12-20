@@ -1,4 +1,4 @@
-import type { AgentTurn } from "../types";
+import type { AgentTurn, EditProposal } from "../types";
 
 /** Paired onto a tool call the stop interrupted: providers reject a history
  *  with an unanswered tool call. */
@@ -33,4 +33,42 @@ export function keepCancelledTurns(
   }
   if (text) closed.push({ kind: "Assistant", text });
   return closed;
+}
+
+/**
+ * A stopped draft as the tool call and result the model made and the user
+ * stopped: the arguments are the proposal the preview shows, so the next
+ * request's status note can mark it undecided and the model knows it exists.
+ */
+export function stoppedDraftTurns(
+  calls: readonly { callId: string; proposal?: EditProposal }[],
+): AgentTurn[] {
+  return calls.flatMap(({ callId, proposal }) =>
+    proposal
+      ? [
+          {
+            kind: "ToolCall" as const,
+            call_id: callId,
+            name: "propose_edit",
+            arguments: proposalArguments(proposal),
+          },
+          {
+            kind: "ToolResult" as const,
+            call_id: callId,
+            output: STOPPED_TOOL_RESULT,
+          },
+        ]
+      : [],
+  );
+}
+
+/** A proposal as the `propose_edit` arguments the model would have sent. */
+export function proposalArguments(proposal: EditProposal): string {
+  return JSON.stringify({
+    action: proposal.action,
+    ...(proposal.block ? { block: proposal.block } : {}),
+    ...(proposal.lastBlock ? { last_block: proposal.lastBlock } : {}),
+    ...(proposal.anchor ? { anchor: proposal.anchor } : {}),
+    ...(proposal.text !== undefined ? { text: proposal.text } : {}),
+  });
 }

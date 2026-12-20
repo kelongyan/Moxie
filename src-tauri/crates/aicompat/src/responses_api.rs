@@ -115,6 +115,10 @@ struct OutputItem {
 pub struct ResponsesResult {
     #[serde(default)]
     output: Vec<OutputItem>,
+    #[serde(default)]
+    status: Option<String>,
+    #[serde(default)]
+    incomplete_details: Option<Value>,
 }
 
 impl ResponsesResult {
@@ -124,6 +128,46 @@ impl ResponsesResult {
             .flat_map(|item| item.content)
             .find_map(|c| c.text)
             .unwrap_or_default()
+    }
+
+    /// Why the response body says it stopped early, if it did: an incomplete
+    /// reply is a failure, not a shorter success.
+    fn unfinished(&self, provider_label: &str) -> Option<String> {
+        (self.status.as_deref() == Some("incomplete")).then(|| {
+            let reason = self
+                .incomplete_details
+                .as_ref()
+                .and_then(|d| d.get("reason"))
+                .and_then(|r| r.as_str())
+                .unwrap_or("the reply was cut off");
+            format!("{provider_label} stopped before the reply was finished ({reason}).")
+        })
+    }
+}
+
+/// A Responses stream event that ends the response without completing it:
+/// what went wrong, in the user's terms. `response.incomplete` (output limit,
+/// content filter) is a failure, not a shorter success.
+fn unfinished_event(event: &Value, provider_label: &str) -> Option<String> {
+    match event.get("type").and_then(|t| t.as_str()) {
+        Some("response.failed") => {
+            let error = event
+                .get("response")
+                .and_then(|r| r.get("error"))
+                .cloned()
+                .unwrap_or_else(|| event.clone());
+            Some(format!("{provider_label} request failed: {error}"))
+        }
+        Some("response.incomplete") => {
+            let reason = event
+                .pointer("/response/incomplete_details/reason")
+                .and_then(|v| v.as_str())
+                .unwrap_or("the reply was cut off");
+            Some(format!(
+                "{provider_label} stopped before the reply was finished ({reason})."
+            ))
+        }
+        _ => None,
     }
 }
 
@@ -139,6 +183,9 @@ pub async fn extract_response_text(
         ));
     }
     let parsed: ResponsesResult = res.json().await.map_err(|e| e.to_string())?;
+    if let Some(failure) = parsed.unfinished(provider_label) {
+        return Err(failure);
+    }
     Ok(parsed.into_text())
 }
 
@@ -258,13 +305,8 @@ pub async fn read_streamed_response(
                     .pointer("/response/usage")
                     .and_then(StepUsage::from_openai);
             }
-            Some("response.failed") => {
-                let error = event
-                    .get("response")
-                    .and_then(|r| r.get("error"))
-                    .cloned()
-                    .unwrap_or(event.clone());
-                failure = Some(format!("{provider_label} request failed: {error}"));
+            Some("response.failed") | Some("response.incomplete") => {
+                failure = unfinished_event(&event, provider_label);
             }
             _ => {}
         }

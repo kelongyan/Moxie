@@ -408,6 +408,40 @@ fn read_document_reads_an_inclusive_line_range() {
 }
 
 #[test]
+fn read_document_counts_characters_and_caps_a_long_first_line() {
+    let cjk = "字".repeat(7_000);
+    let out = read_document(&ctx(&format!("{cjk}\nnext")), "{}");
+    assert!(
+        out.contains(&cjk),
+        "7000 characters fit even as 21000 bytes"
+    );
+    assert!(out.contains("\nnext\n"));
+
+    let long = "x".repeat(20_000);
+    let out = read_document(&ctx(&long), "{}");
+    assert!(
+        out.chars().count() < 13_000,
+        "got {} characters",
+        out.chars().count()
+    );
+    assert!(
+        out.contains("cut for length"),
+        "{}",
+        &out[..200.min(out.len())]
+    );
+    assert!(!out.contains(&long));
+}
+
+#[test]
+fn search_document_caps_a_long_matched_line() {
+    let line = format!("needle {}", "x".repeat(1_000));
+    let out = search_document(&ctx(&line), r#"{"query":"needle"}"#);
+    assert!(out.contains("needle"), "{out}");
+    assert!(out.ends_with('…'), "{out}");
+    assert!(out.chars().count() < 300, "got {}", out.chars().count());
+}
+
+#[test]
 fn review_mode_does_not_receive_the_edit_tool() {
     let edit_tool = |mode| {
         ToolRegistry::builtin(true, mode, false)
@@ -708,4 +742,37 @@ fn an_empty_document_says_the_text_lands_without_apply() {
         r#"{"action":"append","text":"A line.\n\n![a](moxie-picture:16:9 a)"}"#,
     );
     assert!(out.contains("Apply button"), "{out}");
+}
+
+/// `replace_selection` and `insert_at_cursor` need the target the user sent
+/// with the message: without it the call is refused, not settled.
+#[test]
+fn an_edit_without_its_target_is_refused_not_settled() {
+    let mut context = ctx("The cat sat on the mat.");
+    let out = edit(
+        &context,
+        r#"{"action":"replace_selection","text":"A dog."}"#,
+    );
+    assert!(out.contains("no selected text"), "{out}");
+    assert!(!out.starts_with("Edit proposed"), "{out}");
+    let out = edit(&context, r#"{"action":"insert_at_cursor","text":"Purr."}"#);
+    assert!(out.contains("no cursor position"), "{out}");
+    assert!(!out.starts_with("Edit proposed"), "{out}");
+
+    // The message carried the selection: the replacement is valid.
+    context.targets =
+        EditTargets::from_message("<selected-text>\nThe cat.\n</selected-text>\n\nRewrite it");
+    let out = edit(
+        &context,
+        r#"{"action":"replace_selection","text":"A dog."}"#,
+    );
+    assert!(out.starts_with("Edit proposed"), "{out}");
+    let out = edit(&context, r#"{"action":"insert_at_cursor","text":"Purr."}"#);
+    assert!(out.contains("no cursor position"), "{out}");
+
+    // The message carried a cursor: the insertion is valid.
+    context.targets =
+        EditTargets::from_message("<cursor>\nThe ⟦cursor⟧cat.\n</cursor>\n\nContinue");
+    let out = edit(&context, r#"{"action":"insert_at_cursor","text":"Purr."}"#);
+    assert!(out.starts_with("Edit proposed"), "{out}");
 }

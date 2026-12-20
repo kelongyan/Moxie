@@ -258,4 +258,48 @@ mod tests {
         mark_tidied(&dirs, 9, 1_000);
         assert_eq!(last_tidy(&dirs), Some((1_000, 9)));
     }
+
+    #[test]
+    fn a_failed_update_does_not_let_its_merge_delete_the_other_memory() {
+        let dir = tempfile::tempdir().unwrap();
+        let dirs = MemoryDirs::new(Some(dir.path()), None);
+        let source = Source::default();
+        for text in ["Reply in English.", "Always answer in English."] {
+            dirs.remember(
+                RememberArgs {
+                    kind: "preference".into(),
+                    scope: Some("personal".into()),
+                    text: text.into(),
+                    ..RememberArgs::default()
+                },
+                &source,
+                &now(),
+            )
+            .unwrap();
+        }
+        let memories = dirs.load();
+        let id_of = |text: &str| {
+            memories
+                .items
+                .iter()
+                .find(|m| m.text == text)
+                .unwrap()
+                .id
+                .clone()
+        };
+        let (a, b) = (
+            id_of("Reply in English."),
+            id_of("Always answer in English."),
+        );
+        // The update would duplicate B, so it fails; the merge into A must
+        // not delete B anyway.
+        let answer = format!(
+            r#"{{"changes":[{{"op":"update","id":"{a}","kind":"preference","scope":"personal","text":"Always answer in English."}},{{"op":"forget","id":"{b}","into":"{a}"}}]}}"#
+        );
+        let made = dirs.apply_changes(tidy_changes(&answer, &memories), &source, &now());
+        assert!(made.is_empty(), "{made:?}");
+        let after = dirs.load();
+        assert!(after.items.iter().any(|m| m.id == b), "B stays");
+        assert!(after.items.iter().any(|m| m.id == a), "A stays");
+    }
 }

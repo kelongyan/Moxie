@@ -8,6 +8,35 @@ pub(crate) const PROPOSE_EDIT_TOOL_NAME: &str = "propose_edit";
 /// such a call needs nothing more from the model (ToolOutput::settled).
 pub(super) const EDIT_PROPOSED: &str = "Edit proposed";
 
+/// What the request's message carries for edits that name no block: a
+/// selected passage, or a cursor position. Both false when it has neither -
+/// then those actions are refused instead of being settled with no target.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct EditTargets {
+    pub has_selection: bool,
+    pub has_cursor: bool,
+}
+
+impl EditTargets {
+    /// Reads the `<selected-text>` and `<cursor>` blocks the frontend adds to
+    /// the user's message. Keep in step with `src/ai/chat/user-message.ts`.
+    pub(crate) fn from_message(message: &str) -> Self {
+        fn block(message: &str, tag: &str) -> bool {
+            let open = format!("<{tag}>");
+            let close = format!("</{tag}>");
+            message.find(&open).is_some_and(|at| {
+                let rest = &message[at + open.len()..];
+                rest.find(&close)
+                    .is_some_and(|end| !rest[..end].trim().is_empty())
+            })
+        }
+        Self {
+            has_selection: block(message, "selected-text"),
+            has_cursor: block(message, "cursor"),
+        }
+    }
+}
+
 /// Told after a rewrite whose text swapped a document's picture for a new
 /// one: the original stays in it, and the new one is the picture tool's.
 const PICTURE_KEPT_NOTE: &str = " A picture of the document you rewrote is kept as it was in it: text edits never change a picture. To change that picture, call generate_image with its block, in this reply.";
@@ -48,6 +77,12 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> String {
             "Unknown action `{action}`. Use one of: {}.",
             EDIT_ACTIONS.join(", ")
         );
+    }
+    if action == "replace_selection" && !ctx.targets.has_selection {
+        return "Not proposed: this request carries no selected text, so `replace_selection` has nothing to replace. Use `replace` with a `block` and `anchor` for text in the document, or ask the user to select the passage.".to_string();
+    }
+    if action == "insert_at_cursor" && !ctx.targets.has_cursor {
+        return "Not proposed: this request carries no cursor position, so `insert_at_cursor` has nowhere to go. Use `append`, or `insert_after` with a block, or ask the user to place the cursor.".to_string();
     }
 
     // What the edit is about: what its blocks name, else the words it quotes.

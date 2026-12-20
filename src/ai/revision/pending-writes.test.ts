@@ -109,3 +109,23 @@ describe("an automatic landing", () => {
     expect(document.activeElement).toBe(composer);
   });
 });
+
+describe("a decision on a preview that already left", () => {
+  it("changes nothing and keeps the status it had", async () => {
+    const { hook, sync, show, e } = await setup();
+    show([{ callId: "c1", text: "Once." }]);
+    act(() => {
+      hook.result.current.accept("c1");
+    });
+    sync();
+    expect(hook.result.current.status("c1")).toBe("accepted");
+    let acceptedAgain = true;
+    act(() => {
+      acceptedAgain = hook.result.current.accept("c1");
+    });
+    sync();
+    expect(acceptedAgain).toBe(false);
+    expect(hook.result.current.status("c1")).toBe("accepted");
+    expect(markdown(e).match(/Once\./g)).toHaveLength(1);
+  });
+});

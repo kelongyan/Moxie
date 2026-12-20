@@ -107,7 +107,7 @@ export function EditorChatPortals({
               selectionChip={chat.quickChipHandlers}
               defaultWebSearch={settings.enableWebSearch}
               labels={chatLabels(t, settings.language)}
-              onProposals={chat.proposals.showProposals}
+              onProposals={chat.proposals.showQuickProposals}
               proposalStatus={pendingEdits.status}
               onAcceptProposal={pendingEdits.accept}
               onRejectProposal={pendingEdits.reject}

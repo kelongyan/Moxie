@@ -21,6 +21,15 @@ export interface ProposalStreamEffects {
   finalize(callId: string, proposal: EditProposal): void;
   /** Remove the placed preview - this draft must not survive. */
   discard(callId: string): void;
+  /** The editor is going away: release timers and queued redraws. */
+  dispose?(): void;
+}
+
+/** A call the exchange stopped: one awaiting its result, or a draft kept as
+ *  a proposal (`proposal` is its parsed arguments). */
+export interface StoppedCall {
+  callId: string;
+  proposal?: EditProposal;
 }
 
 interface Draft {
@@ -119,10 +128,11 @@ export class ProposalStream {
   }
 
   /** The exchange ended; only interrupted drafts are still here. Returns the
-   *  calls a stop caught before their result reached us, so they are kept as
-   *  proposals and never land on their own. A failure discards them. */
-  finish(outcome: "stopped" | "failed"): string[] {
-    const stopped: string[] = [];
+   *  calls a stop caught - drafts kept as proposals, and calls whose result
+   *  never reached us - so they are kept as proposals, never land on their
+   *  own, and can be recorded in history. A failure discards them. */
+  finish(outcome: "stopped" | "failed"): StoppedCall[] {
+    const stopped: StoppedCall[] = [];
     for (const [callId, draft] of this.drafts) {
       if (draft.phase !== "revealing") continue; // nothing ever shown
       // A frame whose picture was never asked for has nothing to keep.
@@ -137,6 +147,8 @@ export class ProposalStream {
       if (parsed) {
         this.effects.feed(callId, parsed.proposal.text ?? "", true);
         this.effects.finalize(callId, parsed.proposal);
+        if (outcome === "stopped")
+          stopped.push({ callId, proposal: parsed.proposal });
       } else {
         this.effects.discard(callId);
       }
@@ -144,10 +156,18 @@ export class ProposalStream {
     this.drafts.clear();
     for (const callId of this.awaiting) {
       if (outcome === "failed") this.effects.discard(callId);
-      else stopped.push(callId);
+      else stopped.push({ callId });
     }
     this.awaiting.clear();
     return stopped;
+  }
+
+  /** The editor is going away: drop the machine's state and the display's
+   *  pending timers. */
+  dispose(): void {
+    this.drafts.clear();
+    this.awaiting.clear();
+    this.effects.dispose?.();
   }
 }
 
