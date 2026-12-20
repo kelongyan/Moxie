@@ -85,13 +85,11 @@ export function configProblems(readFile) {
       "update.rs: the GitHub Releases API must point at kelongyan/Moxie",
     );
 
-  const settings = readRequired(
-    readFile,
-    "src/prefs/settings-types.ts",
-    problems,
-  );
-  if (settings && !/updateSource:\s*"gitee"/.test(settings))
-    problems.push("settings-types.ts: the default update source must be Gitee");
+  const updater = readRequired(readFile, "src/app/useAppUpdate.ts", problems);
+  if (updater && !/source:\s*UpdateSource\s*=\s*"gitee"/.test(updater))
+    problems.push("useAppUpdate.ts: the default update source must be Gitee");
+  if (updater && !/channel:\s*UpdateChannel\s*=\s*"stable"/.test(updater))
+    problems.push("useAppUpdate.ts: the default update channel must be Stable");
 
   const buildScript = readRequired(
     readFile,
