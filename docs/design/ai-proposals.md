@@ -173,21 +173,26 @@ Endings:
 
 ### Writing into an empty document
 
-The AI's first writing into a document with no text lands as it is written,
-with no Accept step: the writer asked for the text there, and there is
-nothing in the document to compare it against (`useWritesInPlace.ts`,
-`writes-in-place.ts`). It applies only to a completed call - a draft the
-writer stopped, or one a failure cut off, keeps its preview - and only to an
+The AI's first writing into a document with nothing in it lands as it is
+written, with no Accept step: the writer asked for the text there, and there
+is nothing in the document to compare it against (`useWritesInPlace.ts`,
+`writes-in-place.ts`). "Nothing" means its markdown is empty - no text,
+picture, table or rule. It applies only to a completed call (a draft the
+writer stopped, or one a failure cut off, keeps its preview), only to an
 edit that adds text (`append`, `insert_before`, `insert_after`,
-`insert_at_cursor`). A picture keeps its Accept, which saves it. The text
-still goes in through `applyEditRange`, one transaction, so a single Undo
-brings the proposal back undecided. Once the document holds text, every
-later proposal waits for Accept as before.
+`insert_at_cursor`), only when the proposed text carries no picture
+placeholder (`moxie-picture:` or `moxie-generated:` - a picture keeps its
+Accept, which saves it), and only while the document is still the one the
+text was placed against when the reveal settles: anything the writer types
+in the meantime leaves it a proposal. Several additions from one reply land
+in order. The text still goes in through `applyEditRange`, one transaction,
+so a single Undo brings the proposal back undecided. Once the document holds
+anything, every later proposal waits for Accept as before.
 
-The panel opens in Write on such a document, whatever **Settings > Moxie
-AI > Moxie AI Chat > Default mode** says: Review has nothing to review
-there, and a request to write would otherwise come back in the chat reply
-(`EditorAgentPanel.tsx`).
+The panel and the detached chat window open in Write on such a document,
+whatever **Settings > Moxie AI > Moxie AI Chat > Default mode** says:
+Review has nothing to review there, and a request to write would otherwise
+come back in the chat reply (`effective-mode.ts`).
 
 ### Showing a draft: `proposal-display.ts`
 

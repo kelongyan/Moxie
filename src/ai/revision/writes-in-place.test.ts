@@ -22,3 +22,21 @@ it("leaves a picture to its own Accept, which saves it", () => {
     }),
   ).toBe(false);
 });
+
+it("leaves text with a picture placeholder to its own Accept", () => {
+  expect(
+    writesInPlace(true, {
+      action: "append",
+      text: "A harbour at dawn.\n\n![alt](moxie-picture:16:9 a harbour)",
+    }),
+  ).toBe(false);
+  expect(
+    writesInPlace(true, {
+      action: "append",
+      text: "A harbour at dawn.\n\n![alt](moxie-generated:k1)",
+    }),
+  ).toBe(false);
+  expect(writesInPlace(true, { action: "append", text: "A harbour." })).toBe(
+    true,
+  );
+});

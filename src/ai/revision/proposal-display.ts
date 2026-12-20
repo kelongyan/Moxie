@@ -8,7 +8,14 @@ import { stopRewrite, streamPendingInsertText } from "./pending-edit-plugin";
 /** What a display draws with: the editor's preview adds, its discard, and
  *  the text as it is drawn. */
 export interface ProposalCanvas {
-  show(callId: string, proposal: EditProposal, streaming: boolean): void;
+  /** `stopped`: a draft the writer stopped, re-shown as a final proposal -
+   *  never an automatic landing. */
+  show(
+    callId: string,
+    proposal: EditProposal,
+    streaming: boolean,
+    stopped?: boolean,
+  ): void;
   discard(callId: string): void;
   text(callId: string, text: string): string;
 }
@@ -26,7 +33,7 @@ export function typewriter(canvas: ProposalCanvas): ProposalStreamEffects {
         canvas.text(callId, proposal.text ?? ""),
       );
       if (kept) streamPendingInsertText(callId, kept, true);
-      canvas.show(callId, proposal, false);
+      canvas.show(callId, proposal, false, true);
     },
     discard: (callId) => canvas.discard(callId),
   };
@@ -72,7 +79,7 @@ export function drawn(canvas: ProposalCanvas): ProposalStreamEffects {
     },
     finalize: (callId, proposal) => {
       forget(callId);
-      canvas.show(callId, proposal, false);
+      canvas.show(callId, proposal, false, true);
     },
     discard: (callId) => {
       forget(callId);

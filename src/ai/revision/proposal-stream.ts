@@ -118,8 +118,11 @@ export class ProposalStream {
     if (refused) this.effects.discard(callId);
   }
 
-  /** The exchange ended; only interrupted drafts are still here. */
-  finish(outcome: "stopped" | "failed"): void {
+  /** The exchange ended; only interrupted drafts are still here. Returns the
+   *  calls a stop caught before their result reached us, so they are kept as
+   *  proposals and never land on their own. A failure discards them. */
+  finish(outcome: "stopped" | "failed"): string[] {
+    const stopped: string[] = [];
     for (const [callId, draft] of this.drafts) {
       if (draft.phase !== "revealing") continue; // nothing ever shown
       // A frame whose picture was never asked for has nothing to keep.
@@ -139,6 +142,12 @@ export class ProposalStream {
       }
     }
     this.drafts.clear();
+    for (const callId of this.awaiting) {
+      if (outcome === "failed") this.effects.discard(callId);
+      else stopped.push(callId);
+    }
+    this.awaiting.clear();
+    return stopped;
   }
 }
 

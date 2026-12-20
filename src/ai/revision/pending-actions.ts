@@ -195,6 +195,7 @@ export function makePendingActions(env: PendingEnv) {
     /** The proposal's text with only some of its sentence changes kept,
      *  composed against the target the preview resolved. */
     textOverride?: string,
+    options?: { reveal?: boolean },
   ): boolean => {
     if (textOverride === undefined) {
       let pictures: EditProposal | null = null;
@@ -218,6 +219,7 @@ export function makePendingActions(env: PendingEnv) {
           callId,
           textOverride,
           env.options().citationStyle,
+          options?.reveal !== false,
         );
         outcome.current = written;
         return written.ok || written.rejectedAll;
@@ -261,7 +263,8 @@ export function makePendingActions(env: PendingEnv) {
 
   /** Applies the AI's writing into an empty document, which landed as it was
    *  written: the writer didn't decide, so nothing is announced as decided. */
-  const acceptWrittenInPlace = (callId: string): boolean => applyAccept(callId);
+  const acceptWrittenInPlace = (callId: string): boolean =>
+    applyAccept(callId, undefined, { reveal: false });
 
   /** Takes a proposal off the document as rejected. `learn`: the writer
    *  rejected it, rather than a newer request, a refusal or a stop. */
