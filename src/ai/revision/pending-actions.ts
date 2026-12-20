@@ -259,6 +259,10 @@ export function makePendingActions(env: PendingEnv) {
     return ok;
   };
 
+  /** Applies the AI's writing into an empty document, which landed as it was
+   *  written: the writer didn't decide, so nothing is announced as decided. */
+  const acceptWrittenInPlace = (callId: string): boolean => applyAccept(callId);
+
   /** Takes a proposal off the document as rejected. `learn`: the writer
    *  rejected it, rather than a newer request, a refusal or a stop. */
   const remove = (
@@ -386,6 +390,7 @@ export function makePendingActions(env: PendingEnv) {
     syncFromPlugin,
     showPreviews,
     accept,
+    acceptWrittenInPlace,
     reject,
     discard,
     replace,

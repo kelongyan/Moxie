@@ -295,23 +295,15 @@ test("the empty-document hint gives way to text the AI is writing", async ({
   // While it streams...
   await expect(page.locator(".milkdown .pending-insert")).toBeVisible();
   await expect(hint).toHaveCount(0);
-  // ...while it waits for a decision...
+  // ...and once it is the document's own text: the first writing into an
+  // empty document lands as it is written, with no Accept to click.
   await page.evaluate(() =>
     (window as unknown as { __finishStream: () => void }).__finishStream(),
   );
-  const accept = page.locator(
-    ".agent-proposal-actions .inline-chat-action-primary",
-  );
-  await expect(accept).toHaveCount(1);
-  await expect(page.locator(".milkdown .pending-insert")).toContainText(
-    "into the empty page.",
-  );
-  await expect(hint).toHaveCount(0);
-  // ...and once it is the document's own text.
-  await accept.click();
   await expect(page.locator(".milkdown")).toContainText(
     "A first paragraph the AI wrote into the empty page.",
   );
+  await expect(page.locator(".milkdown .pending-insert")).toHaveCount(0);
   await expect(hint).toHaveCount(0);
 });
 

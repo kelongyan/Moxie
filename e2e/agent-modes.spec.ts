@@ -40,18 +40,6 @@ async function agentCalls(page: Page) {
   );
 }
 
-/** The document's own text: the pending previews are drawn in it, but
- *  aren't part of it until accepted. */
-async function documentText(page: Page) {
-  return page.evaluate(() => {
-    const root = document
-      .querySelector('[data-active-tab="true"] .ProseMirror')!
-      .cloneNode(true) as HTMLElement;
-    root.querySelectorAll(".pending-insert").forEach((el) => el.remove());
-    return root.textContent ?? "";
-  });
-}
-
 function proposal(args: object) {
   return [
     { kind: "User", text: "go" },
@@ -103,6 +91,29 @@ test("Quick Ask starts on Write, even after Review was picked in the panel", asy
     "写作",
     "审阅",
   ]);
+});
+
+test("a document with no text opens the panel in Write", async ({ page }) => {
+  await openPanel(page);
+  const picker = page
+    .locator(".agent-panel-view")
+    .getByRole("combobox", { name: "Mode" });
+  await expect(picker.locator(".mode-picker-value")).toHaveText("Write");
+  await expect(page.locator(".agent-panel-empty-text")).toHaveText(
+    "Start writing",
+  );
+});
+
+test("a document with text opens the panel in the default mode", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { language: "en" } });
+  await pasteMarkdown(page, "A note of my own.");
+  await page.locator('.window-bar-toggle[aria-label="Moxie AI"]').click();
+  const picker = page
+    .locator(".agent-panel-view")
+    .getByRole("combobox", { name: "Mode" });
+  await expect(picker.locator(".mode-picker-value")).toHaveText("Review");
 });
 
 /** Each mode: its name in the picker, and what the empty panel says. */
@@ -157,12 +168,13 @@ for (const language of ["en", "zh"] as const)
       .getByRole("combobox", { name: language === "zh" ? "模式" : "Mode" });
     const mark = page.locator(".agent-panel-empty-mark .chat-mode-icon");
     const hint = page.locator(".agent-panel-empty-text");
-    // Review is the default. The composer's picker and menu are words only.
+    // A document with no text opens in Write. The composer's picker and
+    // menu are words only.
     const shown = picker.locator(".mode-picker-value");
-    await expect(shown).toHaveText(modes[1].name);
+    await expect(shown).toHaveText(modes[0].name);
     await expect(picker.locator("svg")).toHaveCount(0);
-    await expect(mark).toHaveAttribute("data-mode", "review");
-    await expect(hint).toHaveText(modes[1].line);
+    await expect(mark).toHaveAttribute("data-mode", "write");
+    await expect(hint).toHaveText(modes[0].line);
     for (const { mode, name, line } of modes) {
       await picker.click();
       // Write, Review, then Research: Create is made in Settings.
@@ -177,7 +189,7 @@ for (const language of ["en", "zh"] as const)
     }
   });
 
-test("Write proposes and Accept writes: into an empty document, over text, after a selection", async ({
+test("Write lands in an empty document, then proposes: over text, after a selection", async ({
   page,
 }) => {
   await openPanel(page);
@@ -190,18 +202,17 @@ test("Write proposes and Accept writes: into an empty document, over text, after
   await pickMode(page, "Write");
   await send(page, "Start a story about a lighthouse");
 
-  const insert = page.locator(".milkdown .pending-insert");
-  await expect(insert).toContainText("The lighthouse keeper woke before dawn.");
   expect((await agentCalls(page)).at(-1)?.mode).toBe("write");
-  // Shown, not written: the document is still empty.
-  expect((await documentText(page)).trim()).toBe("");
-  await accept(page);
-  await expect(insert).toHaveCount(0);
+  // The first writing into an empty document lands as it is written: no
+  // Accept, and no review bar to click it on.
   await expect
     .poll(() => paragraphs(page))
     .toEqual(["The lighthouse keeper woke before dawn."]);
+  await expect(page.locator(".milkdown .pending-insert")).toHaveCount(0);
+  await expect(page.locator(".review-bar")).toHaveCount(0);
 
-  // A replacement: struck through until accepted.
+  // The document has text now: a change to it is struck through until
+  // accepted.
   await mockInvoke(page, {
     ai_agent_message: proposal({
       action: "replace",
@@ -248,6 +259,7 @@ test("Write proposes and Accept writes: into an empty document, over text, after
 test("Review answers without proposing anything", async ({ page }) => {
   await openPanel(page);
   await pasteMarkdown(page, "A short note.");
+  await pickMode(page, "Review");
   await mockInvoke(page, {
     ai_agent_message: [
       { kind: "User", text: "Is this clear?" },

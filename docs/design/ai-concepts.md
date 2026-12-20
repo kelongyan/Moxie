@@ -255,15 +255,18 @@ only reads, answers and comments.**
   phone). The panel, the detached chat window and Quick Ask offer Write
   and Review, in that order (`COMPOSER_MODES` in `ai/chat/last-mode.ts`).
   The panel starts in **Settings > Moxie AI > Moxie AI Chat > Default
-  mode** (Review by default) and remembers the last pick; Quick Ask, for a
-  quick change to the passage it was opened on, starts in Write. The
+  mode** (Review by default; on a document with no text it starts in
+  Write, since there is nothing to review) and remembers the last pick;
+  Quick Ask, for a quick change to the passage it was opened on, starts in
+  Write. The
   empty AI panel shows the chosen mode's icon (`ai/chat/mode-icons.tsx`: a
   pen nib, a speech bubble) and a line on what it will do; the picker
   itself is words only.
 - **Moxie AI uses it:** the `---interaction mode---` section at the top
   of each message, and the tools: Review gets no `propose_edit`, Write
-  gets every action. Every proposal is decided by the user either way
-  ([ai-proposals.md](ai-proposals.md)).
+  gets every action. Every proposal is decided by the user either way,
+  except the first writing into an empty document, which lands as it is
+  written ([ai-proposals.md](ai-proposals.md#writing-into-an-empty-document)).
 - In code: `AgentMode` (`prefs/SettingsContext.tsx`,
   `ai/agent/prompt.rs`) with the values `write` and `review`. 1.2.0's
   third mode, Revise (修订), folded into Write in 1.2.1: a stored or sent

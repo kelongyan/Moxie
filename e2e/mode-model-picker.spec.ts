@@ -14,7 +14,8 @@ test("one control names the mode and the model, and its list switches either", a
   const picker = page
     .locator(".agent-panel-view")
     .getByRole("combobox", { name: "Mode and model" });
-  await expect(picker.locator(".mode-picker-value")).toHaveText("Review");
+  // A document with no text opens in Write.
+  await expect(picker.locator(".mode-picker-value")).toHaveText("Write");
   await expect(picker.locator(".mode-picker-model")).toHaveText("gpt-6.1-sol");
 
   await picker.click();
@@ -35,7 +36,7 @@ test("one control names the mode and the model, and its list switches either", a
   await list.getByRole("option", { name: "gpt-6-luna" }).click();
   await expect(list).toHaveCount(0);
   await expect(picker.locator(".mode-picker-model")).toHaveText("gpt-6-luna");
-  await expect(picker.locator(".mode-picker-value")).toHaveText("Review");
+  await expect(picker.locator(".mode-picker-value")).toHaveText("Write");
 
   // The mode from the same list, the model kept.
   await picker.click();

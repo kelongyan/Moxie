@@ -89,8 +89,17 @@ export function EditorAgentPanel({
     conversation: string,
   ) => void;
 }) {
+  // A document with no text opens in Write: there is nothing to review yet,
+  // and the writer opened the panel to have text put there. A document with
+  // text keeps Settings' default mode. Read once, as the mode a conversation
+  // starts in rather than one that follows the document.
+  const [defaultMode] = useState<AgentMode>(() =>
+    run((ctx) => ctx.get(editorViewCtx).state.doc.textContent.trim() === "")
+      ? "write"
+      : settings.agentDefaultMode,
+  );
   // The composer's mode: the empty state says what the AI will do in it.
-  const [mode, setMode] = useState<PanelMode>(settings.agentDefaultMode);
+  const [mode, setMode] = useState<PanelMode>(defaultMode);
   // Research mode's kind of piece, "auto" for the model's choice; the
   // message sent is its topic.
   const [paperGenre, setPaperGenre] = useState<PaperGenreChoice>("auto");
@@ -142,7 +151,7 @@ export function EditorAgentPanel({
         docPath={filePath}
         workspaceRoot={settings.agentWorkspaceRoot || null}
         conversation={conversation}
-        defaultMode={settings.agentDefaultMode}
+        defaultMode={defaultMode}
         tourMode={tourMode}
         defaultWebSearch={settings.enableWebSearch}
         labels={chatLabels(t, settings.language)}
