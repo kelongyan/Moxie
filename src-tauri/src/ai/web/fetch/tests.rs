@@ -33,6 +33,15 @@ async fn local_and_private_hosts_are_refused_before_connecting() {
     }
 }
 
+#[tokio::test]
+async fn a_name_resolved_to_a_private_address_is_refused() {
+    // Checked before a direct connection and before a proxy gets the name:
+    // localhost resolves from the hosts file, so this needs no network.
+    let err = resolve_checked("localhost", 443, false).await.unwrap_err();
+    assert_eq!(err, REFUSED);
+    assert!(resolve_checked("localhost", 443, true).await.is_ok());
+}
+
 /// Answers each request on a local port with the next of `responses`,
 /// and returns the address and the requests it was sent.
 fn serve(responses: Vec<String>) -> (String, std::sync::mpsc::Receiver<String>) {

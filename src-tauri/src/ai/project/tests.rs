@@ -1,6 +1,28 @@
 use super::*;
 
 #[test]
+fn a_project_file_must_stay_inside_the_moxie_folder() {
+    let root = Path::new("C:\\work\\project");
+    let ok = project_file_path(root, "memory\\note-a.md").unwrap();
+    assert!(ok.starts_with(project_dir(root)));
+    assert!(ok.ends_with("note-a.md"));
+    // A leading slash is trimmed, as before: still inside the folder.
+    let rooted = project_file_path(root, "/abs.md").unwrap();
+    assert!(rooted.starts_with(project_dir(root)));
+    for bad in ["../escape.md", "a//b.md", ".", ""] {
+        assert!(project_file_path(root, bad).is_err(), "{bad:?}");
+    }
+    #[cfg(windows)]
+    for bad in ["C:\\tmp\\x.md", "a/../../x.md"] {
+        assert!(project_file_path(root, bad).is_err(), "{bad:?}");
+    }
+    // A UNC-looking path loses its leading slashes and stays inside, as any
+    // rooted path does.
+    let unc = project_file_path(root, "\\\\server\\share\\x.md").unwrap();
+    assert!(unc.starts_with(project_dir(root)));
+}
+
+#[test]
 fn library_entries_parse_frontmatter_lists_in_both_scripts() {
     let entry = parse_library_entry(
         ".moxie/library/lin.md",

@@ -19,11 +19,34 @@ pub(crate) use stream::*;
 /// The key as the server takes it: Google's APIs in `x-goog-api-key`, since
 /// Vertex AI refuses a key sent as a Bearer token, and everyone else Bearer.
 /// OpenCode also refuses a request without a session id to route it by.
+/// Whether an API key may be sent to `base_url`: HTTPS anywhere, or plain
+/// HTTP only to this computer. A key over plain HTTP to another host would be
+/// readable on the network.
+pub fn may_send_key(base_url: &str) -> bool {
+    let Ok(url) = reqwest::Url::parse(base_url.trim()) else {
+        return false;
+    };
+    match url.scheme() {
+        "https" => true,
+        "http" => url.host_str().is_some_and(|host| {
+            let bare = host.trim_start_matches('[').trim_end_matches(']');
+            bare.eq_ignore_ascii_case("localhost")
+                || bare
+                    .parse::<std::net::IpAddr>()
+                    .is_ok_and(|ip| ip.is_loopback())
+        }),
+        _ => false,
+    }
+}
+
 pub(crate) fn with_key(
     req: reqwest::RequestBuilder,
     base_url: &str,
     key: &str,
 ) -> reqwest::RequestBuilder {
+    if !may_send_key(base_url) {
+        return req;
+    }
     let host = reqwest::Url::parse(base_url)
         .ok()
         .and_then(|url| url.host_str().map(str::to_string))

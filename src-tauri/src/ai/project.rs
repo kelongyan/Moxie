@@ -114,14 +114,7 @@ pub async fn ensure_project_file(
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let root = project_root(doc_path.as_deref(), workspace_root.as_deref())?;
-        let rel = rel.trim_start_matches(['/', '\\']);
-        if rel
-            .split(['/', '\\'])
-            .any(|part| part == ".." || part.is_empty())
-        {
-            return Err("Invalid file name.".to_string());
-        }
-        let path = project_dir(&root).join(rel);
+        let path = project_file_path(&root, &rel)?;
         if !path.exists() {
             if let Some(parent) = path.parent() {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -132,6 +125,29 @@ pub async fn ensure_project_file(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// The path `rel` names inside the project's `.moxie/` folder: only plain
+/// path segments - never `..`, an absolute path or a Windows drive prefix,
+/// which `join` would use in place of the folder.
+fn project_file_path(root: &Path, rel: &str) -> Result<PathBuf, String> {
+    use std::path::Component;
+    let rel = rel.trim_start_matches(['/', '\\']);
+    let rel_path = Path::new(rel);
+    if rel.is_empty()
+        || rel.split(['/', '\\']).any(str::is_empty)
+        || rel_path
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_)))
+    {
+        return Err("Invalid file name.".to_string());
+    }
+    let base = project_dir(root);
+    let path = base.join(rel_path);
+    if !path.starts_with(&base) {
+        return Err("Invalid file name.".to_string());
+    }
+    Ok(path)
 }
 
 /// Multi-select picker for the writing samples "Learn my style" analyses.
