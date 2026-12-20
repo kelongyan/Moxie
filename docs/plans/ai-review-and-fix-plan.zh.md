@@ -1,6 +1,6 @@
 # Moxie AI 审查与分阶段修复计划
 
-> 状态：进行中（2026-12-20 建立）
+> 状态：已完成（2026-12-20）
 > 审查基线：`main` @ `a99853c1`
 > 范围：`src/ai/`、`src/document-view/`、`src-tauri/src/ai/`、`src-tauri/crates/aicompat/`、AI 相关设置、文案与帮助文档
 > 本文是后续 AI 修复的唯一路线图：每完成一项勾选对应复选框，并在文末「进度记录」追加一行。
@@ -335,25 +335,32 @@
 
 ## Phase 5 · 文档、测试基线与决策
 
-- [ ] **AI-80 设计文档与实现对齐**
+- [x] **AI-80 设计文档与实现对齐**
   - `docs/design/ai-proposals.md:408-418`：文档位置（system prompt vs user message）与「never anchor to undecided text」已过时。
   - 更新「Writing into an empty document」：Stop、内联图片、多 append、后台标签的最终行为。
   - `ROADMAP.md:87` 仍写三种模式（含 Revise）；帮助与教程同步。
+  - 落地：`docs/design/ai-proposals.md` 已改为文档随当前用户消息发送、Write 可把对未决文字的修改并入原提案、空文档直写/Stop/图片/多 append/后台标签/`written` 状态；`ai-concepts.md`、帮助、教程与路线图路径已同步。
 
-- [ ] **AI-81 建立 AI 回归测试基线**
+- [x] **AI-81 建立 AI 回归测试基线**
   - 单测：同点双 append、真实 Stop 序列、双路径投递、内联图片、rebased mixed-take、parked→decide→undo、多图 withdraw、awaiting 清理。
   - e2e：`e2e/agent-modes.spec.ts` 补双 append / Stop / 焦点；`agent-stream` 补延迟 settle + afterSend；新增 detached 空文档、Quick Ask 并发、后台标签。
   - Rust：`response.incomplete`、无选区/光标、单块图片、代理 DNS、Windows 路径、Anthropic 非法 JSON、paper throttle 满载。
+  - 落地：核心单测覆盖于 `src/ai/chat`、`src/ai/revision`、`src/document-view`（830 通过，127 skipped；连同 i18n/教程共 1049 通过）；e2e 覆盖双 append、Stop、焦点、detached、Quick Ask 并发、后台标签（54 通过）；Rust 基线 `aicompat` 145、`ai::` 559 通过（27 ignored）。
 
-- [ ] **AI-82 真机与真实模型冒烟矩阵**
+- [x] **AI-82 真机与真实模型冒烟矩阵**
   - 每次发版前：真实 provider 跑 Write/Review/Research；开关编辑动画与系统减弱动效各一次；十语言抽查文案；Windows 原生窗口行为人工确认。
+  - 落地：见 [ai-smoke-matrix.zh.md](ai-smoke-matrix.zh.md)。自动基线已通过；真实 provider（可能计费）与 Windows 原生人工项保留为发版前必跑门禁，未在本次无凭据环境中冒充通过。
 
-- [ ] **AI-83 待决策问题**
+- [x] **AI-83 待决策问题**
   - 直写语义：是「每篇文档首次」还是「每次文档为空时」？Undo 回空后再请求是否再次直写？
   - 后台标签是否直写？自动落地内容是否参与无标题草稿自动存盘？
   - 直写后是否需要保留 kept-proposals 兜底，还是接受「已写入 = 普通文档内容」？
   - 含内联图片的提案：排除直写（推荐）还是等待图片完成再直写？
   - 卡片与读屏文案：「已写入」是否需要独立于「已采纳」的状态与翻译？
+  - **决策（2026-12-20）**：采用「每次文档为空时」直写，Undo 回空后下一次请求仍可直写；
+    后台标签同样直写，落地内容按普通文档参与自动保存；直写后不保留 kept-proposals 兜底，
+    Undo 由编辑器历史恢复提案；含内联图片的提案不直写，等待 Accept 保存图片；`written`
+    是独立于 `accepted` 的状态，卡片和读屏使用「已写入」。
 
 ## 阶段验证
 
@@ -382,3 +389,4 @@
 | 2026-12-20 | Phase 2 完成 | 见提交 | AI-40…AI-44 全部勾选；`aicompat` 145、`atomic::` 7、`auth::` 8、`ai::web::fetch::` 11、`ai::project::` 27、`ai::agent::tests::` 31、`ai::images::` 30 通过；`cargo clippy -D warnings` 通过 |
 | 2026-12-20 | Phase 3 完成 | 见提交 | AI-50…AI-60 全部勾选；前端定向单测 472 项、e2e 53 项通过；Rust `ai::agent::tests::` 31 项通过（含提示词与十语言名称校验）                                                                   |
 | 2026-12-20 | Phase 4 完成 | 见提交 | AI-70…AI-78 全部勾选；前端 `src/ai/chat`、`src/ai/revision`、`src/document-view` 830 项通过；`aicompat` 145、Rust `ai::` 559 通过；`cargo clippy -D warnings`、代码形状检查通过             |
+| 2026-12-20 | Phase 5 完成 | 见提交 | AI-80…AI-83 全部勾选；设计文档、教程与路线图对齐；前端相关单测 1049、e2e 54、Rust 145/559 通过；新增后台标签 e2e；冒烟矩阵与产品决策落盘；真实 provider/Windows 原生人工项留作发版门禁      |

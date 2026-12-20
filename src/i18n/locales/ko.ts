@@ -1243,7 +1243,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   tutorialConnected: "연결되었습니다.",
   tutorialWriteTitle: "AI 쓰기",
   tutorialWriteBody:
-    "쓰기 모드의 AI는 글을 더하고 고치며, 수락하기 전까지 초록색으로 보입니다.",
+    "쓰기 모드의 AI는 글을 더하고 고치며 수락할 때까지 변경이 초록색으로 보이지만, 빈 문서에서는 첫 초안이 바로 본문에 들어갑니다.",
   tutorialWriteOpen: "오른쪽 위 깃펜 아이콘({shortcut})으로 AI 패널 열기",
   tutorialWriteOpenPhone: "위쪽 깃펜 아이콘을 탭해 AI 패널 열기",
   tutorialWriteSend: "`내 노트를 한 문단 더 이어 써 줘`를 보내고 ‘수락’ 클릭",

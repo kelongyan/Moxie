@@ -42,7 +42,7 @@ there, and the project's own settings live in its `.moxie/` folder.**
 - **Create / edit:** **File > Open Folder…** makes the opened folder the
   project folder, and a chapter in `novel/part-1/` belongs to `novel/`
   once `novel/.moxie/` exists. **Choose project folder…** in the project bar's menu,
-  or **Settings > Moxie AI > Project Folder**, picks another one; **Use no
+  or **Settings > Moxie AI > Writing profile > Project Folder**, picks another one; **Use no
   project folder** goes back to none. **File > Open Folder…** sets
   it too, but only while the AI has no folder of its own (none chosen, or
   the one an earlier Open Folder set); **Close Folder** then puts the
@@ -107,13 +107,13 @@ consistent, one entry per file.**
   for the name and opens the new file; or by hand; or Moxie AI, after a
   conversation, for a fact about the work - added to the entry it is about
   when there is one (by name or alias). The **Library N** chip shows
-  how many entries there are; the Memory tab opens or deletes each.
+  how many entries there are; the Project & memory view opens or deletes each.
 - **Moxie AI uses it:** an entry goes with a request when it is `always`,
   or `detected` and its name or an alias (two characters or longer) appears
   in the request - the message plus the document for a conversation, the
   text around the cursor for completion. At most 8,000 characters of
   entries per request (characters, not bytes, so Chinese gets as much as
-  English); entries nobody mentions cost nothing. The Memory tab marks the
+  English); entries nobody mentions cost nothing. The Project & memory view marks the
   entries the last request carried - Rust records them
   (`project::record_library_use`), so the mark is what was sent - and
   names those that came up but didn't fit.
@@ -125,8 +125,8 @@ reply language, spellings and terms, things to always or never do.**
 
 - **On disk:** global: `agent.md` in the global config folder; project:
   `.moxie/agent.md`.
-- **Create / edit:** global: **Settings > Moxie AI > Writing Instructions
-  (agent.md) > Edit agent.md**; project: **Edit project writing
+- **Create / edit:** global: **Settings > Moxie AI > Writing profile >
+  Writing Instructions (agent.md) > Edit agent.md**; project: **Edit project writing
   instructions** in the project bar's menu. Both open in a tab, starting as
   a how-to written in `<!-- -->` comments.
 - **Moxie AI uses it:** in the system prompt of every conversation, under
@@ -154,11 +154,11 @@ Moxie AI never changes them.
   (`personal/memory/no-semicolons`, `project/library/lin-wan`).
 - **Create / edit:** Moxie AI, after each exchange in any mode (a separate
   small request, memory::pass - it writes memory, never the document) while
-  **Settings > Moxie AI > Remember automatically** is on (the default). It
+  **Settings > Moxie AI > Chat & research > Remember automatically** is on (the default). It
   adds, updates or forgets ("forget the no-semicolons rule"); each change
   shows under the reply as "Remembered: … (project) · Undo · Make personal"
   or "Forgot: … · Undo"; Undo deletes a new memory, or puts back what an
-  update replaced or a forget took away. The Memory tab's **AI
+  update replaced or a forget took away. The Project & memory view's **AI
   remembered** lists them all, personal then the project's, with the date
   and the conversation each came from, and **Edit** (opens the file),
   **Make personal / Make project** (moves the file) and **Delete**.
@@ -189,7 +189,7 @@ Moxie AI never changes them.
   the personal ones; the writing instructions win over both. At most 4,000
   characters - the project's newest first, then the personal ones' newest
   first; what doesn't fit is left out, the model is told how many, and the
-  Memory tab marks them **Not sent** and says so (it warns from 80% on).
+  Project & memory view marks them **Not sent** and says so (it warns from 80% on).
   With the tool offered, each line carries its id and the prompt lists the
   library entries Moxie AI wrote, so it updates instead of repeating.
   Facts reach requests through the library's matching. Not used by
@@ -228,7 +228,7 @@ document language: a profile such as `zh-Hans-CN/fiction`, `en-GB/govuk` or
   profiles and option keys are listed in
   `src-tauri/src/ai/rules/profile.rs` (`LANGUAGE_PROFILES`, `OPTIONS`) and
   mirrored in `platform/ipc.ts` (`WRITING_CONVENTIONS`).
-- **Create / edit:** **Settings > Moxie AI > Writing Assistance > Writing
+- **Create / edit:** **Settings > Moxie AI > Writing profile > Writing
   conventions** (default Automatic) for the global choice; the style
   profile's front matter for a project, which wins for the languages it
   names.
@@ -253,19 +253,21 @@ only reads, answers and comments.**
 
 - **Where:** the mode picker beside the composer (a segmented control on a
   phone). The panel, the detached chat window and Quick Ask offer Write
-  and Review, in that order (`COMPOSER_MODES` in `ai/chat/last-mode.ts`).
-  The panel starts in **Settings > Moxie AI > Moxie AI Chat > Default
-  mode** (Review by default; on a document with no text it starts in
-  Write, since there is nothing to review) and remembers the last pick;
+  and Review, in that order (the composer builds its mode list in
+  `ChatComposer`). The panel starts in **Settings > Moxie AI > Chat &
+  research > Default mode** (Review by default; on a document with no text
+  it starts in Write, since there is nothing to review) and remembers the
+  per-conversation pick;
   Quick Ask, for a quick change to the passage it was opened on, starts in
   Write. The
-  empty AI panel shows the chosen mode's icon (`ai/chat/mode-icons.tsx`: a
-  pen nib, a speech bubble) and a line on what it will do; the picker
-  itself is words only.
+  empty AI panel is a writing starter (`WritingStarter`) with the chosen
+  mode's icon (`ai/chat/mode-icons.tsx`: a pen nib, a speech bubble), a
+  line on what it will do, starter prompts, and a connection path when no
+  provider is set up; the picker itself is words only.
 - **Moxie AI uses it:** the `---interaction mode---` section at the top
   of each message, and the tools: Review gets no `propose_edit`, Write
   gets every action. Every proposal is decided by the user either way,
-  except the first writing into an empty document, which lands as it is
+  except a writing into an empty document, which lands as it is
   written ([ai-proposals.md](ai-proposals.md#writing-into-an-empty-document)).
 - In code: `AgentMode` (`prefs/SettingsContext.tsx`,
   `ai/agent/prompt.rs`) with the values `write` and `review`. 1.2.0's
@@ -275,7 +277,7 @@ only reads, answers and comments.**
 
 ### Not a file: completion tone
 
-The **completion tone** (Settings > Moxie AI > Writing Assistance) is a
+The **completion tone** (Settings > Moxie AI > Writing profile) is a
 preset directive added to completion prompts only. It is a setting, not
 part of the project.
 
@@ -329,15 +331,16 @@ part of the project.
 
 ## Where the user meets each concept
 
-- **Settings > Moxie AI**: Project Folder (the folder in use under it; its
-  "?" says Moxie AI reads only that folder), Writing Instructions
-  (agent.md) ("?": for all documents), Remember automatically ("?": where
-  to see and undo) and Global Config Folder (nothing). Explanations sit
-  behind the "?" on purpose; the guide explains the rest.
+- **Settings > Moxie AI**: Connection, Writing profile (Project Folder,
+  Writing Instructions (agent.md), completion/grammar and writing
+  conventions), Chat & research (chat model, default mode, web search,
+  research and remember automatically), Images, and Advanced (proxy,
+  global config folder). Explanations sit behind the "?" on purpose; the
+  guide explains the rest.
 - **The AI panel's project bar**: the folder name (tooltip: "Project folder"
   and the path), the **Style** and **Library N** chips, and the menu that
   chooses the folder and creates each project-level file.
-- **The AI panel's Memory tab**: AI remembered, the style profile, the
+- **The AI panel's Project & memory view**: AI remembered, the style profile, the
   library (with delete) and the writing instructions - each opening its
   file; the notes when memories near or pass their limit and when
   mentioned library entries didn't fit.

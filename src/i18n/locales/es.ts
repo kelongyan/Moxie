@@ -1325,7 +1325,7 @@ se contradicen, prevalecen las del proyecto.
   tutorialConnectSkip: "Omitir por ahora",
   tutorialConnected: "Conectado.",
   tutorialWriteTitle: "Escribir con IA",
-  tutorialWriteBody: `En el modo Escribir, ${AI_NAME} añade y cambia texto, en verde hasta que lo aceptes.`,
+  tutorialWriteBody: `En el modo Escribir, ${AI_NAME} añade y cambia texto en verde hasta que lo aceptas, salvo en un documento vacío, donde el primer borrador entra directamente.`,
   tutorialWriteOpen:
     "Abre el panel de IA: el icono de la pluma, arriba a la derecha ({shortcut})",
   tutorialWriteOpenPhone:

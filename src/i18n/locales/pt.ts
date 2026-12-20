@@ -1308,7 +1308,7 @@ Os dois são enviados; quando divergem, vale o do projeto.
   tutorialConnectSkip: "Pular por agora",
   tutorialConnected: "Conectado.",
   tutorialWriteTitle: "Escrever com IA",
-  tutorialWriteBody: `No modo Escrever, o ${AI_NAME} acrescenta e altera texto, em verde até você aceitar.`,
+  tutorialWriteBody: `No modo Escrever, o ${AI_NAME} acrescenta e altera texto em verde até você aceitar, exceto num documento vazio, onde o primeiro rascunho entra diretamente.`,
   tutorialWriteOpen:
     "Abra o painel de IA: o ícone da pena no canto superior direito ({shortcut})",
   tutorialWriteOpenPhone: "Abra o painel de IA: toque no ícone da pena no topo",

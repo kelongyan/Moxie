@@ -1285,7 +1285,7 @@ Both are sent; where they disagree, the project's win.
   tutorialConnectSkip: "Skip for now",
   tutorialConnected: "Connected.",
   tutorialWriteTitle: "AI writing",
-  tutorialWriteBody: `In Write mode, ${AI_NAME} adds and changes text, shown in green until you accept it.`,
+  tutorialWriteBody: `In Write mode, ${AI_NAME} adds and changes text in green until you accept it, except in an empty document where the first draft lands directly.`,
   tutorialWriteOpen:
     "Open the AI panel: the quill icon at the top right ({shortcut})",
   tutorialWriteOpenPhone: "Open the AI panel: tap the quill icon at the top",

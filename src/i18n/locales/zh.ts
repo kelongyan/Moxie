@@ -1197,7 +1197,8 @@ export default {
   tutorialConnectSkip: "暂时跳过",
   tutorialConnected: "已连接。",
   tutorialWriteTitle: "AI 写作",
-  tutorialWriteBody: "写作模式下，AI 添加和修改文字，采纳之前显示为绿色。",
+  tutorialWriteBody:
+    "写作模式下，AI 添加和修改文字，已有内容的文档里改动以绿色显示直到你采纳，空文档里的首稿会直接写入正文。",
   tutorialWriteOpen: "点右上角的羽毛笔图标（{shortcut}），打开 AI 面板",
   tutorialWriteOpenPhone: "点顶部的羽毛笔图标，打开 AI 面板",
   tutorialWriteSend: "发送 `接着我的笔记再写一段`，再点“采纳”",
