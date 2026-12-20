@@ -1,6 +1,6 @@
 [package]
 name = "moxie"
-version = "1.3.12"
+version = "1.4.0"
 description = "Moxie - Markdown editor for Windows"
 authors = ["CatVinci Studio"]
 edition = "2021"
@@ -151,12 +151,6 @@ libc = "0.2"
 tauri-plugin-textus-files = { path = "plugins/textus-files" }
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
-# In step with @tauri-apps/plugin-updater and @tauri-apps/plugin-process.
-tauri-plugin-updater = "2.14"
-tauri-plugin-process = "2.4"
-# The update check's version comparison (commands/update.rs); the updater
-# hands its versions over as semver 1.
-semver = "1"
 # A picture an accepted AI picture replaced goes to the system's Trash or
 # Recycle Bin when the user says so (commands/images.rs) - never deleted.
 trash = "5"
@@ -259,7 +253,7 @@ tauri-plugin-single-instance = "2"
 
 [dev-dependencies]
 # Throwaway folders for the walker's tests (src/walk.rs), removed when
-# dropped. Already in the tree through tauri-plugin-updater.
+# dropped.
 tempfile = "3"
 # A paused clock for the tests that time concurrent work (start_paused).
 tokio = { version = "1", features = ["test-util"] }

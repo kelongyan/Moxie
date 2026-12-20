@@ -10,7 +10,9 @@ it.
 ## Repositories
 
 Moxie's own repository is [kelongyan/Moxie](https://github.com/kelongyan/Moxie):
-the app, its issues and its releases (the updater's `moxie-latest.json`).
+the app, its issues and its GitHub releases. Gitee
+([yankelong/Moxie](https://gitee.com/yankelong/Moxie)) mirrors `main`, tags
+and the Windows release assets and is the default in-app update source.
 
 Everything else is under the [CatVinci-Studio](https://github.com/CatVinci-Studio)
 organization and is upstream Textus's, which Moxie still uses for the theme
@@ -32,15 +34,18 @@ In this repository (`.github/workflows/`):
 | Workflow                   | Runs                                              | Does                                                                               |
 | -------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `ci.yml`                   | every pull request, pushes to `main` and `stable` | `check`, `e2e`, `native` on three platforms, the iOS simulator build               |
-| `release.yml`              | a `vX.Y.Z` tag, or by hand to rebuild one         | builds, signs and publishes the desktop release ([releasing.md](releasing.md))     |
-| `arch-package.yml`         | from `release.yml`                                | builds and tests the `textus-bin` package                                          |
-| `mirror-downloads.yml`     | after a stable release, or by hand                | copies the installers to the website's download bucket                             |
-| `update-beta-manifest.yml` | after every release, rc included, or by hand      | points the beta update channel's `moxie-beta.json` at the newest release           |
-| `update-arch-repo.yml`     | after a stable release, or by hand                | asks `arch-repo` to serve the new `textus-bin`                                     |
-| `deploy-playground.yml`    | `release.yml`, after the newest stable release    | deploys textus.md/playground/ at that tag ([below](#playground))                   |
+| `arch-package.yml`         | by hand or upstream release automation            | builds and tests the `textus-bin` package; not used by Windows releases            |
+| `mirror-downloads.yml`     | by hand                                           | copies upstream installers to the website's download bucket                        |
+| `update-beta-manifest.yml` | by hand                                           | legacy upstream beta manifest job; not used by the Windows updater                 |
+| `update-arch-repo.yml`     | by hand                                           | asks `arch-repo` to serve a new `textus-bin`                                       |
+| `deploy-playground.yml`    | by hand                                           | deploys textus.md/playground/ at a tag ([below](#playground))                      |
 | `ios-release.yml`          | an `ios-vX.Y.Z` tag                               | builds the iOS app and uploads it to TestFlight ([ios-release.md](ios-release.md)) |
 | `sync-models.yml`          | Mondays 03:00 UTC                                 | refreshes the AI providers' model lists and opens a pull request if they changed   |
 | `audit.yml`                | Mondays 04:00 UTC                                 | checks npm and Rust dependencies for advisories; opens an issue if it finds any    |
+
+Desktop releases are built and published locally on Windows with
+`scripts/build-windows.ps1` and `scripts/sync-to-gitee.ps1`; there is no
+tag-triggered release workflow ([releasing.md](releasing.md)).
 
 Dependabot (`.github/dependabot.yml`) opens one grouped pull request a week
 for npm and Rust updates and one a month for GitHub Actions.
@@ -65,7 +70,7 @@ repository's `main`:
 
 - **textus.md** - project `textus-homepage`. Its Functions also
   serve `/download/` from the R2 bucket `textus-downloads` (filled by
-  `mirror-downloads.yml`, and `moxie-beta.json` by `update-beta-manifest.yml`),
+  `mirror-downloads.yml`),
   and the short links `/discord`, `/qq`, `/wechat`
   and `/join`. The bucket's `manifest.json` names the newest stable
   release's installers under the keys the download page uses: `mac`,
@@ -87,9 +92,8 @@ writes the page into `dist-playground/playground/`, and the Worker serves
 `dist-playground/` as the site root, so the files keep their `/playground/`
 paths. `deploy-playground.yml` builds it at a release tag and deploys it,
 then checks that the live page names the script it just built.
-`release.yml` calls it after publishing the newest stable release, so the
-playground follows the latest stable version, not `main`. Run it by hand
-with a tag to redeploy one.
+The Windows release flow does not call it automatically; run it by hand
+with a tag when the playground needs a new build.
 
 The route isn't in the configuration: the deploy token can't change routes,
 and a deploy without one leaves it as it is. Change it in the dashboard,

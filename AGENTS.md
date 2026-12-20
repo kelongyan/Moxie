@@ -94,9 +94,9 @@ Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
   scratch folder instead. Don't kill processes you didn't start.
 - Don't drive the user's desktop (synthetic key presses, focusing windows)
   without being asked.
-- The updater: Moxie publishes `moxie-latest.json` (and `moxie-beta.json`
-  for the beta channel), never `latest.json` (that name belongs to old
-  Levis installs, which poll the same repository and trust the same signing
-  key). `npm run check` guards this; don't work around it.
+- The updater reads Gitee/GitHub Releases and verifies the Windows installer
+  against its SHA-256 sidecar or GitHub digest. Never publish `latest.json`
+  (old Levis installs poll that name), and do not restore the removed Tauri
+  updater or its old manifests; `npm run check` guards this.
 - Don't change signing, notarization, release or store workflows unless the
   task is about them.

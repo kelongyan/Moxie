@@ -6,6 +6,23 @@ import { drafts } from "../platform/ipc";
 const DEBOUNCE_MS = 3000;
 const MAX_WAIT_MS = 30000;
 
+type DraftFlusher = () => Promise<boolean>;
+const draftFlushers = new Set<DraftFlusher>();
+
+/** Immediately saves every dirty tab in this window. Returns false when
+ *  draft recovery is disabled and something still needs saving. */
+export async function flushDraftSnapshots(): Promise<boolean> {
+  let ok = true;
+  for (const flush of [...draftFlushers]) {
+    try {
+      if (!(await flush())) ok = false;
+    } catch {
+      ok = false;
+    }
+  }
+  return ok;
+}
+
 interface Snapshot {
   content: string;
   path: string | null;
@@ -28,8 +45,28 @@ export function useDraftAutosave(tabs: DocTab[], enabled: boolean): () => void {
   );
   const knownIdsRef = useRef<Set<string>>(new Set());
   const cancel = timers.cancelAll;
+  const latest = useRef({ tabs, enabled });
+  latest.current = { tabs, enabled };
 
   useEffect(() => cancel, [cancel]);
+
+  useEffect(() => {
+    const flush: DraftFlusher = async () => {
+      const dirty = latest.current.tabs.filter(tabIsDirty);
+      if (dirty.length === 0) return true;
+      if (!latest.current.enabled) return false;
+      await Promise.all(
+        dirty.map((tab) =>
+          drafts.saveDraftSnapshot(tab.id, tab.path, tab.content),
+        ),
+      );
+      return true;
+    };
+    draftFlushers.add(flush);
+    return () => {
+      draftFlushers.delete(flush);
+    };
+  }, []);
 
   useEffect(() => {
     const seenIds = new Set(tabs.map((tab) => tab.id));

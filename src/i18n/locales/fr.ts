@@ -689,6 +689,9 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   aboutVersion: "Version {version}",
   aboutMadeBy: "Créé par CatVinci Studio",
   aboutQq: "Groupe QQ",
+  aboutUpdatesLabel: "Actualisations",
+  aboutLinksLabel: "Liens",
+  aboutGitee: "Gitee",
   navShortcuts: "Raccourcis",
   generalBasicsLabel: "Réglages de base",
   generalSystemLabel: "Application",
@@ -702,6 +705,50 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   updateChannelLabel: "Canal de mise à jour",
   updateChannelStable: "Stable",
   updateChannelBeta: "Bêta",
+  updateSourceLabel: "Source des mises à jour",
+  updateSourceHint:
+    "La source sélectionnée est essayée en premier ; l’autre sert automatiquement de solution de repli si elle échoue ou retarde.",
+  updateSourceGitee: "Gitee (par défaut)",
+  updateSourceGitHub: "GitHub",
+  updateViewUpdate: "Voir la mise à jour v{version}",
+  updateDialogTitle: "Mise à jour logicielle",
+  updateVersionLine: "{current} → {latest}",
+  updatePhaseAvailable: "Mise à jour disponible",
+  updatePhaseConnecting: "Connexion…",
+  updatePhaseDownloading: "Téléchargement de la mise à jour…",
+  updatePhaseVerifying: "Vérification du téléchargement…",
+  updatePhaseCancelling: "Annulation…",
+  updatePhaseCancelled: "Téléchargement annulé",
+  updatePhaseReady: "Prêt à installer",
+  updatePhaseLaunching: "Lancement de l’installateur…",
+  updatePhaseDownloadFailed: "Échec du téléchargement",
+  updatePhaseInstallFailed: "Impossible de lancer l’installateur",
+  updateDetailAvailable:
+    "Téléchargez la mise à jour maintenant ou ouvrez la page de version dans votre navigateur.",
+  updateDetailCancelled:
+    "Rien n’a été installé. Vous pouvez relancer le téléchargement à tout moment.",
+  updateDetailReady: "L’installateur a été vérifié et peut être exécuté.",
+  updateDetailReadyUnverified:
+    "La version ne fournit pas de somme de contrôle SHA-256 ; l’installateur n’a donc pas pu être vérifié.",
+  updateDetailLaunching:
+    "Moxie va se fermer pendant l’ouverture de l’installateur.",
+  updateDetailDownloadFailed:
+    "Vérifiez votre connexion et réessayez, ou téléchargez-la dans votre navigateur.",
+  updateDetailInstallFailed:
+    "Le fichier de l’installateur est toujours disponible. Réessayez ou téléchargez-le dans votre navigateur.",
+  updateSaveBeforeInstall:
+    "Enregistrez ou fermez les documents non enregistrés avant d’installer la mise à jour.",
+  updateBrowserDownload: "Télécharger dans le navigateur",
+  updateCancelDownload: "Annuler le téléchargement",
+  updateDownload: "Télécharger la mise à jour",
+  updateInstallNow: "Installer maintenant",
+  updateRetryDownload: "Réessayer",
+  updateRetryInstall: "Réessayer l’installation",
+  updateReleaseNotes: "Nouveautés",
+  updateViewReason: "Afficher les détails",
+  updateProgress: "Progression du téléchargement de la mise à jour",
+  updateVerified: "Somme SHA-256 vérifiée",
+  updateBrowserFailed: "Impossible d’ouvrir le navigateur",
   backToStableLabel: "Revenir à la version stable",
   backToStableHint:
     "Vous utilisez une bêta ({version}). La version stable est plus ancienne ; y revenir l’installe.",
@@ -1478,6 +1525,9 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   privacyClearButton: "Effacer",
   privacyClearChatHistory: "Effacer l'historique des discussions",
   privacyClearDrafts: "Supprimer les brouillons de récupération",
+  privacyUpdatesLabel: "Confidentialité et mises à jour",
+  privacyLocalOnlyNote:
+    "Moxie conserve vos documents, vos réglages et votre historique d’IA sur cet ordinateur. La recherche de mises à jour consulte uniquement les listes publiques des versions Gitee et GitHub ; aucun document, aucune conversation et aucune clé d’API n’est envoyé.",
   clipboardInsertHint: "Cliquez pour insérer au curseur",
   exportNeedsWysiwyg:
     "L'export HTML utilise la vue mise en forme. Quittez d'abord le mode source, puis exportez de nouveau.",

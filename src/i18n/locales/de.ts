@@ -673,6 +673,9 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   aboutVersion: "Version {version}",
   aboutMadeBy: "Von CatVinci Studio",
   aboutQq: "QQ-Gruppe",
+  aboutUpdatesLabel: "Aktualisierungen",
+  aboutLinksLabel: "Links",
+  aboutGitee: "Gitee",
   navShortcuts: "Tastenkürzel",
   generalBasicsLabel: "Grundeinstellungen",
   generalSystemLabel: "Anwendung",
@@ -686,6 +689,50 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   updateChannelLabel: "Update-Kanal",
   updateChannelStable: "Stabil",
   updateChannelBeta: "Beta",
+  updateSourceLabel: "Update-Quelle",
+  updateSourceHint:
+    "Die gewählte Quelle wird zuerst abgefragt; die andere dient automatisch als Ausweichquelle.",
+  updateSourceGitee: "Gitee (Standard)",
+  updateSourceGitHub: "GitHub",
+  updateViewUpdate: "Update v{version} ansehen",
+  updateDialogTitle: "Software-Update",
+  updateVersionLine: "{current} → {latest}",
+  updatePhaseAvailable: "Update verfügbar",
+  updatePhaseConnecting: "Verbinde …",
+  updatePhaseDownloading: "Update wird heruntergeladen …",
+  updatePhaseVerifying: "Download wird geprüft …",
+  updatePhaseCancelling: "Wird abgebrochen …",
+  updatePhaseCancelled: "Download abgebrochen",
+  updatePhaseReady: "Bereit zur Installation",
+  updatePhaseLaunching: "Installer wird gestartet …",
+  updatePhaseDownloadFailed: "Download fehlgeschlagen",
+  updatePhaseInstallFailed: "Installer konnte nicht gestartet werden",
+  updateDetailAvailable:
+    "Lade das Update jetzt herunter oder öffne die Release-Seite im Browser.",
+  updateDetailCancelled:
+    "Es wurde nichts installiert. Du kannst den Download jederzeit erneut starten.",
+  updateDetailReady: "Der Installer wurde geprüft und kann ausgeführt werden.",
+  updateDetailReadyUnverified:
+    "Das Release enthielt keine SHA-256-Prüfsumme; der Installer konnte daher nicht geprüft werden.",
+  updateDetailLaunching:
+    "Moxie wird geschlossen, während sich das Installationsprogramm öffnet.",
+  updateDetailDownloadFailed:
+    "Prüfe deine Verbindung und versuche es erneut oder lade das Update im Browser herunter.",
+  updateDetailInstallFailed:
+    "Die Installerdatei ist weiterhin verfügbar. Versuche es erneut oder lade sie im Browser herunter.",
+  updateSaveBeforeInstall:
+    "Speichere oder schließe Dokumente mit ungespeicherten Änderungen, bevor du das Update installierst.",
+  updateBrowserDownload: "Im Browser herunterladen",
+  updateCancelDownload: "Download abbrechen",
+  updateDownload: "Update herunterladen",
+  updateInstallNow: "Jetzt installieren",
+  updateRetryDownload: "Erneut versuchen",
+  updateRetryInstall: "Installation erneut versuchen",
+  updateReleaseNotes: "Neu in dieser Version",
+  updateViewReason: "Details anzeigen",
+  updateProgress: "Fortschritt des Update-Downloads",
+  updateVerified: "SHA-256-Prüfsumme bestätigt",
+  updateBrowserFailed: "Browser konnte nicht geöffnet werden",
   backToStableLabel: "Zur stabilen Version zurück",
   backToStableHint:
     "Du nutzt eine Beta ({version}). Die stabile Version ist älter; zurückzugehen installiert sie.",
@@ -1453,6 +1500,9 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   privacyClearButton: "Löschen",
   privacyClearChatHistory: "Chatverlauf löschen",
   privacyClearDrafts: "Wiederherstellungsdaten löschen",
+  privacyUpdatesLabel: "Datenschutz und Updates",
+  privacyLocalOnlyNote:
+    "Moxie speichert Dokumente, Einstellungen und KI-Verlauf auf diesem Computer. Bei der Update-Prüfung werden nur die öffentlichen Gitee- und GitHub-Release-Listen abgerufen; keine Dokumente, Gespräche oder API-Schlüssel werden gesendet.",
   clipboardInsertHint: "Klicken, um am Cursor einzufügen",
   exportNeedsWysiwyg:
     "Der HTML-Export verwendet die gerenderte Ansicht. Verlasse zuerst den Quellcodemodus und exportiere dann erneut.",

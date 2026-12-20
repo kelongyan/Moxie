@@ -106,7 +106,7 @@ describe("assembling release notes", () => {
       fragments: [fragment("### Improved\n\n- Opens faster. (#4)\n")],
     });
     expect(out).toBe(
-      `## What's new\n\nMoxie 9.9.0 ${SUMMARY_PLACEHOLDER}.\n\n### Improved\n\n- Opens faster. (#4)\n\nInstallers for macOS (Apple silicon and Intel), Windows and Linux (x64 and ARM64) are below; the app updates itself.\n`,
+      `## What's new\n\nMoxie 9.9.0 ${SUMMARY_PLACEHOLDER}.\n\n### Improved\n\n- Opens faster. (#4)\n\nThe Windows installer and its .sha256 checksum are attached below; the app updates itself from Gitee or GitHub.\n`,
     );
   });
 });

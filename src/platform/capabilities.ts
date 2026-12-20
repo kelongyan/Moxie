@@ -38,8 +38,9 @@ export const canDetachChat = canUseWindows;
 /** Toggling OS fullscreen (zen mode, View > Toggle Full Screen). */
 export const canToggleFullscreen = isDesktopApp;
 
-/** The self-updater. iOS updates come from the App Store. */
-export const canAutoUpdate = isDesktopApp;
+/** The self-updater ships only in the maintained Windows build. Other
+ *  platforms compile from source; their package manager owns updates. */
+export const canAutoUpdate = isDesktopApp && isWindowsPlatform();
 
 /** File > Export as PDF, through each desktop webview's PDF backend. */
 export const canExportPdf = isDesktopApp;

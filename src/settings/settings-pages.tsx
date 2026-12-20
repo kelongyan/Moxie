@@ -37,7 +37,9 @@ const BUILT_IN: SettingsPageDef[] = [
   {
     id: "privacy",
     label: (t) => t.navPrivacy,
-    Page: ({ t }) => <PrivacySection t={t} />,
+    Page: ({ t, setSubpage }) => (
+      <PrivacySection t={t} setSubpage={setSubpage} />
+    ),
   },
 ];
 

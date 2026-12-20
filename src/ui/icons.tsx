@@ -652,6 +652,50 @@ export function ArrowUpIcon({ className }: IconProps) {
   );
 }
 
+/** A download arrow into a tray, for update actions. */
+export function DownloadIcon({ className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M8 2.5V10M8 10L5 7M8 10L11 7M3 12.5H13"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Opening a page outside the app. */
+export function ExternalLinkIcon({ className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M9 3H13V7M13 3L7.5 8.5M7 4H4.5C3.7 4 3 4.7 3 5.5V11.5C3 12.3 3.7 13 4.5 13H10.5C11.3 13 12 12.3 12 11.5V9"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /** The file tree's sort: three lines, shorter each. */
 export function SortIcon({ className }: IconProps) {
   return (

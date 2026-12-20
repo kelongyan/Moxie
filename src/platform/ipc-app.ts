@@ -1,5 +1,3 @@
-import { Update } from "@tauri-apps/plugin-updater";
-import type { UpdateChannel } from "./update-channel";
 import type {
   ChatHandoff,
   ChatHandoffState,
@@ -155,8 +153,9 @@ export const links = {
   openTutorialsPage: (language: Lang, clip?: string) =>
     command("open_tutorials_page", clip ?? null, language),
   /** About Moxie's links and the theme gallery's website, by name. */
-  openAboutLink: (page: "github" | "discord" | "qq" | "themes" | "listing") =>
-    command("open_about_link", page),
+  openAboutLink: (
+    page: "github" | "gitee" | "discord" | "qq" | "themes" | "listing",
+  ) => command("open_about_link", page),
   /** A web or mail link Ctrl/Cmd+clicked in a document. */
   openWebLink: (url: string) => command("open_web_link", url),
 };
@@ -278,29 +277,4 @@ export type Distribution = "direct" | "homebrew" | "aur";
 
 export const distribution = {
   appDistribution: () => command("app_distribution") as Promise<Distribution>,
-};
-
-// Update (desktop only)
-
-/** What the updater plugin's `Update` is made from. */
-export type UpdateMetadata = ConstructorParameters<typeof Update>[0];
-
-export const updater = {
-  /** The plugin's `check()` on `channel`'s endpoints. `backToStable` offers
-   *  a beta install the newest stable release, only when the user asks. */
-  check: async (
-    channel: UpdateChannel,
-    backToStable = false,
-  ): Promise<Update | null> => {
-    const metadata = (await desktopQueryCommand(
-      "check_for_update",
-      null,
-      channel,
-      backToStable,
-    )) as UpdateMetadata | null;
-    return metadata ? new Update(metadata) : null;
-  },
-  /** Right before the relaunch that applies an update, so the new process
-   *  is the running Moxie. */
-  releaseInstance: () => desktopQueryCommand("release_instance", null),
 };

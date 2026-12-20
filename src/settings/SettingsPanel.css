@@ -1036,32 +1036,32 @@ button.settings-inline-button {
   font-variant-numeric: tabular-nums;
 }
 
-.settings-about-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-/* Two classes: .text-button's own width (100%) comes later in the cascade. */
-.settings-about .settings-about-link {
+.settings-about-update-row .settings-about-link {
   width: auto;
-  padding-inline: 16px;
-}
-
-/* Update channel: an ordinary settings row, under the update button. */
-.settings-about-channel {
-  width: 100%;
-  max-width: 420px;
-  margin-top: 8px;
-  text-align: start;
+  margin: 0;
+  padding-inline: 0;
 }
 
 .settings-about-credit {
   margin-top: 4px;
   font-size: var(--text-footnote);
   color: var(--ui-muted);
+}
+
+.settings-about-update-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 0;
+}
+
+.settings-privacy-note {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--ui-muted);
+  font-size: var(--text-body);
+  line-height: 1.5;
 }
 
 /* Back from a page inside a category (General › About Moxie). */

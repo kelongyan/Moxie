@@ -62,9 +62,9 @@ npm run build:playground   # dist-playground/playground/, built for /playground/
 Its entry is `playground.html` and its Vite config `vite.playground.config.ts`,
 so `npm run build` and `dist/` are unaffected. CI builds it in the `check` job;
 `e2e/playground.spec.ts` runs as the `playground` project of `npm run test:e2e`.
-It is deployed after each newest stable release, not from `main`
-(`deploy-playground.yml`, called by `release.yml`;
-[infrastructure.md](docs/dev/infrastructure.md#playground)).
+It is not deployed by the Windows-only local release flow; use
+`deploy-playground.yml` manually when the playground needs a new build
+([infrastructure.md](docs/dev/infrastructure.md#playground)).
 
 ## Where things are
 
@@ -117,7 +117,7 @@ crate embeds it.
 | `knip`                               | No unused file, export or dependency (`knip.json`)                                                            |
 | `scripts/check-versions.mjs`         | The five version files agree                                                                                  |
 | `scripts/check-nsis-template.mjs`    | The Windows installer template matches Tauri's                                                                |
-| `scripts/updater-manifest.mjs check` | The updater reads `textus-latest.json`, never `latest.json`                                                   |
+| `scripts/updater-manifest.mjs check` | The Windows updater uses Gitee/GitHub Releases and never publishes `latest.json`                              |
 
 Two things only a build checks, so CI's `check` job builds after it: the
 startup budget (`vite.startup-budget.ts` fails a build whose entry chunk

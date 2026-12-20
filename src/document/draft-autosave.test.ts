@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useDraftAutosave } from "./draft-autosave";
+import { flushDraftSnapshots, useDraftAutosave } from "./draft-autosave";
 import { drafts } from "../platform/ipc";
 import type { DocTab } from "./doc-tabs";
 vi.mock("../platform/ipc", () => ({
@@ -90,5 +90,23 @@ describe("draft recovery scheduling", () => {
     advance(3000);
     expect(drafts.saveDraftSnapshot).not.toHaveBeenCalled();
     expect(drafts.clearDraftSnapshot).toHaveBeenCalledWith("test");
+  });
+
+  it("flushes dirty tabs on request and blocks when recovery is off", async () => {
+    const { rerender } = renderHook(
+      ({ enabled }) => useDraftAutosave([tab], enabled),
+      { initialProps: { enabled: true } },
+    );
+    expect(await flushDraftSnapshots()).toBe(true);
+    expect(drafts.saveDraftSnapshot).toHaveBeenCalledWith(
+      "test",
+      null,
+      "draft",
+    );
+
+    vi.mocked(drafts.saveDraftSnapshot).mockClear();
+    rerender({ enabled: false });
+    expect(await flushDraftSnapshots()).toBe(false);
+    expect(drafts.saveDraftSnapshot).not.toHaveBeenCalled();
   });
 });

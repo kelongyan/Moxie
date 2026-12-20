@@ -1,259 +1,238 @@
-//! The in-app update check on the chosen channel. Beta reads our bucket's
-//! manifest (GitHub's `releases/latest` skips pre-releases), then stable. Only
-//! newer versions are offered, except on an explicit `back_to_stable`.
+//! Online updates for the Windows build.
+//!
+//! Gitee is the default release source and GitHub is the fallback. The
+//! frontend picks the release and renders the dialog; Rust owns the network
+//! fetch, bounded response reads, resumable download attempts, cancellation,
+//! SHA-256 verification and launching the NSIS installer.
 
-use semver::Version;
-use serde::Serialize;
-use tauri::{Manager, Runtime, Url, Webview};
-use tauri_plugin_updater::UpdaterExt;
+use std::time::Duration;
 
-/// Where the beta channel's manifest lives; the release workflow uploads it.
-pub const BETA_MANIFEST_URL: &str = "https://textus.md/download/moxie-beta.json";
+use tauri::ipc::Channel;
+use tauri::{Emitter, Manager, State};
 
-/// The endpoints to ask, in order, for `channel` ("stable" or "beta"; an
-/// unknown value is stable). `configured` is tauri.conf.json's list.
-pub fn endpoints_for(channel: &str, configured: &[Url]) -> Vec<Url> {
-    let mut endpoints = Vec::new();
-    if channel == "beta" {
-        endpoints.push(Url::parse(BETA_MANIFEST_URL).expect("valid beta manifest URL"));
+mod download;
+pub use download::{DownloadEvent, DownloadResult, UpdateDownloadRuntime};
+
+const GITEE_RELEASES: &str = "https://gitee.com/api/v5/repos/yankelong/Moxie/releases?per_page=100";
+const GITHUB_RELEASES: &str = "https://api.github.com/repos/kelongyan/Moxie/releases?per_page=100";
+const RELEASE_LIST_LIMIT: usize = 4 * 1024 * 1024;
+const TEXT_LIMIT: usize = 1024 * 1024;
+const UPDATE_PREPARE_EVENT: &str = "moxie-update-prepare";
+
+fn release_url(source: &str) -> Result<&'static str, String> {
+    match source {
+        "gitee" => Ok(GITEE_RELEASES),
+        "github" => Ok(GITHUB_RELEASES),
+        other => Err(format!("未知的更新源：{other}")),
     }
-    endpoints.extend(configured.iter().cloned());
-    endpoints
 }
 
-/// Whether `remote` is an update for `current`. Only ever forward: a stable
-/// manifest older than the installed release candidate is not offered.
-pub fn is_update(current: &Version, remote: &Version) -> bool {
-    remote > current
-}
-
-/// Whether `remote` takes a beta install back to stable: `current` is a
-/// pre-release and `remote` a release, of any version. A stable install is
-/// never taken anywhere this way.
-pub fn is_back_to_stable(current: &Version, remote: &Version) -> bool {
-    !current.pre.is_empty() && remote.pre.is_empty()
-}
-
-/// The manifest key an .rpm install updates from: `linux-x86_64-rpm` or
-/// `linux-aarch64-rpm`, matching the plugin's use of `std::env::consts::ARCH`.
-fn rpm_platform() -> String {
-    format!("linux-{}-rpm", std::env::consts::ARCH)
-}
-
-/// Whether a release can update this install. Release candidates have no .rpm
-/// (RPM versions can't contain '-'), and the plugin would hand an .rpm install the AppImage.
-fn serves_install(release: &tauri_plugin_updater::RemoteRelease, rpm_install: bool) -> bool {
-    !rpm_install || release.download_url(&rpm_platform()).is_ok()
-}
-
-fn is_rpm_install() -> bool {
-    cfg!(target_os = "linux")
-        && tauri::utils::platform::bundle_type() == Some(tauri::utils::config::BundleType::Rpm)
-}
-
-/// The plugin's own check answer (its `Metadata`), which the JS `Update` class
-/// is built from.
-#[derive(Serialize)]
-#[cfg_attr(test, derive(specta::Type))]
-#[serde(rename_all = "camelCase")]
-pub struct UpdateMetadata {
-    rid: tauri::ResourceId,
-    current_version: String,
-    version: String,
-    date: Option<String>,
-    body: Option<String>,
-    raw_json: serde_json::Value,
-}
-
-fn configured_endpoints<R: Runtime>(webview: &Webview<R>) -> Vec<Url> {
-    webview
-        .config()
-        .plugins
-        .0
-        .get("updater")
-        .and_then(|updater| updater.get("endpoints"))
-        .and_then(|list| list.as_array())
-        .map(|list| {
-            list.iter()
-                .filter_map(|url| url.as_str().and_then(|url| Url::parse(url).ok()))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn check_for_update<R: Runtime>(
-    webview: Webview<R>,
-    channel: String,
-    back_to_stable: bool,
-) -> Result<Option<UpdateMetadata>, String> {
-    // Going back reads the stable manifest only.
-    let channel = if back_to_stable {
-        "stable".to_string()
+/// A redirect hop may only land on the two release hosts or their asset CDNs.
+pub(crate) fn validate_release_url(url: &str) -> Result<(), String> {
+    validate_common_url(url)?;
+    let parsed = tauri::Url::parse(url).map_err(|_| "更新地址不合法".to_string())?;
+    let host = parsed.host_str().unwrap_or_default();
+    if matches!(
+        host,
+        "gitee.com"
+            | "foruda.gitee.com"
+            | "github.com"
+            | "objects.githubusercontent.com"
+            | "release-assets.githubusercontent.com"
+    ) {
+        Ok(())
     } else {
-        channel
-    };
-    let endpoints = endpoints_for(&channel, &configured_endpoints(&webview));
-    let rpm_install = is_rpm_install();
-    let updater = webview
-        .updater_builder()
-        .endpoints(endpoints)
-        .map_err(|e| e.to_string())?
-        .version_comparator(move |current, remote| {
-            let wanted = if back_to_stable {
-                is_back_to_stable(&current, &remote.version)
-            } else {
-                is_update(&current, &remote.version)
-            };
-            wanted && serves_install(&remote, rpm_install)
-        })
-        .build()
-        .map_err(|e| e.to_string())?;
-    let Some(update) = updater.check().await.map_err(|e| e.to_string())? else {
-        return Ok(None);
-    };
-    Ok(Some(UpdateMetadata {
-        current_version: update.current_version.clone(),
-        version: update.version.clone(),
-        date: update
-            .raw_json
-            .get("pub_date")
-            .and_then(|d| d.as_str())
-            .map(str::to_owned),
-        body: update.body.clone(),
-        raw_json: update.raw_json.clone(),
-        rid: webview.resources_table().add(update),
-    }))
+        Err(format!("不允许从该主机下载更新：{host}"))
+    }
 }
 
-/// Just before the relaunch that applies an update: gives up the single-instance
-/// claim, which the plugin only drops on a clean exit, or the new process would
-/// hand its launch to this dying one. Windows and Linux only.
+fn validate_common_url(url: &str) -> Result<(), String> {
+    let parsed = tauri::Url::parse(url).map_err(|_| "更新地址不合法".to_string())?;
+    if parsed.scheme() != "https" {
+        return Err("更新地址必须为 HTTPS".to_string());
+    }
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err("更新地址不能包含凭据".to_string());
+    }
+    if parsed.port().is_some() && parsed.port() != Some(443) {
+        return Err("更新地址端口不合法".to_string());
+    }
+    Ok(())
+}
+
+/// Initial asset URLs come from release metadata, so they must point at the
+/// Moxie repository itself. CDN hosts are only valid after a redirect.
+fn validate_release_asset_url(url: &str) -> Result<(), String> {
+    validate_common_url(url)?;
+    let parsed = tauri::Url::parse(url).map_err(|_| "更新地址不合法".to_string())?;
+    let host = parsed.host_str().unwrap_or_default();
+    let path = parsed.path();
+    if (host == "gitee.com" && path.starts_with("/yankelong/Moxie/releases/download/"))
+        || (host == "github.com" && path.starts_with("/kelongyan/Moxie/releases/download/"))
+    {
+        Ok(())
+    } else {
+        Err("更新地址不是 Moxie 的 Release 附件".to_string())
+    }
+}
+
+fn validate_sha256(value: &str) -> Result<String, String> {
+    let hash = value.trim();
+    if hash.len() == 64 && hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        Ok(hash.to_ascii_lowercase())
+    } else {
+        Err("发布缺少有效的 SHA-256 校验值，已拒绝下载".to_string())
+    }
+}
+
 #[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub fn release_instance<R: Runtime>(app: tauri::AppHandle<R>) {
-    #[cfg(any(windows, target_os = "linux"))]
-    tauri_plugin_single_instance::destroy(&app);
-    #[cfg(not(any(windows, target_os = "linux")))]
-    let _ = app;
+pub async fn fetch_update_releases(source: String) -> Result<String, String> {
+    let url = release_url(&source)?;
+    let clients = download::clients(Duration::from_secs(10), Duration::from_secs(20))?;
+    download::fetch_text(&clients, url, RELEASE_LIST_LIMIT).await
+}
+
+#[tauri::command]
+pub async fn fetch_update_text(url: String) -> Result<String, String> {
+    validate_release_asset_url(&url)?;
+    let clients = download::clients(Duration::from_secs(10), Duration::from_secs(20))?;
+    download::fetch_text(&clients, &url, TEXT_LIMIT).await
+}
+
+#[tauri::command]
+pub async fn download_update_file(
+    request_id: u32,
+    url: String,
+    expected_sha256: String,
+    on_progress: Channel<DownloadEvent>,
+    runtime: State<'_, UpdateDownloadRuntime>,
+) -> Result<DownloadResult, String> {
+    validate_release_asset_url(&url)?;
+    let expected_sha256 = validate_sha256(&expected_sha256)?;
+    let result = download::download_update_file(
+        request_id,
+        url,
+        &expected_sha256,
+        on_progress,
+        runtime.inner(),
+    )
+    .await?;
+    if let DownloadResult::Ready { installer_path, .. } = &result {
+        runtime.remember_ready(std::path::Path::new(installer_path), &expected_sha256)?;
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+pub fn cancel_update_download(
+    request_id: u32,
+    runtime: State<'_, UpdateDownloadRuntime>,
+) -> Result<(), String> {
+    runtime.cancel(request_id)
+}
+
+#[tauri::command]
+pub async fn prepare_update_for_install(
+    app: tauri::AppHandle,
+    runtime: State<'_, UpdateDownloadRuntime>,
+) -> Result<(), String> {
+    let labels: Vec<String> = app
+        .webview_windows()
+        .into_keys()
+        .filter(|label| crate::commands::chat_window::is_editor_window(label))
+        .collect();
+    if labels.is_empty() {
+        return Ok(());
+    }
+    let id = runtime.begin_prepare(&labels);
+    for label in &labels {
+        let _ = app.emit_to(
+            tauri::EventTarget::webview_window(label),
+            UPDATE_PREPARE_EVENT,
+            id,
+        );
+    }
+    runtime.wait_prepare(id).await
+}
+
+#[tauri::command]
+pub fn ack_update_prepare(
+    window: tauri::WebviewWindow,
+    id: u64,
+    ok: bool,
+    runtime: State<'_, UpdateDownloadRuntime>,
+) {
+    runtime.ack_prepare(id, window.label(), ok);
+}
+
+#[tauri::command]
+pub async fn launch_installer_and_exit(
+    app: tauri::AppHandle,
+    installer_path: String,
+    runtime: State<'_, UpdateDownloadRuntime>,
+) -> Result<(), String> {
+    download::launch_installer_and_exit(app, installer_path, runtime.inner()).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn stable() -> Vec<Url> {
-        vec![Url::parse(
-            "https://github.com/kelongyan/Moxie/releases/latest/download/moxie-latest.json",
+    #[test]
+    fn sources_are_fixed_and_unknown_sources_are_refused() {
+        assert_eq!(release_url("gitee").unwrap(), GITEE_RELEASES);
+        assert_eq!(release_url("github").unwrap(), GITHUB_RELEASES);
+        assert!(release_url("https://evil.example").is_err());
+    }
+
+    #[test]
+    fn only_https_release_hosts_are_accepted() {
+        assert!(validate_release_url(
+            "https://gitee.com/yankelong/Moxie/releases/download/v1/Moxie.exe"
         )
-        .unwrap()]
-    }
-
-    fn v(s: &str) -> Version {
-        Version::parse(s).unwrap()
-    }
-
-    #[test]
-    fn stable_reads_only_the_configured_endpoint() {
-        assert_eq!(endpoints_for("stable", &stable()), stable());
-    }
-
-    #[test]
-    fn an_unknown_channel_is_stable() {
-        assert_eq!(endpoints_for("nightly", &stable()), stable());
-        assert_eq!(endpoints_for("", &stable()), stable());
-    }
-
-    #[test]
-    fn beta_reads_the_beta_manifest_then_falls_back_to_stable() {
-        let endpoints = endpoints_for("beta", &stable());
-        assert_eq!(endpoints[0].as_str(), BETA_MANIFEST_URL);
-        assert_eq!(&endpoints[1..], stable().as_slice());
-    }
-
-    #[test]
-    fn beta_never_names_the_old_apps_manifest() {
-        for url in endpoints_for("beta", &stable()) {
-            assert_ne!(
-                url.path_segments().unwrap().next_back(),
-                Some("latest.json")
-            );
+        .is_ok());
+        assert!(validate_release_url(
+            "https://github.com/kelongyan/Moxie/releases/download/v1/Moxie.exe"
+        )
+        .is_ok());
+        assert!(validate_release_url("https://objects.githubusercontent.com/a").is_ok());
+        assert!(validate_release_url("https://foruda.gitee.com/attach_file/1/Moxie.exe").is_ok());
+        for url in [
+            "http://github.com/kelongyan/Moxie",
+            "https://github.com.evil.example/Moxie.exe",
+            "https://user:pass@github.com/kelongyan/Moxie.exe",
+            "https://github.com:8443/kelongyan/Moxie.exe",
+            "file:///C:/Windows/System32/calc.exe",
+        ] {
+            assert!(validate_release_url(url).is_err(), "{url}");
         }
     }
 
     #[test]
-    fn a_release_candidate_updates_to_its_stable_release() {
-        assert!(is_update(&v("1.0.5-rc.2"), &v("1.0.5")));
-        assert!(is_update(&v("1.0.5-rc.1"), &v("1.0.5-rc.2")));
-        assert!(is_update(&v("1.0.4"), &v("1.0.5-rc.1")));
+    fn initial_asset_urls_must_belong_to_the_moxie_release() {
+        assert!(validate_release_asset_url(
+            "https://gitee.com/yankelong/Moxie/releases/download/v1/Moxie.exe"
+        )
+        .is_ok());
+        assert!(validate_release_asset_url(
+            "https://github.com/kelongyan/Moxie/releases/download/v1/Moxie.exe"
+        )
+        .is_ok());
+        for url in [
+            "https://gitee.com/other/Moxie/releases/download/v1/Moxie.exe",
+            "https://github.com/other/Moxie/releases/download/v1/Moxie.exe",
+            "https://objects.githubusercontent.com/a",
+            "https://foruda.gitee.com/attach_file/1/Moxie.exe",
+        ] {
+            assert!(validate_release_asset_url(url).is_err(), "{url}");
+        }
     }
 
     #[test]
-    fn a_beta_goes_back_to_the_stable_release_only_when_asked() {
-        // Not by the ordinary check: a stable older than the beta.
-        assert!(!is_update(&v("1.3.0-beta.1"), &v("1.2.1")));
-        assert!(is_back_to_stable(&v("1.3.0-beta.1"), &v("1.2.1")));
-        // Nor to another beta, nor from a stable install.
-        assert!(!is_back_to_stable(&v("1.3.0-beta.1"), &v("1.3.0-beta.2")));
-        assert!(!is_back_to_stable(&v("1.2.1"), &v("1.2.0")));
-    }
-
-    fn release(platforms: &[&str]) -> tauri_plugin_updater::RemoteRelease {
-        let platforms: serde_json::Map<_, _> = platforms
-            .iter()
-            .map(|key| {
-                (
-                    key.to_string(),
-                    serde_json::json!({ "url": "https://example.com/a", "signature": "s" }),
-                )
-            })
-            .collect();
-        serde_json::from_value(serde_json::json!({
-            "version": "1.0.5-rc.1",
-            "platforms": platforms,
-        }))
-        .unwrap()
-    }
-
-    #[test]
-    fn an_rpm_install_waits_for_a_release_with_an_rpm() {
-        // A release candidate: AppImage and .deb only.
-        let rc = release(&[
-            "linux-x86_64",
-            "linux-x86_64-appimage",
-            "linux-x86_64-deb",
-            "linux-aarch64",
-            "linux-aarch64-appimage",
-            "linux-aarch64-deb",
-        ]);
-        assert!(!serves_install(&rc, true));
-        assert!(serves_install(&rc, false));
-        let stable = release(&[
-            "linux-x86_64",
-            "linux-x86_64-rpm",
-            "linux-aarch64",
-            "linux-aarch64-rpm",
-        ]);
-        assert!(serves_install(&stable, true));
-    }
-
-    #[test]
-    fn an_rpm_install_looks_for_its_own_architecture() {
-        let other = if cfg!(target_arch = "aarch64") {
-            "linux-x86_64-rpm"
-        } else {
-            "linux-aarch64-rpm"
-        };
-        assert!(!serves_install(&release(&[other]), true));
-        assert!(serves_install(&release(&[&rpm_platform()]), true));
-    }
-
-    #[test]
-    fn switching_back_to_stable_never_downgrades() {
-        // On a release candidate, the stable manifest still names the older version.
-        assert!(!is_update(&v("1.0.5-rc.2"), &v("1.0.4")));
-        assert!(!is_update(&v("1.0.5"), &v("1.0.5")));
-        assert!(!is_update(&v("1.0.5"), &v("1.0.5-rc.2")));
+    fn installer_hashes_are_mandatory_and_validated() {
+        assert_eq!(validate_sha256(&"A".repeat(64)).unwrap(), "a".repeat(64));
+        for bad in ["", "abc", &"g".repeat(64), &"a".repeat(63)] {
+            assert!(validate_sha256(bad).is_err(), "{bad}");
+        }
     }
 }

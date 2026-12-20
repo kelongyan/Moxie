@@ -81,6 +81,7 @@ pub fn open_community(app: &tauri::AppHandle, language: Option<&str>) -> Result<
 fn about_url(page: &str) -> Option<&'static str> {
     match page {
         "github" => Some("https://github.com/kelongyan/Moxie"),
+        "gitee" => Some("https://gitee.com/yankelong/Moxie"),
         "discord" => Some("https://textus.md/discord"),
         "qq" => Some("https://textus.md/qq"),
         _ => None,
@@ -198,6 +199,7 @@ mod tests {
     #[test]
     fn about_opens_only_its_own_pages() {
         assert!(super::about_url("github").is_some());
+        assert!(super::about_url("gitee").is_some());
         assert!(super::about_url("qq").is_some());
         assert!(super::about_url("https://example.com").is_none());
     }

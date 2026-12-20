@@ -11,6 +11,7 @@ import { useSidePanels } from "./useSidePanels";
 import { useWordImported } from "./AppNotices";
 import type { PendingClose } from "./close-flow";
 import { useKeepTabs } from "../document/reload-tabs";
+import { useUpdatePreparation } from "./useUpdatePreparation";
 import type { Settings, useSettings } from "../prefs/SettingsContext";
 
 /**
@@ -31,7 +32,8 @@ export function useWindowShell({
   useMoxieAiResume();
   const panels = useSidePanels(moxieAi.on);
   const settingsOpening = useSettingsOpening();
-  const appUpdate = useAppUpdate(settings.updateChannel);
+  const appUpdate = useAppUpdate(settings.updateChannel, settings.updateSource);
+  useUpdatePreparation();
   useZoom(settings.zoom, (zoom) => setSettings({ zoom }));
   const tutorial = useTutorial(moxieAi.on);
   const evaluateTutorialDocumentChange =
