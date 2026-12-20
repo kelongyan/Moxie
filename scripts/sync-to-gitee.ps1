@@ -4,7 +4,8 @@
 
   Gitee is the default update source; GitHub remains the fallback and source
   repository. The script reads the local `.gitee-token` file and never prints
-  or writes the token into a URL or command-line argument.
+  or writes the token into a URL or command-line argument. Git pushes use the
+  configured Gitee SSH key; the token is only for the Gitee API.
 
   Examples:
     pwsh scripts/sync-to-gitee.ps1 -CodeOnly
@@ -34,7 +35,7 @@ if (-not $token) {
 }
 
 $api = "https://gitee.com/api/v5/repos/yankelong/Moxie"
-$pushUrl = "https://oauth2@gitee.com/yankelong/Moxie.git"
+$pushUrl = "git@gitee.com:yankelong/Moxie.git"
 $headers = @{ Authorization = "token $token" }
 
 # PowerShell binds `-Assets "a","b"` through -File as one comma-separated
@@ -62,32 +63,31 @@ function Invoke-Gitee {
   }
 }
 
-$previousEnv = @{}
-$askpass = Join-Path ([IO.Path]::GetTempPath()) ("moxie-gitee-askpass-{0}.cmd" -f [guid]::NewGuid().ToString("N"))
-try {
-  # Git asks GIT_ASKPASS for the password only; the URL carries `oauth2` as
-  # the username, so the token never appears in git's command line.
-  [IO.File]::WriteAllText(
-    $askpass,
-    "@echo off`r`necho %GITEE_TOKEN%`r`n",
-    [Text.Encoding]::ASCII
+function Invoke-GiteeJson {
+  param(
+    [Parameter(Mandatory = $true)][string]$Method,
+    [Parameter(Mandatory = $true)][string]$Uri,
+    [Parameter(Mandatory = $true)][string]$Body
   )
-  foreach ($name in @("GITEE_TOKEN", "GIT_ASKPASS", "GIT_TERMINAL_PROMPT")) {
-    $previousEnv[$name] = [Environment]::GetEnvironmentVariable($name, "Process")
+  try {
+    return Invoke-RestMethod -Method $Method -Uri $Uri -Headers $headers -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($Body)) -TimeoutSec 60
+  } catch {
+    $status = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { "network" }
+    $detail = $_.ErrorDetails.Message
+    if (-not $detail) { $detail = $_.Exception.Message }
+    throw "Gitee API $Method $Uri failed ($status): $detail"
   }
-  $env:GITEE_TOKEN = $token
-  $env:GIT_ASKPASS = $askpass
-  $env:GIT_TERMINAL_PROMPT = "0"
+}
 
-  Write-Host "[sync] pushing main and tags to Gitee ..." -ForegroundColor Cyan
-  git push $pushUrl refs/heads/main:refs/heads/main --tags
-  if ($LASTEXITCODE -ne 0) {
-    throw "git push to Gitee failed (exit $LASTEXITCODE)"
-  }
-  Write-Host "[ok] code and tags synced" -ForegroundColor Green
-  if ($CodeOnly) {
-    return
-  }
+Write-Host "[sync] pushing main and tags to Gitee ..." -ForegroundColor Cyan
+git push $pushUrl refs/heads/main:refs/heads/main --tags
+if ($LASTEXITCODE -ne 0) {
+  throw "git push to Gitee failed (exit $LASTEXITCODE)"
+}
+Write-Host "[ok] code and tags synced" -ForegroundColor Green
+if ($CodeOnly) {
+  return
+}
 
   if (-not $Tag) {
     throw "-Tag is required unless -CodeOnly is used."
@@ -102,7 +102,7 @@ try {
     Write-Host "[sync] Release $Tag already exists (id $($release.id)); reusing it" -ForegroundColor Cyan
   } else {
     $tags = @(Invoke-Gitee -Method Get -Uri "$api/tags")
-    $tagInfo = $tags | Where-Object { $_.name -eq $Tag } | Select-Object -First 1
+    $tagInfo = @($tags) | Where-Object { $_.name -eq $Tag } | Select-Object -First 1
     $tagSha = $tagInfo.commit.sha
     if (-not $tagSha) {
       throw "Gitee does not have tag $Tag after git push."
@@ -114,14 +114,15 @@ try {
       }
       $notes = Get-Content -LiteralPath $NotesFile -Raw
     }
-    $prerelease = if ($Tag -match "-") { "true" } else { "false" }
-    $release = Invoke-Gitee -Method Post -Uri "$api/releases" -Form @{
+    $prerelease = $Tag -match "-"
+    $payload = @{
       tag_name         = $Tag
       target_commitish = $tagSha
       name             = "Moxie $Tag"
       body             = $notes
       prerelease       = $prerelease
-    }
+    } | ConvertTo-Json -Depth 4
+    $release = Invoke-GiteeJson -Method Post -Uri "$api/releases" -Body $payload
     if (-not $release.id) {
       throw "Gitee did not return a release id for $Tag."
     }
@@ -135,7 +136,29 @@ try {
     $resolved = (Resolve-Path -LiteralPath $asset).Path
     $file = Get-Item -LiteralPath $resolved
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $resolved).Hash.ToLowerInvariant()
-    $sidecar = Join-Path ([IO.Path]::GetTempPath()) ("{0}.{1}.sha256" -f $file.Name, [guid]::NewGuid().ToString("N"))
+    $existing = @(Invoke-Gitee -Method Get -Uri "$api/releases/$($release.id)/attach_files")
+    $flatExisting = @()
+    foreach ($entry in $existing) {
+      if ($entry -is [System.Array]) {
+        $flatExisting += $entry
+      } else {
+        $flatExisting += $entry
+      }
+    }
+    $existing = $flatExisting
+    foreach ($old in $existing) {
+      if (
+        $old.name -eq $file.Name -or
+        $old.name -eq "$($file.Name).sha256" -or
+        $old.name -like "$($file.Name).*.sha256"
+      ) {
+        Invoke-Gitee -Method Delete -Uri "$api/releases/$($release.id)/attach_files/$($old.id)" | Out-Null
+        Write-Host "[replace] removed old asset $($old.name)" -ForegroundColor Yellow
+      }
+    }
+    $sidecarDir = Join-Path ([IO.Path]::GetTempPath()) ("moxie-gitee-{0}" -f [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $sidecarDir | Out-Null
+    $sidecar = Join-Path $sidecarDir "$($file.Name).sha256"
     try {
       [IO.File]::WriteAllText($sidecar, "$hash  $($file.Name)", [Text.Encoding]::ASCII)
 
@@ -156,22 +179,12 @@ try {
       }
       Write-Host "[ok] uploaded $($file.Name) + .sha256" -ForegroundColor Green
     } finally {
-      Remove-Item -LiteralPath $sidecar -Force -ErrorAction SilentlyContinue
+      Remove-Item -LiteralPath $sidecarDir -Recurse -Force -ErrorAction SilentlyContinue
     }
   }
 
-  $final = Invoke-Gitee -Method Get -Uri "$api/releases/$($release.id)"
-  Write-Host "[done] $Tag assets:" -ForegroundColor Green
-  foreach ($asset in @($final.assets)) {
-    Write-Host "  $($asset.browser_download_url)"
-  }
-} finally {
-  foreach ($name in $previousEnv.Keys) {
-    if ($null -eq $previousEnv[$name]) {
-      Remove-Item "Env:$name" -ErrorAction SilentlyContinue
-    } else {
-      Set-Item "Env:$name" $previousEnv[$name]
-    }
-  }
-  Remove-Item -LiteralPath $askpass -Force -ErrorAction SilentlyContinue
+$final = Invoke-Gitee -Method Get -Uri "$api/releases/$($release.id)"
+Write-Host "[done] $Tag assets:" -ForegroundColor Green
+foreach ($asset in @($final.assets)) {
+  Write-Host "  $($asset.browser_download_url)"
 }
