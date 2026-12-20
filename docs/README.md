@@ -62,6 +62,9 @@ Shipping and the project:
   outline of [releases/TEMPLATE.md](releases/TEMPLATE.md). The release workflow uses
   them as the GitHub release's text. Unreleased notes are fragments in
   [releases/next/](releases/next/README.md), one file per change.
+- [plans/](plans/) - working plans and progress records; the current one is
+  [ai-review-and-fix-plan.zh.md](plans/ai-review-and-fix-plan.zh.md), the AI
+  review findings and phased fix plan (in Chinese).
 - [images/](images/) - README and App Store screenshots
   (`npm run screenshots:readme` regenerates the README's).
 - [archive/](archive/) - records that are no longer updated (some in Chinese).
