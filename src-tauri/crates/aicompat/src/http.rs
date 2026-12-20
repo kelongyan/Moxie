@@ -101,12 +101,24 @@ pub(crate) fn long_client(timeout: Duration) -> reqwest::Client {
 #[derive(Default)]
 struct SseLineBuffer {
     buf: Vec<u8>,
+    overflowed: bool,
 }
+
+/// Most one SSE line (a `data:` payload without its newline) may hold: a
+/// tool call's whole new text can be large, but a runaway line must not grow
+/// memory without bound.
+const MAX_SSE_LINE_BYTES: usize = 4 * 1024 * 1024;
+
+/// Most of a failed response's body kept for the error message.
+const MAX_ERROR_BODY_BYTES: usize = 32 * 1024;
 
 impl SseLineBuffer {
     /// Calls `on_data` with each complete payload; true once one of them
     /// ended the stream (see [`ends_stream`]).
     fn push(&mut self, chunk: &[u8], mut on_data: impl FnMut(&str)) -> bool {
+        if self.overflowed {
+            return false;
+        }
         self.buf.extend_from_slice(chunk);
         while let Some(newline) = self.buf.iter().position(|&b| b == b'\n') {
             let line: Vec<u8> = self.buf.drain(..=newline).collect();
@@ -120,8 +132,51 @@ impl SseLineBuffer {
                 }
             }
         }
+        if self.buf.len() > MAX_SSE_LINE_BYTES {
+            self.overflowed = true;
+            self.buf.clear();
+        }
         false
     }
+}
+
+/// Reads at most `limit` bytes of a response body, stopping there. For an
+/// error message: enough to say what went wrong, never a whole flood.
+pub(crate) async fn read_prefix(res: reqwest::Response, limit: usize) -> String {
+    use futures_util::StreamExt;
+    let mut bytes = Vec::new();
+    let mut stream = res.bytes_stream();
+    while let Some(Ok(chunk)) = stream.next().await {
+        let room = limit.saturating_sub(bytes.len());
+        if room == 0 {
+            break;
+        }
+        let take = chunk.len().min(room);
+        bytes.extend_from_slice(&chunk[..take]);
+        if take < chunk.len() {
+            break;
+        }
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// Reads a whole response body of at most `limit` bytes; anything larger is
+/// an error instead of more memory.
+pub(crate) async fn read_limited(res: reqwest::Response, limit: usize) -> Result<Vec<u8>, String> {
+    use futures_util::StreamExt;
+    let mut bytes = Vec::new();
+    let mut stream = res.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|e| e.to_string())?;
+        if bytes.len() + chunk.len() > limit {
+            return Err(format!(
+                "the reply is larger than {} MB",
+                limit / (1024 * 1024)
+            ));
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
 }
 
 /// Whether `data` is a stream-ending payload (`[DONE]`, `message_stop`,
@@ -154,7 +209,7 @@ pub(crate) async fn read_sse(
 
     if !res.status().is_success() {
         let status = res.status();
-        let text = res.text().await.unwrap_or_default();
+        let text = read_prefix(res, MAX_ERROR_BODY_BYTES).await;
         return Err(format!(
             "{provider_label} request failed ({status}): {text}"
         ));
@@ -180,6 +235,12 @@ pub(crate) async fn read_sse(
             events = true;
             on_data(data);
         });
+        if lines.overflowed {
+            return Err(format!(
+                "{provider_label} sent a line longer than {} MB; the stream was stopped",
+                MAX_SSE_LINE_BYTES / (1024 * 1024)
+            ));
+        }
         if events {
             last_event = std::time::Instant::now();
         }
@@ -211,6 +272,21 @@ mod tests {
             r#"{"type":"response.output_text.delta","delta":"message_stop"}"#
         ));
         assert!(!ends_stream(r#"{"type":"content_block_delta"}"#));
+    }
+
+    #[test]
+    fn an_sse_line_longer_than_the_limit_is_flagged_not_buffered() {
+        let mut buffer = SseLineBuffer::default();
+        let mut seen = Vec::new();
+        buffer.push(&vec![b'x'; MAX_SSE_LINE_BYTES + 1], |data| {
+            seen.push(data.to_string());
+        });
+        assert!(buffer.overflowed);
+        assert!(buffer.buf.is_empty());
+        assert!(seen.is_empty());
+        // Later chunks are ignored once a line has overflowed.
+        buffer.push(b"data: hi\n\n", |data| seen.push(data.to_string()));
+        assert!(seen.is_empty());
     }
 
     /// A server that writes `body` and then keeps the connection open,

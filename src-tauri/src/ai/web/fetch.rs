@@ -70,9 +70,10 @@ pub(crate) fn target(raw: &str, reach: Reach) -> Result<reqwest::Url, String> {
 }
 
 /// A client for one request to `url`, refusing a host not on the public
-/// internet: checked and pinned when direct. Through the app's proxy, which
-/// resolves names itself, only literal private addresses and local names can
-/// be refused.
+/// internet. The name is resolved and checked here whether the request goes
+/// direct or through the app's proxy: a proxy would resolve it again on its
+/// side, and a name pointing at loopback or a private address must be
+/// refused either way.
 async fn client_for(url: &reqwest::Url, reach: Reach) -> Result<reqwest::Client, String> {
     let host = url.host_str().ok_or_else(|| REFUSED.to_string())?;
     let port = url.port_or_known_default().unwrap_or(443);
@@ -86,6 +87,11 @@ async fn client_for(url: &reqwest::Url, reach: Reach) -> Result<reqwest::Client,
     if !reach.allow_local && (is_local_name(host) || literal.is_some_and(|ip| !is_public(ip))) {
         return Err(REFUSED.to_string());
     }
+    let addrs = if literal.is_some() {
+        Vec::new()
+    } else {
+        resolve_checked(host, port, reach.allow_local).await?
+    };
     if let Some(proxy) = aicompat::http::proxy_url().filter(|_| !reach.allow_local) {
         let proxy = reqwest::Proxy::all(proxy).map_err(|e| e.to_string())?;
         return builder.proxy(proxy).build().map_err(|e| e.to_string());
@@ -94,6 +100,20 @@ async fn client_for(url: &reqwest::Url, reach: Reach) -> Result<reqwest::Client,
     if literal.is_some() {
         return builder.build().map_err(|e| e.to_string());
     }
+    builder
+        .resolve_to_addrs(host, &addrs)
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+/// Resolves `host` and refuses it unless every address is public (or local
+/// addresses are allowed): checked before a direct connection pins them, and
+/// before a proxy gets the name to resolve itself.
+async fn resolve_checked(
+    host: &str,
+    port: u16,
+    allow_local: bool,
+) -> Result<Vec<SocketAddr>, String> {
     let addrs: Vec<SocketAddr> = tokio::net::lookup_host((host, port))
         .await
         .map_err(|_| format!("Couldn't find the site {host}."))?
@@ -101,13 +121,10 @@ async fn client_for(url: &reqwest::Url, reach: Reach) -> Result<reqwest::Client,
     if addrs.is_empty() {
         return Err(format!("Couldn't find the site {host}."));
     }
-    if !reach.allow_local && !all_public(addrs.iter().map(SocketAddr::ip)) {
+    if !allow_local && !all_public(addrs.iter().map(SocketAddr::ip)) {
         return Err(REFUSED.to_string());
     }
-    builder
-        .resolve_to_addrs(host, &addrs)
-        .build()
-        .map_err(|e| e.to_string())
+    Ok(addrs)
 }
 
 /// One site for following a redirect: the same host and port, `www.` or not.

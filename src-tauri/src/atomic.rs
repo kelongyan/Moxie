@@ -79,6 +79,13 @@ fn write_via_temp(target: &Path, contents: &[u8], secret: bool) -> std::io::Resu
         #[cfg(not(unix))]
         let _ = secret;
         let mut file = options.open(&tmp)?;
+        // Windows inherits the folder's ACL, which other accounts can read:
+        // a secret file gets an explicit owner-only DACL before any byte is
+        // written.
+        #[cfg(windows)]
+        if secret {
+            restrict_to_owner(&tmp)?;
+        }
         file.write_all(contents)?;
         if let Some(permissions) = permissions {
             file.set_permissions(permissions)?;
@@ -96,6 +103,45 @@ fn write_via_temp(target: &Path, contents: &[u8], secret: bool) -> std::io::Resu
             let _ = std::fs::remove_file(&tmp);
             Err(e)
         }
+    }
+}
+
+/// Replaces `path`'s DACL with one protected ACE granting the owner full
+/// access and nobody else, so a credential file is readable only by the user
+/// who saved it.
+#[cfg(windows)]
+fn restrict_to_owner(path: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{LocalFree, HLOCAL};
+    use windows::Win32::Security::Authorization::{
+        ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+    };
+    use windows::Win32::Security::{
+        SetFileSecurityW, DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
+    };
+    // `OW` is the Owner Rights SID: it stands for whoever owns the file.
+    let sddl: Vec<u16> = "D:P(A;;FA;;;OW)\0".encode_utf16().collect();
+    let wide: Vec<u16> = path
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    unsafe {
+        let mut descriptor = PSECURITY_DESCRIPTOR(std::ptr::null_mut());
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            PCWSTR(sddl.as_ptr()),
+            SDDL_REVISION_1,
+            &mut descriptor,
+            None,
+        )
+        .map_err(|e| std::io::Error::other(e.to_string()))?;
+        let applied =
+            SetFileSecurityW(PCWSTR(wide.as_ptr()), DACL_SECURITY_INFORMATION, descriptor);
+        let _ = LocalFree(Some(HLOCAL(descriptor.0)));
+        applied
+            .ok()
+            .map_err(|e| std::io::Error::other(e.to_string()))
     }
 }
 

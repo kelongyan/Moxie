@@ -114,6 +114,7 @@ pub fn set_custom_endpoint(
         .clone();
     let path = config_file_path(&app)?;
     let api_key = key_for(&app, &base_url, api_key);
+    check_key_transport(&base_url, api_key.as_deref())?;
     let config = CustomEndpointConfig {
         base_url,
         api_key,
@@ -198,6 +199,7 @@ pub async fn fetch_custom_models(
 ) -> Result<Vec<String>, String> {
     crate::ai::ensure_on(&app)?;
     let api_key = key_for(&app, &base_url, api_key);
+    check_key_transport(&base_url, api_key.as_deref())?;
     custom::list_models(&base_url, api_key.as_deref()).await
 }
 
@@ -210,9 +212,20 @@ pub async fn test_custom_endpoint(
 ) -> Result<(), String> {
     crate::ai::ensure_on(&app)?;
     let api_key = key_for(&app, &base_url, api_key);
+    check_key_transport(&base_url, api_key.as_deref())?;
     custom::list_models(&base_url, api_key.as_deref())
         .await
         .map(|_| ())
+}
+
+/// Refuses an API key for an address that would carry it in the clear: a
+/// plain-HTTP endpoint is only allowed on this computer, and only without a
+/// key elsewhere.
+fn check_key_transport(base_url: &str, api_key: Option<&str>) -> Result<(), String> {
+    if api_key.is_some_and(|key| !key.trim().is_empty()) && !custom::may_send_key(base_url) {
+        return Err("API keys are sent only over https://, or http:// to this computer. Use an https address, or leave the key empty for a local server.".to_string());
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -229,6 +242,18 @@ mod tests {
             "http://localhost:11434/v1",
             "https://evil.example/v1"
         ));
+    }
+
+    #[test]
+    fn an_api_key_is_refused_for_an_http_host_elsewhere() {
+        assert!(check_key_transport("https://api.example/v1", Some("sk-key")).is_ok());
+        assert!(check_key_transport("http://localhost:11434/v1", Some("sk-key")).is_ok());
+        assert!(check_key_transport("http://127.0.0.1:11434/v1", Some("sk-key")).is_ok());
+        assert!(check_key_transport("http://192.168.1.5:11434/v1", Some("sk-key")).is_err());
+        assert!(check_key_transport("http://api.example/v1", Some("sk-key")).is_err());
+        // A local server with no key stays usable.
+        assert!(check_key_transport("http://192.168.1.5:11434/v1", None).is_ok());
+        assert!(check_key_transport("http://192.168.1.5:11434/v1", Some("  ")).is_ok());
     }
 
     #[test]

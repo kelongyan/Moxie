@@ -1,6 +1,17 @@
 use super::*;
 use crate::agent::ImageAttachment;
 
+#[test]
+fn a_key_is_only_sent_over_https_or_to_this_computer() {
+    assert!(may_send_key("https://api.example/v1"));
+    assert!(may_send_key("http://localhost:11434/v1"));
+    assert!(may_send_key("http://127.0.0.1:11434/v1"));
+    assert!(may_send_key("http://[::1]:11434/v1"));
+    assert!(!may_send_key("http://192.168.1.5:11434/v1"));
+    assert!(!may_send_key("http://api.example/v1"));
+    assert!(!may_send_key("not a url"));
+}
+
 /// The chat-completions image part, and that a text-only turn still sends a
 /// plain string, which older compatible servers need.
 #[test]

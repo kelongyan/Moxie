@@ -95,6 +95,21 @@ pub(crate) async fn download(url: &str) -> Result<Vec<u8>, ImageError> {
     let url = reqwest::Url::parse(url).map_err(|e| refused(e.to_string()))?;
     let url = upgraded(url);
     check_url(&url).map_err(refused)?;
+    // Through a proxy the resolver is the proxy's: resolve and check the
+    // name here first, so a public-looking name can't point into the local
+    // network.
+    if crate::http::proxy().is_some() {
+        if let Some(url::Host::Domain(name)) = url.host() {
+            let port = url.port_or_known_default().unwrap_or(443);
+            let found: Vec<std::net::SocketAddr> = tokio::net::lookup_host((name, port))
+                .await
+                .map_err(|_| refused("it couldn't be resolved".into()))?
+                .collect();
+            if !all_public(found.iter().map(std::net::SocketAddr::ip)) {
+                return Err(refused("it isn't a public address".into()));
+            }
+        }
+    }
     let res = client()
         .get(url)
         .send()

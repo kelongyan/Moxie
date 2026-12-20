@@ -317,9 +317,12 @@ pub async fn generate(
         })
     })?;
     let status = res.status();
-    let text = res.text().await.map_err(|e| {
-        ImageError::Failed(format!("Reading the image service's reply failed: {e}"))
-    })?;
+    let bytes = crate::http::read_limited(res, sniff::MAX_IMAGE_BYTES * 2 + 64 * 1024)
+        .await
+        .map_err(|e| {
+            ImageError::Failed(format!("Reading the image service's reply failed: {e}"))
+        })?;
+    let text = String::from_utf8_lossy(&bytes).into_owned();
     if !status.is_success() {
         return Err(read_failure(target.api, status, &text));
     }

@@ -1,5 +1,24 @@
 use super::*;
 
+#[cfg(windows)]
+#[test]
+fn a_secret_file_is_owner_only_on_windows() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("secret.json");
+    write_secret_sync(&path, "{\"key\":\"x\"}").unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "{\"key\":\"x\"}");
+    let out = std::process::Command::new("icacls")
+        .arg(&path)
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    // A protected DACL has no inherited entries: only the owner remains.
+    assert!(!text.contains("(I)"), "{text}");
+    // The owner's own ACE is there (not an empty DACL that would lock the
+    // app out too); reading the file above already proved access works.
+    assert!(text.contains(":("), "{text}");
+}
+
 #[test]
 fn temp_files_are_unique_private_and_removed_on_drop() {
     let a = TempFile::create("moxie-test-", ".html", "<p>a</p>").unwrap();

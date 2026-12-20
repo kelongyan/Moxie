@@ -2,6 +2,13 @@
 //! it has one, else Moxie's `web_search` on a search service; `web_fetch` with
 //! either. Every page cited gets one number for the whole conversation.
 
+/// Wraps untrusted text in a self-describing block, so a closing tag inside
+/// it can't end the block early and make the rest read as instructions.
+pub(crate) fn external_content(source: &str, body: &str) -> String {
+    let safe = body.replace("</external-content", "</external_content");
+    format!("<external-content source=\"{source}\">\n{safe}\n</external-content>")
+}
+
 mod budget;
 pub(crate) mod commons;
 pub(crate) mod extract;
