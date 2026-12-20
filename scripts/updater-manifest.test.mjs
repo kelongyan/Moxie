@@ -54,10 +54,10 @@ describe("Windows release guard", () => {
     expect(sourceProblems.join("\n")).toMatch(/Gitee Releases API/);
 
     const defaultProblems = configProblems((file) =>
-      file.endsWith("settings-types.ts")
+      file.endsWith("useAppUpdate.ts")
         ? readRepo(file).replace(
-            'updateSource: "gitee"',
-            'updateSource: "github"',
+            'source: UpdateSource = "gitee"',
+            'source: UpdateSource = "github"',
           )
         : readRepo(file),
     );
