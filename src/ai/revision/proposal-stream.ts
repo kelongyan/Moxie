@@ -1,4 +1,8 @@
-import { draftProposal, parsePartialToolArgs } from "../chat/partial-tool-args";
+import {
+  draftProposal,
+  draftProposalFromFields,
+  PartialToolArgsStream,
+} from "../chat/partial-tool-args";
 import { draftPictureProposal } from "./generated-images";
 import { resolveBlockTarget, type SentBlock } from "../doc-blocks";
 import type { PartialString } from "../chat/partial-tool-args";
@@ -35,6 +39,7 @@ export interface StoppedCall {
 interface Draft {
   phase: "drafting" | "revealing";
   args: string;
+  parser: PartialToolArgsStream;
   /** A generate_image call: its frame shows where it goes, the picture
    *  follows with the completed call. */
   picture?: boolean;
@@ -59,9 +64,18 @@ export class ProposalStream {
     // fresh draft would leave the placed frame un-discardable.
     if (this.drafts.has(callId)) return;
     if (toolName === "propose_edit")
-      this.drafts.set(callId, { phase: "drafting", args: "" });
+      this.drafts.set(callId, {
+        phase: "drafting",
+        args: "",
+        parser: new PartialToolArgsStream(),
+      });
     else if (toolName === "generate_image")
-      this.drafts.set(callId, { phase: "drafting", args: "", picture: true });
+      this.drafts.set(callId, {
+        phase: "drafting",
+        args: "",
+        parser: new PartialToolArgsStream(),
+        picture: true,
+      });
   }
 
   /** An argument fragment arrived. Places the preview once the args parse
@@ -70,11 +84,13 @@ export class ProposalStream {
     const draft = this.drafts.get(callId);
     if (!draft) return;
     draft.args += delta;
+    draft.parser.feed(delta);
+    const fields = draft.parser.snapshot();
     if (draft.picture) {
       if (draft.phase === "revealing") return;
       const proposal = draftPictureProposal(
         callId,
-        byBlock(parsePartialToolArgs(draft.args), this.documentNow?.()),
+        byBlock(fields, this.documentNow?.()),
       );
       if (!proposal) return;
       draft.phase = "revealing";
@@ -82,7 +98,7 @@ export class ProposalStream {
       this.effects.feed(callId, proposal.text ?? "", true);
       return;
     }
-    const parsed = draftProposal(draft.args, this.documentNow?.());
+    const parsed = draftProposalFromFields(fields, this.documentNow?.());
     if (!parsed) return;
     if (draft.phase === "drafting") {
       draft.phase = "revealing";

@@ -72,3 +72,11 @@ export function useWritingBrief() {
   }, [brief]);
   return [brief, setBrief] as const;
 }
+
+/** The brief together with whether its panel is open, so a composer has one
+ *  concern to call rather than two separate hooks. */
+export function useComposerBrief() {
+  const [brief, setBrief] = useWritingBrief();
+  const [open, setOpen] = useState(false);
+  return { brief, setBrief, open, setOpen };
+}

@@ -39,22 +39,12 @@ export function ChatWindowApp() {
   const bridge = useChatWindowBridge({ handoff, pinned, t });
   const { docPath, requestDocPath, proposalDocs } = bridge;
   const { sendScoped, sendForProposal } = bridge;
-  // The mode this window opened with, kept once the handoff arrives: typing
-  // in the editor later must not change the conversation's mode.
-  const [opening, setOpening] = useState<{
-    mode: AgentMode;
-    empty: boolean;
-  } | null>(null);
-  useEffect(() => {
-    if (opening === null && context)
-      setOpening({
-        mode: effectiveAgentMode(context.document, settings.agentDefaultMode),
-        empty: documentIsEmpty(context.document),
-      });
-  }, [opening, context, settings.agentDefaultMode]);
+  const { opening, mode, setMode } = useWindowOpeningMode(
+    context,
+    settings.agentDefaultMode,
+  );
   const composer = useRef<ChatComposerHandle | null>(null);
   const connected = useProviderConnected();
-  const [mode, setMode] = useState<PanelMode>("write");
 
   const labels = useMemo(
     () => chatLabels(t, settings.language),
@@ -167,4 +157,25 @@ export function ChatWindowApp() {
       {dialogs}
     </div>
   );
+}
+
+/** The mode this window opened with, kept once the handoff arrives: typing
+ *  in the editor later must not change the conversation's mode. */
+function useWindowOpeningMode(
+  context: ReturnType<typeof useChatWindowHandoff>["context"],
+  defaultMode: AgentMode,
+) {
+  const [opening, setOpening] = useState<{
+    mode: AgentMode;
+    empty: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (opening === null && context)
+      setOpening({
+        mode: effectiveAgentMode(context.document, defaultMode),
+        empty: documentIsEmpty(context.document),
+      });
+  }, [opening, context, defaultMode]);
+  const [mode, setMode] = useState<PanelMode>("write");
+  return { opening, mode, setMode };
 }

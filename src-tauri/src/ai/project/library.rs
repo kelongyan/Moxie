@@ -5,6 +5,11 @@
 use super::*;
 
 pub(crate) const MAX_STYLE_CHARS: usize = 6_000;
+/// One library entry's body. Leaves room for the truncation note under the
+/// total request budget (`MAX_LIBRARY_CHARS`).
+pub(crate) const MAX_LIBRARY_ENTRY_CHARS: usize = 7_000;
+/// A huge library directory cannot make loading the workspace unbounded.
+pub(crate) const MAX_LIBRARY_ENTRIES: usize = 500;
 
 // ------------------------------------------------------------- style + library
 
@@ -91,16 +96,31 @@ pub fn read_library(root: &Path) -> Vec<LibraryEntry> {
     paths.sort();
     paths
         .into_iter()
+        .take(MAX_LIBRARY_ENTRIES)
         .filter_map(|path| {
             let stem = path.file_stem().and_then(|s| s.to_str())?;
-            let content = std::fs::read_to_string(&path).ok()?;
+            let (content, cut) =
+                crate::ai::workspace::read_capped_chars(&path, MAX_LIBRARY_ENTRY_CHARS)?;
             // An entry with nothing in it yet is still listed (else a new entry seemed to
             // fail); relevant_library leaves it out of requests.
-            Some(parse_library_entry(
+            let mut entry = parse_library_entry(
                 &format!("{WORKSPACE_DIR_NAME}/library/{stem}.md"),
                 stem,
                 &content,
-            ))
+            );
+            if cut || entry.body.chars().count() > MAX_LIBRARY_ENTRY_CHARS {
+                entry.body = entry
+                    .body
+                    .chars()
+                    .take(MAX_LIBRARY_ENTRY_CHARS)
+                    .collect::<String>()
+                    .trim_end()
+                    .to_string();
+                entry
+                    .body
+                    .push_str("\n\n[Library entry truncated at 7000 characters.]");
+            }
+            Some(entry)
         })
         .collect()
 }

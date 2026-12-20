@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { draftProposal, parsePartialToolArgs } from "./partial-tool-args";
+import {
+  draftProposal,
+  parsePartialToolArgs,
+  PartialToolArgsStream,
+} from "./partial-tool-args";
 
 describe("parsePartialToolArgs", () => {
   it("reads complete flat string fields", () => {
@@ -42,6 +46,27 @@ describe("parsePartialToolArgs", () => {
   it("returns nothing for a fragment that is not yet an object", () => {
     expect(parsePartialToolArgs("")).toEqual({});
     expect(parsePartialToolArgs("   ")).toEqual({});
+  });
+
+  it("gives the same fields when deltas arrive one character at a time", () => {
+    const fragment =
+      '{"action":"replace","anchor":"old","text":"a\\"b\\n中文\\u4f60😀","count":3}';
+    const stream = new PartialToolArgsStream();
+    for (const ch of fragment) stream.feed(ch);
+    expect(stream.snapshot()).toEqual(parsePartialToolArgs(fragment));
+  });
+
+  it("keeps a long streamed edit linear instead of rescanning every delta", () => {
+    const text = "x".repeat(200_000);
+    const fragment = JSON.stringify({ action: "append", text });
+    const stream = new PartialToolArgsStream();
+    const started = performance.now();
+    for (let at = 0; at < fragment.length; at += 64) {
+      stream.feed(fragment.slice(at, at + 64));
+      stream.snapshot();
+    }
+    expect(stream.snapshot().text?.value).toHaveLength(text.length);
+    expect(performance.now() - started).toBeLessThan(1_000);
   });
 });
 

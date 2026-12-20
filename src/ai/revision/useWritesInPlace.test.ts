@@ -23,9 +23,10 @@ function setup({ empty = true }: { empty?: boolean } = {}) {
   const accept = vi.fn((callId: string) => callId !== "");
   let token: unknown = { version: 1 };
   let isEmpty = empty;
+  const documentIsEmpty = vi.fn(() => isEmpty);
   const autoApplied = { current: new Set<string>() };
   const props = {
-    documentIsEmpty: () => isEmpty,
+    documentIsEmpty,
     documentToken: () => token,
     previews: [] as PendingPreview[],
     status: (() => "expired") as (callId: string) => PendingStatus,
@@ -60,6 +61,7 @@ function setup({ empty = true }: { empty?: boolean } = {}) {
   return {
     ...hook,
     accept,
+    documentIsEmpty,
     arrive,
     settle,
     autoApplied: autoApplied.current,
@@ -88,8 +90,9 @@ it("applies the first writing into an empty document once it can be decided", ()
 });
 
 it("waits while the text is still being written in", () => {
-  const { arrive, settle, accept } = setup();
-  arrive("c1");
+  const { arrive, settle, accept, documentIsEmpty } = setup();
+  arrive("c1", { action: "append", text: "The keeper" }, { streaming: true });
+  expect(documentIsEmpty).not.toHaveBeenCalled();
   settle(["c1"], "streaming");
   expect(accept).not.toHaveBeenCalled();
 });

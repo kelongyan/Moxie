@@ -10,13 +10,9 @@ import {
   type DecidedChange,
   type SelectionTarget,
 } from "../ai/revision/usePendingEdits";
-import {
-  pendingEditKey,
-  stoppedRewrite,
-} from "../ai/revision/pending-edit-plugin";
+import { pendingEditKey } from "../ai/revision/pending-edit-plugin";
 import {
   makeStreamHost,
-  type StreamArrival,
   type StreamHost,
 } from "../ai/revision/editor-stream-host";
 import { stoppedDraftTurns } from "../ai/chat/cancelled-turns";
@@ -28,7 +24,6 @@ import { storeImage } from "../editor/images/image-plugin";
 import { showMessage } from "../ui/app-dialog";
 import { cachedDocument, cachedDocumentMarkdown } from "../ai/doc-markdown";
 import { offerOldPictureTrash } from "../ai/revision/old-picture";
-import { generatedIdsIn } from "../ai/revision/generated-images";
 import { resolveStrings } from "../i18n/strings";
 import { useLatest } from "../utils/hooks/useLatest";
 import { announce } from "../ui/announce";
@@ -38,6 +33,7 @@ import { useWritesInPlace } from "../ai/revision/useWritesInPlace";
 import { documentIsEmpty as isDocumentEmpty } from "../ai/effective-mode";
 import { explainError } from "../utils/error-explain";
 import { useOpenDocument } from "./useOpenDocument";
+import { useProposalArrival } from "../ai/revision/useProposalArrival";
 
 /** The editor's side of AI edits: pending previews, the two conversations
  *  that propose them, and streaming proposals into the document. */
@@ -188,14 +184,6 @@ export function useEditorProposals({
       view.dispatch(view.state.tr.setMeta(pendingEditKey, { type: "refocus" }));
     });
   }, [focusedStopKey, run]);
-  // Re-prompting supersedes: a new exchange's proposal replaces an undecided
-  // earlier one it overlaps, and leaves the rest for the user to decide.
-  // Superseded proposals read as "replaced", not "rejected", downstream.
-  const supersedePending = useRef(false);
-  // Quick Ask has its own supersede flag and target: both surfaces can be
-  // writing at once, and one starting must not clear the other's previews.
-  const supersedeQuick = useRef(false);
-  const earlierPreviews = useRef<Set<string>>(new Set());
   // Recorded at send time, so a selection made while the reply streams
   // can't redirect a replace_selection proposal.
   const requestTargetRef = useRef<SelectionTarget | null>(null);
@@ -204,97 +192,13 @@ export function useEditorProposals({
   // The same, for a request from the detached window: the selection it was
   // shown when it asked for context, not whatever has been pushed since.
   const detachedTargetRef = useRef<SelectionTarget | null>(null);
-  /** The earlier previews `added` stand on: same spot, same kind. */
-  const supersededBy = useCallback(
-    (added: Set<string>, earlier: Set<string>): string[] =>
-      run((ctx) => {
-        const previews =
-          pendingEditKey.getState(ctx.get(editorViewCtx).state)?.previews ?? [];
-        const now = previews.filter((p) => added.has(p.callId));
-        return previews
-          .filter((old) => earlier.has(old.callId) && !added.has(old.callId))
-          .filter((old) => now.some((p) => sameSpot(old, p)))
-          .map((old) => old.callId);
-      }) ?? [],
-    [run],
-  );
   // Member functions only: the whole object is fresh every render and would
   // destabilize the ProposalStream memo below.
-  const {
-    showPreviews,
-    discard,
-    replace,
-    joinPicture,
-    joinEdit,
-    withdrawPictures,
-  } = pendingEdits;
-  const addPreviews = useCallback(
-    (
-      proposals: StreamArrival[],
-      target: SelectionTarget | null,
-      supersede: { current: boolean } = supersedePending,
-    ) => {
-      // Shown at once: a picture not painted yet is its frame in place.
-      if (supersede.current) {
-        supersede.current = false;
-        earlierPreviews.current = new Set(
-          run((ctx) =>
-            (
-              pendingEditKey.getState(ctx.get(editorViewCtx).state)?.previews ??
-              []
-            ).map((p) => p.callId),
-          ) ?? [],
-        );
-      }
-      // A rewrite stopped mid-stream offers what it reads as on screen; one
-      // that completed no sentence offers nothing.
-      const shown = proposals.flatMap((p) => {
-        const kept = p.streaming ? undefined : stoppedRewrite(p.callId);
-        if (kept === undefined) return [p];
-        if (kept === null) {
-          discard(p.callId);
-          return [];
-        }
-        return [{ ...p, proposal: { ...p.proposal, text: kept } }];
-      });
-      noteArrival(shown);
-      // An edit of undecided text goes into that proposal, once it is
-      // whole; a streaming one has its own preview until then.
-      const text = shown.filter(
-        (p) =>
-          !p.proposal.image && (p.streaming || !joinEdit(p.callId, p.proposal)),
-      );
-      if (text.length > 0) showPreviews(text, target);
-      const pictures = shown.filter(
-        (p) =>
-          p.proposal.image &&
-          (p.streaming || !joinPicture(p.callId, p.proposal)),
-      );
-      if (pictures.length > 0) showPreviews(pictures, target);
-      // A picture text now carries gives way as a proposal of its own.
-      const carried = new Set(
-        text.flatMap((p) => generatedIdsIn(p.proposal.text ?? "")),
-      );
-      if (carried.size > 0)
-        withdrawPictures(carried, new Set(text.map((p) => p.callId)));
-      const added = new Set(shown.map((p) => p.callId));
-      for (const id of supersededBy(added, earlierPreviews.current)) {
-        earlierPreviews.current.delete(id);
-        replace(id);
-      }
-    },
-    [
-      showPreviews,
-      discard,
-      replace,
-      joinPicture,
-      joinEdit,
-      withdrawPictures,
-      supersededBy,
-      run,
-      noteArrival,
-    ],
-  );
+  const { addPreviews, supersedePending, supersedeQuick } = useProposalArrival({
+    run,
+    pendingEdits,
+    noteArrival,
+  });
   // Gives the ProposalStream machine the editor to draw a streaming
   // propose_edit in.
   const discardRefused = pendingEdits.discard;
@@ -321,7 +225,7 @@ export function useEditorProposals({
         animated,
         blocksNow,
       }),
-    [addPreviews, discardRefused, animated, blocksNow],
+    [addPreviews, discardRefused, animated, blocksNow, supersedePending],
   );
   const quickStream = useMemo(
     () =>
@@ -333,7 +237,7 @@ export function useEditorProposals({
         animated,
         blocksNow,
       }),
-    [addPreviews, discardRefused, animated, blocksNow],
+    [addPreviews, discardRefused, animated, blocksNow, supersedeQuick],
   );
   const finishExchange = useCallback(
     (host: StreamHost, outcome: "stopped" | "failed") => {
@@ -408,7 +312,13 @@ export function useEditorProposals({
       return;
     }
     finishExchange(panelStream, conversation.error ? "failed" : "stopped");
-  }, [conversation.busy, conversation.error, panelStream, finishExchange]);
+  }, [
+    conversation.busy,
+    conversation.error,
+    panelStream,
+    finishExchange,
+    supersedePending,
+  ]);
   useEffect(() => {
     if (quickConversation.busy) {
       supersedeQuick.current = true;
@@ -420,6 +330,7 @@ export function useEditorProposals({
     quickConversation.error,
     quickStream,
     finishExchange,
+    supersedeQuick,
   ]);
   // Proposals resolve here whether the chat is embedded or detached.
   const showProposals = useCallback(
@@ -433,7 +344,7 @@ export function useEditorProposals({
     (proposals: { callId: string; proposal: EditProposal }[]) => {
       addPreviews(proposals, quickTargetRef.current, supersedeQuick);
     },
-    [addPreviews],
+    [addPreviews, supersedeQuick],
   );
   return {
     pendingEdits,
@@ -451,17 +362,3 @@ export function useEditorProposals({
 }
 
 export type PendingEdits = ReturnType<typeof usePendingEdits>;
-
-/** Whether two proposals stand on the same spot, of the same kind: their
- *  ranges overlap, or two insertions share a point. */
-function sameSpot(
-  a: { from: number; to: number; proposal: EditProposal },
-  b: { from: number; to: number; proposal: EditProposal },
-): boolean {
-  if (!!a.proposal.image !== !!b.proposal.image) return false;
-  const point = (p: { from: number; to: number }) => p.from === p.to;
-  if (point(a) && point(b)) return a.from === b.from;
-  if (point(a)) return b.from < a.from && a.from < b.to;
-  if (point(b)) return a.from < b.from && b.from < a.to;
-  return a.from < b.to && b.from < a.to;
-}

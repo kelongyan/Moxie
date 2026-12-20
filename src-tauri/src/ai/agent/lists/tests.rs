@@ -1,6 +1,6 @@
 use super::*;
 use serde_json::json;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 fn call(id: &str, name: &str, arguments: Value) -> AgentTurn {
     AgentTurn::ToolCall {
@@ -58,7 +58,7 @@ fn a_list_call_is_one_call_per_item_and_joins_back_as_the_model_wrote_it() {
         result("c1#1", "Not proposed: no block b."),
         result("c2", "file"),
     ]);
-    let joined = join_calls(&turns);
+    let joined = join_calls(&Arc::new(turns));
     assert_eq!(
         ids(&joined),
         ["call c1", "call c2", "result c1", "result c2"]
@@ -88,7 +88,14 @@ fn a_call_without_its_list_stays_as_it_came() {
         panic!()
     };
     assert_eq!(ids(&split), ["call c1"]);
-    assert_eq!(ids(&join_calls(&split)), ["call c1"]);
+    assert_eq!(ids(&join_calls(&Arc::new(split))), ["call c1"]);
+}
+
+#[test]
+fn ordinary_turns_are_shared_without_copying_the_history() {
+    let turns = Arc::new(vec![call("c1", "read_file", json!({"path": "x"}))]);
+    let joined = join_calls(&turns);
+    assert!(Arc::ptr_eq(&turns, &joined));
 }
 
 /// The events a stream of `deltas` for list call `c1` gives, as strings.

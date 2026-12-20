@@ -301,7 +301,7 @@ impl ChapterRun<'_, '_> {
             };
             channel.send(event);
         };
-        let step = |turns: Vec<AgentTurn>| {
+        let step = |turns: Arc<Vec<AgentTurn>>| {
             let (instructions, specs, sink) = (&instructions, &specs, &sink);
             async move {
                 let result = self

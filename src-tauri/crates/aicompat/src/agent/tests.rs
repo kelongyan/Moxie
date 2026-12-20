@@ -32,7 +32,7 @@ fn run_scripted<R: Into<ToolOutput>>(
         user("go"),
         max_steps,
         |history| {
-            seen.borrow_mut().push(history);
+            seen.borrow_mut().push(history.as_ref().clone());
             let next = script.borrow_mut().pop_front();
             async move { next.ok_or_else(|| "script ran out".to_string()) }
         },

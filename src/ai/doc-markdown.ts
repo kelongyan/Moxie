@@ -21,6 +21,11 @@ import {
 
 const BLOCK_SEPARATOR = "\n\n";
 
+/** Serialized blocks by editor context and immutable document. Previews,
+ *  joins and accepts in one render all ask about the same doc; serializing
+ *  it again for each proposal is wasted work. */
+const blockCache = new WeakMap<Ctx, WeakMap<ProseNode, MarkdownBlock[]>>();
+
 export interface MarkdownBlock {
   /** ProseMirror position immediately before the block node. */
   from: number;
@@ -158,6 +163,9 @@ export function serializeRange(
  * serialized one at a time so each markdown is anchored to an exact range.
  */
 export function serializeBlocks(ctx: Ctx, doc: ProseNode): MarkdownBlock[] {
+  const byDocument = blockCache.get(ctx);
+  const cached = byDocument?.get(doc);
+  if (cached) return cached;
   const blocks: Omit<MarkdownBlock, "id">[] = [];
   let offset = 0;
   doc.forEach((node, pos) => {
@@ -168,7 +176,11 @@ export function serializeBlocks(ctx: Ctx, doc: ProseNode): MarkdownBlock[] {
     offset += markdown.length + BLOCK_SEPARATOR.length;
   });
   const ids = blockIds(blocks.map((b) => b.markdown));
-  return blocks.map((b, i) => ({ ...b, id: ids[i] }));
+  const serialized = blocks.map((b, i) => ({ ...b, id: ids[i] }));
+  const next = byDocument ?? new WeakMap<ProseNode, MarkdownBlock[]>();
+  next.set(doc, serialized);
+  if (!byDocument) blockCache.set(ctx, next);
+  return serialized;
 }
 
 /** The whole document as one markdown string. */

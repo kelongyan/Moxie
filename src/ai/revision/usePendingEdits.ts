@@ -84,9 +84,15 @@ export function usePendingEdits(
   );
   const nav = useReviewNavigation(reviewed);
   // A picture still being made in a pending proposal: Accept waits for it.
-  const picturesPainting =
-    usePicturesState(previews.map((p) => p.proposal.text ?? "").join("\n")) ===
-    "painting";
+  const pictureMarkdown = useMemo(() => {
+    const parts: string[] = [];
+    for (const preview of previews) {
+      const text = preview.proposal.text;
+      if (text?.includes("moxie-generated:")) parts.push(text);
+    }
+    return parts.join("\n");
+  }, [previews]);
+  const picturesPainting = usePicturesState(pictureMarkdown) === "painting";
 
   // What the actions read when they run, and what they keep between runs.
   const latest = useLatest({

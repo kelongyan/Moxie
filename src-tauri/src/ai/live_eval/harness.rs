@@ -882,7 +882,7 @@ pub fn run_conversation(
                 &message_sent,
             )),
             MAX_STEPS,
-            |h: Vec<AgentTurn>| {
+            |h: std::sync::Arc<Vec<AgentTurn>>| {
                 let (instructions, specs, usage, postfix) =
                     (&instructions, &specs, &usage, &postfix);
                 let (agent, sink) = (&agent, &sink);
