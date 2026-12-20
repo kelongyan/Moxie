@@ -76,14 +76,11 @@ pub fn open_community(app: &tauri::AppHandle, language: Option<&str>) -> Result<
         .map_err(|e| e.to_string())
 }
 
-/// Settings › About Moxie links, by name so the frontend can only pick one.
-/// Discord and QQ go through the website's redirects, so invites can change.
+/// Settings › About links, by name so the frontend can only pick one.
 fn about_url(page: &str) -> Option<&'static str> {
     match page {
         "github" => Some("https://github.com/kelongyan/Moxie"),
         "gitee" => Some("https://gitee.com/yankelong/Moxie"),
-        "discord" => Some("https://textus.md/discord"),
-        "qq" => Some("https://textus.md/qq"),
         _ => None,
     }
 }
@@ -200,7 +197,8 @@ mod tests {
     fn about_opens_only_its_own_pages() {
         assert!(super::about_url("github").is_some());
         assert!(super::about_url("gitee").is_some());
-        assert!(super::about_url("qq").is_some());
+        assert!(super::about_url("discord").is_none());
+        assert!(super::about_url("qq").is_none());
         assert!(super::about_url("https://example.com").is_none());
     }
 

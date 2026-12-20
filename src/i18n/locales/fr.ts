@@ -687,7 +687,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   navGuides: "Guides",
   aboutMoxie: "À propos de Moxie",
   aboutVersion: "Version {version}",
-  aboutMadeBy: "Créé par CatVinci Studio",
+  aboutMadeBy: "Auteur : Zhaxideler",
   aboutQq: "Groupe QQ",
   aboutUpdatesLabel: "Actualisations",
   aboutLinksLabel: "Liens",

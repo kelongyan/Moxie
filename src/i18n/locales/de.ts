@@ -671,7 +671,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   navGuides: "Anleitungen",
   aboutMoxie: "Über Moxie",
   aboutVersion: "Version {version}",
-  aboutMadeBy: "Von CatVinci Studio",
+  aboutMadeBy: "Autor: Zhaxideler",
   aboutQq: "QQ-Gruppe",
   aboutUpdatesLabel: "Aktualisierungen",
   aboutLinksLabel: "Links",

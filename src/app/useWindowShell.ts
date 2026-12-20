@@ -32,7 +32,7 @@ export function useWindowShell({
   useMoxieAiResume();
   const panels = useSidePanels(moxieAi.on);
   const settingsOpening = useSettingsOpening();
-  const appUpdate = useAppUpdate(settings.updateChannel, settings.updateSource);
+  const appUpdate = useAppUpdate();
   useUpdatePreparation();
   useZoom(settings.zoom, (zoom) => setSettings({ zoom }));
   const tutorial = useTutorial(moxieAi.on);

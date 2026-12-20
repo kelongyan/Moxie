@@ -2,11 +2,10 @@ import type { Strings } from "../../i18n/strings";
 import type { FixedShortcutGroup } from "../../app/fixed-shortcuts";
 import type { Settings, useSettings } from "../../prefs/SettingsContext";
 
-/** A page's own page within its category (General › About Moxie). */
 /** What Help opens as a document (or, the welcome, as the tour). */
 export type HelpGuide = "welcome" | "markdown" | "agent";
 
-export type Subpage = "about" | "guides";
+export type Subpage = "guides";
 
 export interface SettingsPageProps {
   t: Strings;
@@ -31,6 +30,8 @@ export interface SettingsPageProps {
   docPath?: string | null;
   /** The shortcuts that can't be changed. */
   fixedShortcuts: FixedShortcutGroup[];
+  /** Opened from Help › Check for Updates…: run the check once. */
+  checkNow?: boolean;
   /** Rendered for the settings search to read, not to be shown. */
   indexing?: boolean;
 }

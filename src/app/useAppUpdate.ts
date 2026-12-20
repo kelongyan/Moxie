@@ -45,7 +45,10 @@ function canAutoPrompt(): boolean {
  * are silent and only open the dialog when the user has not dismissed that
  * version today.
  */
-export function useAppUpdate(channel: UpdateChannel, source: UpdateSource) {
+export function useAppUpdate(
+  channel: UpdateChannel = "stable",
+  source: UpdateSource = "gitee",
+) {
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [checking, setChecking] = useState(false);

@@ -15,8 +15,8 @@ import {
 import { emitMenuEvent } from "../../platform/menu-events";
 import { links } from "../../platform/ipc";
 
-/** General: language, documents and disk, system integrations, About, and
- *  the guides. */
+/** General: language, documents and disk, system integrations, and the
+ *  guides. */
 export function GeneralPage({
   t,
   settings,
@@ -152,7 +152,6 @@ export function GeneralPage({
           label={t.menuHelpCommunity}
           onOpen={() => void links.openCommunityPage(settings.language)}
         />
-        <LinkRow label={t.aboutMoxie} onOpen={() => setSubpage("about")} />
       </SettingsGroup>
     </>
   );

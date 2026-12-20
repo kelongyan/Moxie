@@ -152,10 +152,8 @@ export const links = {
    *  clip or from the top. */
   openTutorialsPage: (language: Lang, clip?: string) =>
     command("open_tutorials_page", clip ?? null, language),
-  /** About Moxie's links and the theme gallery's website, by name. */
-  openAboutLink: (
-    page: "github" | "gitee" | "discord" | "qq" | "themes" | "listing",
-  ) => command("open_about_link", page),
+  /** About's GitHub and Gitee links, by name. */
+  openAboutLink: (page: "github" | "gitee") => command("open_about_link", page),
   /** A web or mail link Ctrl/Cmd+clicked in a document. */
   openWebLink: (url: string) => command("open_web_link", url),
 };

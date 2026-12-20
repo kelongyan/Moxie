@@ -23,7 +23,7 @@ import { isImeKeydown } from "../utils/ime";
 /** A page the search reads, rendered out of sight while a query is typed. */
 export interface SearchablePage {
   key: string;
-  /** "Editor & Appearance" or "General › About Moxie". */
+  /** "Editor & Appearance" or "General › Guides". */
   name: string;
   render: () => ReactNode;
 }

@@ -678,7 +678,7 @@ export default {
   navGuides: "Руководства",
   aboutMoxie: "О Moxie",
   aboutVersion: "Версия {version}",
-  aboutMadeBy: "Сделано в CatVinci Studio",
+  aboutMadeBy: "Автор: Zhaxideler",
   aboutQq: "Группа QQ",
   aboutUpdatesLabel: "Обновления",
   aboutLinksLabel: "Ссылки",

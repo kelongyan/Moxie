@@ -1,11 +1,5 @@
 import { hasMoxieAi } from "../platform/capabilities";
 import { detectLang, isLang, localeOf, type Lang } from "../i18n/strings";
-import {
-  UPDATE_CHANNELS,
-  UPDATE_SOURCES,
-  type UpdateChannel,
-  type UpdateSource,
-} from "../platform/update-channel";
 import { isRecord, type Raw } from "./settings-sync";
 import { storedImageFolder } from "./image-folder";
 import { storedShortcuts } from "./shortcut-defaults";
@@ -42,6 +36,8 @@ export function withoutRetiredSettings(raw: Raw | Settings): Raw {
   delete current.plugins;
   delete current.commandShortcuts;
   delete current.creations;
+  delete current.updateChannel;
+  delete current.updateSource;
   return current;
 }
 
@@ -169,14 +165,6 @@ function readSettings(parsed: Raw | null): Settings {
       theme: THEME_MODES.includes(parsed.theme as ThemeMode)
         ? (parsed.theme as ThemeMode)
         : DEFAULT_SETTINGS.theme,
-      updateChannel: UPDATE_CHANNELS.includes(
-        parsed.updateChannel as UpdateChannel,
-      )
-        ? (parsed.updateChannel as UpdateChannel)
-        : DEFAULT_SETTINGS.updateChannel,
-      updateSource: UPDATE_SOURCES.includes(parsed.updateSource as UpdateSource)
-        ? (parsed.updateSource as UpdateSource)
-        : DEFAULT_SETTINGS.updateSource,
       imageFolder: storedImageFolder(parsed.imageFolder),
       imageHost: IMAGE_HOSTS.includes(parsed.imageHost as ImageHost)
         ? (parsed.imageHost as ImageHost)

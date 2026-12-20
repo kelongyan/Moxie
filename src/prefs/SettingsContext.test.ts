@@ -40,22 +40,6 @@ describe("newcomer guide eligibility", () => {
     expect(loadSettings().pandocArgs).toEqual({ docx: ["-V", "lang=de"] });
   });
 
-  it("updates from the stable channel unless beta was chosen", () => {
-    expect(loadSettings().updateChannel).toBe("stable");
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ language: "zh" }));
-    expect(loadSettings().updateChannel).toBe("stable");
-    localStorage.setItem(
-      SETTINGS_KEY,
-      JSON.stringify({ language: "zh", updateChannel: "beta" }),
-    );
-    expect(loadSettings().updateChannel).toBe("beta");
-    localStorage.setItem(
-      SETTINGS_KEY,
-      JSON.stringify({ language: "zh", updateChannel: "nightly" }),
-    );
-    expect(loadSettings().updateChannel).toBe("stable");
-  });
-
   it("keeps the guide and the welcome due while the settings don't say otherwise", () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ language: "zh" }));
     expect(loadSettings().onboardingShown).toBe(false);
@@ -94,11 +78,15 @@ describe("settings from a build with features since taken out", () => {
         quickNoteFolder: "/home/me/Documents/Moxie/速记",
         quickNotePerDay: true,
         quickNoteContinueMinutes: 5,
+        updateChannel: "beta",
+        updateSource: "github",
       }),
     );
     const settings = loadSettings();
     expect(settings.language).toBe("zh");
     expect(settings.runInBackground).toBe(true);
+    expect(settings).not.toHaveProperty("updateChannel");
+    expect(settings).not.toHaveProperty("updateSource");
   });
 
   it("read 1.2.0's changes-in-the-text view as Result only, its originals in the margin", () => {

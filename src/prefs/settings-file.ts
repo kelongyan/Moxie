@@ -28,8 +28,6 @@ export const DEVICE_SETTINGS = [
   "proxyPort",
   "zoom",
   "runInBackground",
-  "updateChannel",
-  "updateSource",
 ] as const satisfies readonly (keyof Settings)[];
 
 /** An imported theme's CSS, by theme id. */

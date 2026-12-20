@@ -12,9 +12,7 @@ vi.mock("../../platform/app-info", () => ({
 vi.mock("../../platform/capabilities", () => ({ canAutoUpdate: true }));
 vi.mock("../../platform/ipc", () => ({ links: { openAboutLink: vi.fn() } }));
 vi.mock("./update-controls", () => ({
-  UpdateButton: () => null,
-  UpdateSourceRow: () => null,
-  UpdateChannelRow: () => null,
+  UpdateButton: () => <button type="button">Check for Updates</button>,
 }));
 
 const t = resolveStrings("en");
@@ -27,21 +25,19 @@ describe("About", () => {
     expect(await screen.findByText("Version 1.0.4")).toBeInTheDocument();
     expect(screen.getByText("Moxie")).toBeInTheDocument();
     expect(screen.getByText(t.aboutMadeBy)).toBeInTheDocument();
-    expect(screen.getByText(t.aboutUpdatesLabel)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Check for Updates" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(t.aboutLinksLabel)).toBeInTheDocument();
   });
 
-  it("opens GitHub, Gitee, Discord and QQ by name", () => {
+  it("opens GitHub and Gitee by name", () => {
     render(<AboutSection t={t} />);
     fireEvent.click(screen.getByRole("button", { name: "GitHub" }));
     fireEvent.click(screen.getByRole("button", { name: t.aboutGitee }));
-    fireEvent.click(screen.getByRole("button", { name: "Discord" }));
-    fireEvent.click(screen.getByRole("button", { name: t.aboutQq }));
     expect(vi.mocked(links.openAboutLink).mock.calls).toEqual([
       ["github"],
       ["gitee"],
-      ["discord"],
-      ["qq"],
     ]);
   });
 });

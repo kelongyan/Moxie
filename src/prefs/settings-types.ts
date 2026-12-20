@@ -1,5 +1,4 @@
 import type { Lang } from "../i18n/strings";
-import type { UpdateChannel, UpdateSource } from "../platform/update-channel";
 import { DEFAULT_IMAGE_SUBFOLDER } from "./image-folder";
 import { DEFAULT_SHORTCUTS, type Shortcuts } from "./shortcut-defaults";
 import {
@@ -221,11 +220,6 @@ export interface Settings {
   /** The user's own Pandoc arguments by format ("all" for every one), as
    *  argv lists; never run through a shell. */
   pandocArgs: Partial<Record<PandocArgsFormat, string[]>>;
-  /** Which releases the updater offers: "stable", or "beta" for release
-   *  candidates as well. */
-  updateChannel: UpdateChannel;
-  /** Which release mirror is tried first: Gitee by default, GitHub fallback. */
-  updateSource: UpdateSource;
   /// Set once the first-run tutorial has been shown or skipped, in case a
   /// window closes mid-tutorial.
   onboardingShown: boolean;
@@ -325,8 +319,6 @@ export const DEFAULT_SETTINGS: Settings = {
   exportBibliography: "",
   exportCsl: "",
   pandocArgs: {},
-  updateChannel: "stable",
-  updateSource: "gitee",
   onboardingShown: false,
   enableChatHistory: true,
   enableDraftRecovery: true,
