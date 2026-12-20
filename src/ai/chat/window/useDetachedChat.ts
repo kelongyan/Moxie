@@ -215,8 +215,9 @@ export function useDetachedChat(handlers: DetachedChatHandlers) {
   /** Pushes the current document and selection, which also re-addresses the
    *  chat to this window. */
   const pushContext = useCallback(
-    (context: ChatContext) => {
-      if (chatLabel) sendToWindow(chatLabel, EDITOR_TO_CHAT.context, context);
+    (context: ChatContext, targetLabel: string | null = chatLabel) => {
+      if (targetLabel)
+        sendToWindow(targetLabel, EDITOR_TO_CHAT.context, context);
     },
     [chatLabel],
   );

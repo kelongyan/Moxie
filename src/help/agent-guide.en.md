@@ -7,7 +7,7 @@ Moxie has a built-in AI made for writing, Moxie AI: completion, grammar checking
 1. Open **Settings > Moxie AI** and choose the service you want under **Connection > Provider**.
 2. Expand **Login & credentials** and sign in to your account or enter an API key, whichever that service supports.
 3. For a **Custom Endpoint** (any OpenAI-compatible server: local models, proxies), enter the base URL, a key if it needs one, and the model name, then save.
-4. Pick the writing model under **Writing Assistance** and the chat model under **Moxie AI Chat**.
+4. Pick the writing model under **Writing profile** and the chat model under **Chat & research**.
 
 Signing in happens in your browser. Whether images, web search and document edits are available depends on the service and model you choose.
 
@@ -25,7 +25,7 @@ As you type, a gray continuation appears at the cursor — press <kbd>Tab</kbd> 
 
 Ask for one explicitly with <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> or the context menu (the cursor must be at the end of a paragraph): you get a longer continuation with up to three alternatives — <kbd>Option</kbd>+<kbd>[</kbd> / <kbd>Option</kbd>+<kbd>]</kbd> cycle through them.
 
-Under **Settings > Moxie AI > Writing Assistance** you can pick a **completion tone** (match the document / formal / casual / academic / concise). When the document belongs to a project with a style profile or library (see **Make Moxie AI yours** below), completion follows them too.
+Under **Settings > Moxie AI > Writing profile** you can pick a **completion tone** (match the document / formal / casual / academic / concise). When the document belongs to a project with a style profile or library (see **Make Moxie AI yours** below), completion follows them too.
 
 ### 2. Grammar check
 
@@ -36,7 +36,7 @@ Possible issues get underlined. Hover over one, or move the caret into it, to se
 The full conversation lives in a panel on the right side of the editor. Open or close it with the **Moxie AI** button (the quill) at the right end of the window bar or <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.
 
 - **One conversation per document**: each tab has its own conversation, and switching tabs switches the panel with it. **New conversation** in the panel's header starts over (with edits still undecided, it asks first).
-- **Modes**: the composer has two. **Write** works on the document: it drafts new text (a continuation, a new paragraph or section) and changes the text that is there (a rewrite, a translation, a cut). With text selected, a change to it replaces it and more text goes after it. **Review** answers, discusses and leaves comments without changing anything. Every change Write makes is a proposal you accept or reject. The panel starts in the mode set under **Settings > Moxie AI > Moxie AI Chat > Default mode**.
+- **Modes**: the composer has two. **Write** works on the document: it drafts new text (a continuation, a new paragraph or section) and changes the text that is there (a rewrite, a translation, a cut). With text selected, a change to it replaces it and more text goes after it. **Review** answers, discusses and leaves comments without changing anything. Every change Write makes is a proposal you accept or reject - except the first text in an empty document, which lands at once; a document with no text also starts in Write. The panel starts in the mode set under **Settings > Moxie AI > Chat & research > Default mode**.
 - **@-mentions**: type `@` in the input to pick a text file from the project folder; it is attached to the message.
 - **Attach files**: the **+** button on the left of the input attaches one or more files to that message: a PDF, Word document, PowerPoint deck, spreadsheet, EPUB e-book, RTF or HTML file, any text or code file, a zip archive, or a picture (PNG, JPEG, GIF, WebP, BMP, TIFF, and on a Mac HEIC and AVIF). Each file is copied into the conversation's own temporary folder, never into your folders, where Moxie AI can read it again whole. Documents are extracted to text locally and travel inside the message; a long one is sent only in part, the chip says "(shortened)", and Moxie AI reads the rest when it needs it. A zip archive is unpacked there and its files listed. Pictures are converted to a format every service reads, made smaller when they are very large, and sent as real images to providers that can see (ones that can't say so up front rather than dropping them silently).
 - **Model**: the button among the input's controls names the model your next message goes to; click it to switch to another model of any service you have set up in **Settings > Moxie AI**. With only one model set up, it just shows its name.
@@ -53,11 +53,11 @@ The full conversation lives in a panel on the right side of the editor. Open or 
 Press <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> (or right-click > Ask AI…) to open a small chat bar right below the paragraph you are in. It sits in the document, pushing the text below it down rather than covering it. If text was selected when you opened it, the selection is included. Quick Ask opens in **Write** mode, because it is usually opened on a passage to change it ("shorten this"); Review is one click away in the mode picker.
 
 - **The shortcut again**: pressing <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> while the bar is open moves the cursor to its input; pressing it once more from the input closes it. <kbd>Esc</kbd> anywhere in the bar closes it too, and the cursor goes back to the document. With edits still undecided, closing (or starting a new conversation) asks first.
-- Quick Ask keeps its own short conversation, separate from the panel's and not saved to History. It opens even while the panel is open. **Continue in the full conversation** (the button in its corner) hands the exchange to the AI panel, where it carries on and is saved. Turn on **Settings > Moxie AI > Advanced > Open full conversations in a separate window** to send it to a separate window instead.
+- Quick Ask keeps its own short conversation, separate from the panel's and not saved to History. It opens even while the panel is open. **Continue in the full conversation** (the button in its corner) hands the exchange to the AI panel, where it carries on and is saved. Turn on **Settings > Moxie AI > Chat & research > Open full conversations in a separate window** to send it to a separate window instead.
 
 ### 5. Edits in the document
 
-The chat never writes to your document directly. When you ask a tool-calling provider to change the document, each change is a proposal shown right where it would land: removed text is struck through, new text appears as a green insert. Nothing touches the document until you accept, and <kbd>Cmd</kbd>+<kbd>Z</kbd> undoes an accepted edit in one step.
+The chat never writes to your document directly. The one exception is the first text it writes into an empty document: that lands as it is written (Undo brings it back as a proposal to review). When you ask a tool-calling provider to change the document, each change is a proposal shown right where it would land: removed text is struck through, new text appears as a green insert. Nothing else touches the document until you accept, and <kbd>Cmd</kbd>+<kbd>Z</kbd> undoes an accepted edit in one step.
 
 - **Accept / Reject**: from the floating bar next to the edit, the proposal's card in the panel, or the keyboard — <kbd>Cmd</kbd>+<kbd>Return</kbd> accepts, <kbd>Cmd</kbd>+<kbd>Delete</kbd> with the caret on the edit rejects. Several proposals in one reply preview at once; step between them with ‹› and use Accept all / Reject all.
 - **Reasons**: each proposal card says why Moxie AI made that change.
@@ -69,7 +69,7 @@ The chat never writes to your document directly. When you ask a tool-calling pro
 
 ### 6. Pictures
 
-Moxie AI can make pictures for your document. **Settings > Moxie AI > Image service** follows your chat provider by default: signed in with ChatGPT, pictures come out of your plan's own allowance (marked experimental - it is not a published API); with another provider that makes pictures, its own, with the same key. A provider that makes none offers no pictures until you choose a service - OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow, or any OpenAI-compatible endpoint - and then its model.
+Moxie AI can make pictures for your document. **Settings > Moxie AI > Images** follows your chat provider by default: signed in with ChatGPT, pictures come out of your plan's own allowance (marked experimental - it is not a published API); with another provider that makes pictures, its own, with the same key. A provider that makes none offers no pictures until you choose a service - OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow, or any OpenAI-compatible endpoint - and then its model.
 
 - Ask in Write mode ("add a picture of the harbour after the first paragraph"), or right-click a paragraph and choose **Illustrate this paragraph**.
 - Writing and pictures come together: the text appears as it is written, and each picture shows as a softly moving frame in its place until it is ready. You can accept it before it is finished; it is saved when it arrives.
@@ -80,7 +80,7 @@ Moxie AI can make pictures for your document. **Settings > Moxie AI > Image serv
 
 ### 7. Web search
 
-Turn on the **Web search** button next to the input (or **Settings > Moxie AI > Moxie AI Chat > Web search** to have it on from the start), and Moxie AI looks things up when a request needs facts that are current or that it isn't sure of. It can also read a page whose address you paste.
+Turn on the **Web search** button next to the input (or **Settings > Moxie AI > Chat & research > Web search** to have it on from the start), and Moxie AI looks things up when a request needs facts that are current or that it isn't sure of. It can also read a page whose address you paste.
 
 - **Who searches**: models that search by themselves — OpenAI, Claude, Grok, OpenRouter, Groq, Qwen and Zhipu GLM — use their own search. For any other model (DeepSeek, Gemini, Mistral, Kimi, local models, custom endpoints), Moxie does the searching, on the **Search service** chosen under Web search in Settings: **Automatic** uses a DeepSeek, Zhipu or Kimi key you already saved for chat; or pick Bocha, Tavily, Brave Search or Exa and paste its key, or SearXNG and enter the address of your own server. The row says where your searches go. With nothing to search with, the button shows a red dot.
 - **Sources**: the reply cites what it found as [1], [2], and lists those pages under it; click one to open it in your browser. The numbers stay the same for the whole conversation.
@@ -125,7 +125,7 @@ The project menu creates `.moxie/` and its files for you the first time you ask 
 - Typing `@` in the chat input attaches one of its files to your message.
 - Its `.moxie/` folder holds the project's style profile, library and writing instructions.
 
-The bar under the AI panel's header shows the project folder's name; click it for the **project menu**. When your reference material doesn't live next to the draft, use **Choose project folder…** there (or **Settings > Moxie AI > Project Folder**). The folder you choose is used for every document — unsaved drafts included — until you pick **Use no project folder**.
+The bar under the AI panel's header shows the project folder's name; click it for the **project menu**. When your reference material doesn't live next to the draft, use **Choose project folder…** there (or **Settings > Moxie AI > Writing profile > Project Folder**). The folder you choose is used for every document — unsaved drafts included — until you pick **Use no project folder**.
 
 > [!TIP]
 > Your draft is in `thesis/drafts/` and your interview notes in `thesis/research/`? Choose `thesis/` as the project folder, and Moxie AI can read `research/interviews.md` while you work on `drafts/chapter-2.md`.
@@ -177,7 +177,7 @@ You don't attach entries yourself. An entry with `include: detected` (the defaul
 
 **Writing instructions are standing rules sent with every conversation**: what the project is, which language to reply in, spellings and terms, things Moxie AI should always or never do. They live in files called `agent.md`, at two levels:
 
-- **Global**, for every document: **Settings > Moxie AI > Writing Instructions (agent.md) > Edit agent.md**.
+- **Global**, for every document: **Settings > Moxie AI > Writing profile > Writing Instructions (agent.md) > Edit agent.md**.
 - **Project**, for the documents of one project: `.moxie/agent.md`, opened with **Edit project writing instructions** in the project menu.
 
 Both open in a tab and start with a short how-to in comments. When both exist, Moxie AI gets both — the global instructions first, then the project's — and where they disagree, the project's win.
@@ -197,13 +197,13 @@ Writing instructions apply to conversations only. Completion doesn't read them; 
 - **This project**: what is about this work, in `projects/<project>/memory/` in the global config folder (Moxie keeps it there, not in your folder); facts about people, places and terms go into the library.
 - **For all projects**: your general habits, in `memory/` in the global config folder. Without a project folder, everything goes here.
 
-The AI panel's **Project** tab lists it all under **Memory**, with when and in which conversation each was remembered: **Edit** opens it, **Delete** removes it. Now and then Moxie AI tidies its memory, merging memories that say the same thing and dropping a rule a newer one overturned; what it dropped is under **Recently forgotten**, to bring back. Your own writing instructions win when the two disagree, and Moxie AI never changes your `agent.md` or style profile. When there are too many memories to send, the oldest are left out and the Project tab says so. **Settings > Moxie AI > Remember automatically** turns it off.
+The AI panel's **Project & memory** button lists it all under **Memory**, with when and in which conversation each was remembered: **Edit** opens it, **Delete** removes it. Now and then Moxie AI tidies its memory, merging memories that say the same thing and dropping a rule a newer one overturned; what it dropped is under **Recently forgotten**, to bring back. Your own writing instructions win when the two disagree, and Moxie AI never changes your `agent.md` or style profile. When there are too many memories to send, the oldest are left out and the Project & memory view says so. **Settings > Moxie AI > Chat & research > Remember automatically** turns it off.
 
 **It also learns from your revision choices.** When you turn down the same kind of change several times — 「」 made “”, one word swapped for another, sentences split, an Oxford comma added — Moxie AI offers, once the review is done, to remember it as a requirement: **Remember** saves it under **Memory**, **Not now** waits for more, and **Never ask for this** stops asking about that kind. It asks at most once a day, and only your click saves anything, also with Remember automatically off. What it counts is a short note of the kinds of change you accepted or rejected, kept on this computer beside your memories and never sent.
 
 ### Writing conventions
 
-**Settings > Moxie AI > Writing Assistance > Writing conventions** decides which punctuation, spacing and number rules Moxie AI and the grammar check follow. **Automatic** uses the national standard where a language has one (GB/T for Simplified Chinese, JTF for Japanese, for example); elsewhere it follows what your document already does most and points out only inconsistencies. Pick a profile, such as Simplified Chinese **Fiction** or English **UK · GOV.UK**, and documents in that language are held to it.
+**Settings > Moxie AI > Writing profile > Writing conventions** decides which punctuation, spacing and number rules Moxie AI and the grammar check follow. **Automatic** uses the national standard where a language has one (GB/T for Simplified Chinese, JTF for Japanese, for example); elsewhere it follows what your document already does most and points out only inconsistencies. Pick a profile, such as Simplified Chinese **Fiction** or English **UK · GOV.UK**, and documents in that language are held to it.
 
 A project can choose its own: add a `conventions:` line between the two `---` lines at the top of its style profile (`.moxie/style.md`). For that project's documents it wins over the setting.
 
@@ -215,7 +215,7 @@ conventions: zh-Hans-CN/fiction, en-GB/govuk
 
 ### The global config folder
 
-**The global config folder holds what applies to every document**: your global `agent.md`. It belongs to the app, not to any project; **Settings > Moxie AI > Global config folder > Show** shows it.
+**The global config folder holds what applies to every document**: your global `agent.md`. It belongs to the app, not to any project; **Settings > Moxie AI > Advanced > Global config folder > Show** shows it.
 
 ```
 agent/                ← the global config folder

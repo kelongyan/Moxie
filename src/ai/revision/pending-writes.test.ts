@@ -8,6 +8,32 @@ import { createTestEditor } from "../../document-view/editor-test-harness";
 import { usePendingEdits } from "./usePendingEdits";
 import { pendingEditKey } from "./pending-edit-plugin";
 
+const emptyRects = () => [] as unknown as DOMRectList;
+const zeroRect = () =>
+  ({
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    toJSON: () => ({}),
+  }) as DOMRect;
+if (!Range.prototype.getClientRects) {
+  Range.prototype.getClientRects = emptyRects;
+  Range.prototype.getBoundingClientRect = zeroRect;
+}
+const textProto = Text.prototype as unknown as {
+  getClientRects?: typeof emptyRects;
+  getBoundingClientRect?: typeof zeroRect;
+};
+if (!textProto.getClientRects) {
+  textProto.getClientRects = emptyRects;
+  textProto.getBoundingClientRect = zeroRect;
+}
+
 let editor: Editor | null = null;
 afterEach(() => {
   editor?.destroy();
@@ -25,10 +51,10 @@ function markdown(e: Editor) {
   );
 }
 
-async function setup() {
+async function setup(options: Parameters<typeof usePendingEdits>[1] = {}) {
   editor = await createTestEditor("");
   const e = editor;
-  const hook = renderHook(() => usePendingEdits(runner(e)));
+  const hook = renderHook(() => usePendingEdits(runner(e), options));
   const sync = () =>
     act(() =>
       hook.result.current.syncFromPlugin(
@@ -107,6 +133,24 @@ describe("an automatic landing", () => {
     sync();
     expect(markdown(e)).toContain("The keeper woke.");
     expect(document.activeElement).toBe(composer);
+    expect(hook.result.current.status("c1")).toBe("written");
+  });
+
+  it("stays out of the review bar and its announcement while it settles", async () => {
+    const autoApplied = new Set(["c1"]);
+    const { hook, sync, show, e } = await setup({
+      autoApplied: { current: autoApplied },
+    });
+    show([{ callId: "c1", text: "The keeper woke." }]);
+    expect(hook.result.current.decidable).toHaveLength(0);
+    expect(hook.result.current.reviewStops).toHaveLength(0);
+    act(() => {
+      autoApplied.delete("c1");
+      hook.result.current.acceptWrittenInPlace("c1");
+    });
+    sync();
+    expect(markdown(e)).toContain("The keeper woke.");
+    expect(hook.result.current.status("c1")).toBe("written");
   });
 });
 

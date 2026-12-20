@@ -155,7 +155,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await scan(page, `ai chat ${colorScheme}`);
       const project = page
         .locator(".agent-panel-view")
-        .getByRole("button", { name: "Project", exact: true });
+        .getByRole("button", { name: "Project & memory", exact: true });
       await project.click();
       await expect(project).toHaveAttribute("aria-pressed", "true");
       await scan(page, `ai memory ${colorScheme}`);
@@ -236,6 +236,7 @@ test.describe("axe, newer surfaces", () => {
         { kind: "Assistant", text: "Added it [1].", sources: [source] },
       ],
     });
+    await pasteMarkdown(page, "A harbour story.");
     await send(page);
     await expect(page.getByRole("group", { name: "Sources" })).toBeVisible();
     await expect(

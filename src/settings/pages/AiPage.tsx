@@ -66,6 +66,7 @@ export function AiPage({
         <>
           <SettingsGroup title={t.aiAccountLabel}>
             <ProviderListPanel t={t} />
+            <ModelListRow t={t} />
           </SettingsGroup>
 
           <SettingsGroup title={t.writingFeaturesLabel}>
@@ -120,6 +121,17 @@ export function AiPage({
                 </Select>
               </SettingRow>
             )}
+            <WritingConventionsRow t={t} />
+            {settings.enableAskAi && (
+              <>
+                {canPickFolder && <AgentWorkspaceRootSection t={t} />}
+                <AgentSystemPromptSection
+                  t={t}
+                  onOpenFile={onOpenFile}
+                  onClose={onClose}
+                />
+              </>
+            )}
           </SettingsGroup>
 
           <SettingsGroup title={t.aiAskLabel}>
@@ -131,7 +143,10 @@ export function AiPage({
             {settings.enableAskAi && (
               <>
                 <AgentModelSection t={t} />
-                <SettingRow label={t.agentDefaultModeLabel}>
+                <SettingRow
+                  label={t.agentDefaultModeLabel}
+                  hint={t.agentDefaultModeHint}
+                >
                   <Select
                     className="settings-select"
                     aria-label={t.agentDefaultModeLabel}
@@ -192,6 +207,25 @@ export function AiPage({
                   checked={settings.researchCheckClaims}
                   onChange={(v) => setSettings({ researchCheckClaims: v })}
                 />
+                <ToggleRow
+                  label={t.suggestNextMessageLabel}
+                  help={t.suggestNextMessageHint}
+                  checked={settings.suggestNextMessage}
+                  onChange={(v) => setSettings({ suggestNextMessage: v })}
+                />
+                {canDetachChat && (
+                  <ToggleRow
+                    label={t.agentExpandWindowLabel}
+                    checked={settings.agentExpandToWindow}
+                    onChange={(v) => setSettings({ agentExpandToWindow: v })}
+                  />
+                )}
+                <ToggleRow
+                  label={t.rememberAutomaticallyLabel}
+                  help={t.rememberAutomaticallyHint}
+                  checked={settings.rememberAutomatically}
+                  onChange={(v) => setSettings({ rememberAutomatically: v })}
+                />
               </>
             )}
           </SettingsGroup>
@@ -202,31 +236,8 @@ export function AiPage({
             </SettingsGroup>
           )}
 
-          {/* Project files and instructions only reach conversations, so with
-              chat off there is nothing here to set. */}
-          {settings.enableAskAi && (
-            <>
-              <SettingsGroup title={t.agentPersonalizationGroupLabel}>
-                {/* File › Open Folder… sets the same folder, so there is one setting,
-                    not a second one in General. */}
-                {canPickFolder && <AgentWorkspaceRootSection t={t} />}
-                <ToggleRow
-                  label={t.rememberAutomaticallyLabel}
-                  help={t.rememberAutomaticallyHint}
-                  checked={settings.rememberAutomatically}
-                  onChange={(v) => setSettings({ rememberAutomatically: v })}
-                />
-                <AgentSystemPromptSection
-                  t={t}
-                  onOpenFile={onOpenFile}
-                  onClose={onClose}
-                />
-              </SettingsGroup>
-            </>
-          )}
-
-          {/* Rarely changed: the network, the model list, the writing
-              conventions and how the conversation behaves. */}
+          {/* Rarely changed: the network, edit motion and the global config
+              folder. */}
           <AdvancedFold t={t}>
             <SettingRow label={t.proxyLabel}>
               <Select
@@ -267,29 +278,13 @@ export function AiPage({
                 />
               </div>
             )}
-            <ModelListRow t={t} />
-            <WritingConventionsRow t={t} />
             {settings.enableAskAi && (
               <>
-                <ToggleRow
-                  label={t.suggestNextMessageLabel}
-                  help={t.suggestNextMessageHint}
-                  checked={settings.suggestNextMessage}
-                  onChange={(v) => setSettings({ suggestNextMessage: v })}
-                />
-
                 <ToggleRow
                   label={t.editAnimationLabel}
                   checked={settings.enableEditAnimation}
                   onChange={(v) => setSettings({ enableEditAnimation: v })}
                 />
-                {canDetachChat && (
-                  <ToggleRow
-                    label={t.agentExpandWindowLabel}
-                    checked={settings.agentExpandToWindow}
-                    onChange={(v) => setSettings({ agentExpandToWindow: v })}
-                  />
-                )}
                 {canRevealInFileManager && <AgentWorkspaceSection t={t} />}
               </>
             )}

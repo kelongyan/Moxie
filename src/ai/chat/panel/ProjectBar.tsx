@@ -16,6 +16,7 @@ import { APP_NAME } from "../../../i18n/names";
 import { ChevronIcon, FolderIcon } from "../../../ui/icons";
 import { ActionSheet, type ActionSheetItem } from "../../../ui/ActionSheet";
 import { usePhoneLayout } from "../../../ui/usePhoneLayout";
+import { emitToThisWindow } from "../../../platform/menu-events";
 import { MemorySections } from "./MemoryView";
 import { RememberedSection } from "./RememberedSection";
 import { useProjectActions } from "./project-actions";
@@ -155,12 +156,47 @@ export function ProjectBar({
   // folder too broad to read is worth saying, once.
   if (!root) {
     const tooBroad = info?.root_source === "tooBroad";
+    const noProject = (
+      <div className="project-bar project-bar-empty memory-no-project">
+        <p>{tooBroad ? t.projectTooBroad : t.memoryNeedsSave}</p>
+        {!tooBroad && (
+          <div className="project-bar-actions">
+            {canPickFolder && (
+              <button
+                type="button"
+                className="inline-chat-action"
+                onClick={pickFolder}
+              >
+                {t.projectPickFolder}
+              </button>
+            )}
+            <button
+              type="button"
+              className="inline-chat-action"
+              onClick={openGlobalInstructions}
+            >
+              {t.projectOpenGlobalInstructions}
+            </button>
+            <button
+              type="button"
+              className="inline-chat-action"
+              onClick={() => emitToThisWindow("menu-open-settings")}
+            >
+              {t.writingStarterConnectAction}
+            </button>
+          </div>
+        )}
+        {(busy || message) && (
+          <div className="project-bar-status" role="status">
+            {busy ?? message}
+          </div>
+        )}
+      </div>
+    );
     if (memory)
       return (
         <>
-          <div className="project-bar project-bar-empty memory-no-project">
-            {tooBroad ? t.projectTooBroad : t.memoryNeedsSave}
-          </div>
+          {noProject}
           {info && info.memories.items.length > 0 && (
             <div className="project-bar project-bar-memory">
               <RememberedSection
@@ -173,10 +209,7 @@ export function ProjectBar({
           )}
         </>
       );
-    if (!tooBroad) return null;
-    return (
-      <div className="project-bar project-bar-empty">{t.projectTooBroad}</div>
-    );
+    return noProject;
   }
 
   // One list for both forms: a dropdown under the folder name, or on a

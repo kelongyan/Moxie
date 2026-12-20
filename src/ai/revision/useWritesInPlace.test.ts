@@ -23,12 +23,14 @@ function setup({ empty = true }: { empty?: boolean } = {}) {
   const accept = vi.fn((callId: string) => callId !== "");
   let token: unknown = { version: 1 };
   let isEmpty = empty;
+  const autoApplied = { current: new Set<string>() };
   const props = {
     documentIsEmpty: () => isEmpty,
     documentToken: () => token,
     previews: [] as PendingPreview[],
     status: (() => "expired") as (callId: string) => PendingStatus,
     accept,
+    autoApplied,
   };
   const hook = renderHook((p: typeof props) => useWritesInPlace(p), {
     initialProps: props,
@@ -60,6 +62,7 @@ function setup({ empty = true }: { empty?: boolean } = {}) {
     accept,
     arrive,
     settle,
+    autoApplied: autoApplied.current,
     changeDocument: () => {
       token = { version: 2 };
     },
@@ -70,12 +73,14 @@ function setup({ empty = true }: { empty?: boolean } = {}) {
 }
 
 it("applies the first writing into an empty document once it can be decided", () => {
-  const { arrive, settle, accept } = setup();
+  const { arrive, settle, accept, autoApplied } = setup();
   arrive("c1");
   expect(accept).not.toHaveBeenCalled();
+  expect(autoApplied.has("c1")).toBe(true);
 
   settle(["c1"]);
   expect(accept).toHaveBeenCalledWith("c1");
+  expect(autoApplied.has("c1")).toBe(false);
 
   // Applied once: a later render doesn't apply it again.
   settle(["c1"]);

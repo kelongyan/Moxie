@@ -7,7 +7,7 @@ O Moxie tem uma IA integrada feita para a escrita, a Moxie AI: autocompletar, ve
 1. Abra **Ajustes > Moxie AI** e escolha o serviço que você quer em **Conexão > Provedor**.
 2. Expanda **Login e credenciais** e entre na sua conta ou digite uma chave de API, conforme o que o serviço oferece.
 3. Para um **Endpoint personalizado** (qualquer servidor compatível com a API da OpenAI: modelos locais, proxies), digite a URL base, uma chave se ele exigir e o nome do modelo, e salve.
-4. Escolha o modelo auxiliar em **Assistência de escrita** e o modelo do chat em **Chat da Moxie AI**.
+4. Escolha o modelo auxiliar em **Perfil de escrita** e o modelo do chat em **Chat e pesquisa**.
 
 O login acontece no seu navegador. O suporte a imagens, busca na web e edições no documento depende do serviço e do modelo escolhidos.
 
@@ -25,7 +25,7 @@ Enquanto você digita, uma continuação em cinza aparece no cursor. Pressione <
 
 Peça uma continuação quando quiser com <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> ou pelo menu de contexto (o cursor precisa estar no fim de um parágrafo): você recebe uma continuação mais longa, com até três alternativas, e <kbd>Option</kbd>+<kbd>[</kbd> / <kbd>Option</kbd>+<kbd>]</kbd> passam de uma para outra.
 
-Em **Ajustes > Moxie AI > Assistência de escrita**, você pode escolher um **Tom do autocompletar** (Seguir o documento / Formal / Informal / Acadêmico / Conciso). Quando o documento pertence a um projeto com perfil de estilo ou biblioteca (veja **Personalize a Moxie AI**, mais abaixo), o autocompletar também segue esses arquivos.
+Em **Ajustes > Moxie AI > Perfil de escrita**, você pode escolher um **Tom do autocompletar** (Seguir o documento / Formal / Informal / Acadêmico / Conciso). Quando o documento pertence a um projeto com perfil de estilo ou biblioteca (veja **Personalize a Moxie AI**, mais abaixo), o autocompletar também segue esses arquivos.
 
 ### 2. Verificação gramatical
 
@@ -36,7 +36,7 @@ Possíveis problemas aparecem sublinhados. Passe o ponteiro sobre um deles, ou l
 A conversa completa fica em um painel no lado direito do editor. Abra ou feche o painel com o botão **Moxie AI** (a pena) na ponta direita da barra da janela ou com <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.
 
 - **Uma conversa por documento**: cada aba tem a sua conversa, e trocar de aba troca o painel junto. **Nova conversa**, no cabeçalho do painel, recomeça do zero (se ainda houver edições sem decisão, o app pergunta antes).
-- **Modos**: o campo de mensagem tem dois. **Escrever** trabalha no documento: redige texto novo (uma continuação, um parágrafo ou uma seção nova) e altera o texto que já existe (reescrever, traduzir, cortar). Com texto selecionado, uma mudança nele o substitui, e texto novo vai depois dele. **Revisar** responde, conversa e deixa comentários sem mudar nada. Cada mudança de Escrever é uma proposta que você aceita ou rejeita. O painel começa no modo definido em **Ajustes > Moxie AI > Chat da Moxie AI > Modo padrão**.
+- **Modos**: o campo de mensagem tem dois. **Escrever** trabalha no documento: redige texto novo (uma continuação, um parágrafo ou uma seção nova) e altera o texto que já existe (reescrever, traduzir, cortar). Com texto selecionado, uma mudança nele o substitui, e texto novo vai depois dele. **Revisar** responde, conversa e deixa comentários sem mudar nada. Cada mudança de Escrever é uma proposta que você aceita ou rejeita, exceto o primeiro texto num documento vazio, que entra logo; um documento sem texto também começa em Escrever. O painel começa no modo definido em **Ajustes > Moxie AI > Chat e pesquisa > Modo padrão**.
 - **Menções com @**: digite `@` no campo para escolher um arquivo de texto da pasta do projeto; ele é anexado à mensagem.
 - **Anexar arquivos**: o botão **+** à esquerda do campo anexa à mensagem um ou mais arquivos: um PDF, um documento do Word, uma apresentação do PowerPoint, uma planilha, um livro EPUB, um arquivo RTF ou HTML, qualquer arquivo de texto ou de código, um arquivo zip ou uma imagem (PNG, JPEG, GIF, WebP, BMP, TIFF e, no Mac, HEIC e AVIF). Cada arquivo é copiado para a pasta temporária própria da conversa, nunca para as suas pastas, e a Moxie AI pode lê-lo ali de novo por inteiro. Os documentos são convertidos em texto no seu computador e vão dentro da mensagem; um documento longo é enviado só em parte, o anexo mostra “(parcial)” e a Moxie AI lê o resto quando precisa. Um arquivo zip é descompactado ali e seus arquivos são listados. As imagens são convertidas para um formato que qualquer serviço lê, reduzidas quando são muito grandes e enviadas como imagens de verdade aos provedores que conseguem vê-las (os que não conseguem avisam na hora, em vez de descartá-las sem dizer nada).
 - **Modelo**: o botão entre os controles do campo mostra o modelo para o qual vai a sua próxima mensagem; clique nele para trocar por outro modelo de qualquer serviço que você configurou em **Ajustes > Moxie AI**. Com um só modelo configurado, ele apenas mostra o nome.
@@ -53,11 +53,11 @@ A conversa completa fica em um painel no lado direito do editor. Abra ou feche o
 Pressione <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> (ou clique com o botão direito > Perguntar à IA…) para abrir uma pequena barra de chat logo abaixo do parágrafo em que você está. Ela fica dentro do documento e empurra o texto seguinte para baixo, em vez de cobri-lo. Se havia texto selecionado quando você a abriu, a seleção vai junto. A Pergunta rápida abre no modo **Escrever**, porque normalmente é aberta sobre um trecho que você quer mudar (“encurte isto”); Revisar está a um clique, no seletor de modo.
 
 - **O atalho de novo**: pressionar <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> com a barra aberta leva o cursor para o campo dela; pressionar mais uma vez, a partir do campo, fecha a barra. <kbd>Esc</kbd> em qualquer ponto da barra também a fecha, e o cursor volta ao documento. Se ainda houver edições sem decisão, o app pergunta antes de fechar a barra (ou de começar uma nova conversa).
-- A Pergunta rápida tem a sua própria conversa curta, separada da do painel e não salva no histórico. Ela abre mesmo com o painel aberto. **Continuar na conversa completa** (o botão no canto dela) passa a conversa para o painel de IA, onde ela segue e fica salva. Ative **Ajustes > Moxie AI > Avançado > Abrir conversas completas em uma janela separada** para mandá-la a uma janela separada.
+- A Pergunta rápida tem a sua própria conversa curta, separada da do painel e não salva no histórico. Ela abre mesmo com o painel aberto. **Continuar na conversa completa** (o botão no canto dela) passa a conversa para o painel de IA, onde ela segue e fica salva. Ative **Ajustes > Moxie AI > Chat e pesquisa > Abrir conversas completas em uma janela separada** para mandá-la a uma janela separada.
 
 ### 5. Edições no documento
 
-O chat nunca escreve direto no seu documento. Quando você pede a um provedor com chamada de ferramentas que altere o documento, cada alteração é uma proposta mostrada exatamente onde entraria: o texto removido aparece riscado e o texto novo aparece como uma inserção em verde. Nada muda no documento até você aceitar, e <kbd>Cmd</kbd>+<kbd>Z</kbd> desfaz uma edição aceita de uma só vez.
+O chat nunca escreve direto no seu documento. A única exceção é o primeiro texto escrito num documento vazio: ele entra à medida que é escrito (Desfazer o transforma de volta numa proposta). Quando você pede a um provedor com chamada de ferramentas que altere o documento, cada alteração é uma proposta mostrada exatamente onde entraria: o texto removido aparece riscado e o texto novo aparece como uma inserção em verde. Nada mais muda no documento até você aceitar, e <kbd>Cmd</kbd>+<kbd>Z</kbd> desfaz uma edição aceita de uma só vez.
 
 - **Aceitar / Rejeitar**: pela barra flutuante ao lado da edição, pelo cartão da proposta no painel ou pelo teclado: <kbd>Cmd</kbd>+<kbd>Return</kbd> aceita, e <kbd>Cmd</kbd>+<kbd>Delete</kbd> com o cursor sobre a edição rejeita. Várias propostas na mesma resposta aparecem em prévia ao mesmo tempo; passe de uma para outra com ‹› e use Aceitar todas / Rejeitar todas.
 - **Motivos**: cada cartão de proposta diz por que a Moxie AI fez aquela alteração.
@@ -69,7 +69,7 @@ O chat nunca escreve direto no seu documento. Quando você pede a um provedor co
 
 ### 6. Imagens
 
-A Moxie AI pode criar uma imagem para o seu documento assim que você escolher um **Modelo de imagem** em **Ajustes > Moxie AI**. Até lá ele fica em **Nenhum**, porque cada imagem custa um pouco no serviço. Escolha um serviço e um modelo: OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow ou qualquer endpoint compatível com OpenAI. Se você já usa esse serviço no chat, a chave dele é reaproveitada; senão, os Ajustes pedem uma.
+A Moxie AI pode criar uma imagem para o seu documento assim que você escolher um **Modelo de imagem** em **Ajustes > Moxie AI > Imagens**. Até lá ele fica em **Nenhum**, porque cada imagem custa um pouco no serviço. Escolha um serviço e um modelo: OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow ou qualquer endpoint compatível com OpenAI. Se você já usa esse serviço no chat, a chave dele é reaproveitada; senão, os Ajustes pedem uma.
 
 - Peça no modo Escrever ("adicione uma imagem do porto depois do primeiro parágrafo"), ou clique com o botão direito num parágrafo e escolha **Ilustrar este parágrafo**.
 - A imagem chega como uma proposta no lugar, como qualquer inserção. Nada é salvo até você aceitar: aí ela é salva como **Ajustes > Imagens** diz para uma imagem colada e inserida como imagem Markdown. Rejeitar não deixa nada.
@@ -78,7 +78,7 @@ A Moxie AI pode criar uma imagem para o seu documento assim que você escolher u
 
 ### 7. Busca na web
 
-Ative o botão **Busca na web** ao lado do campo de texto (ou **Ajustes > Moxie AI > Chat da Moxie AI > Busca na web** para que comece ativado) e a Moxie AI pesquisa na web quando um pedido precisa de fatos atuais ou de que ela não tem certeza. Ela também pode ler uma página cujo endereço você colar.
+Ative o botão **Busca na web** ao lado do campo de texto (ou **Ajustes > Moxie AI > Chat e pesquisa > Busca na web** para que comece ativado) e a Moxie AI pesquisa na web quando um pedido precisa de fatos atuais ou de que ela não tem certeza. Ela também pode ler uma página cujo endereço você colar.
 
 - **Quem busca**: os modelos que buscam sozinhos — OpenAI, Claude, Grok, OpenRouter, Groq, Qwen e Zhipu GLM — usam a própria busca. Com qualquer outro modelo (DeepSeek, Gemini, Mistral, Kimi, modelos locais, endpoints personalizados), quem busca é a Moxie, com o **Serviço de busca** escolhido em Busca na web nos Ajustes: **Automático** usa uma chave da DeepSeek, Zhipu ou Kimi que você já salvou para o chat; ou escolha Bocha, Tavily, Brave Search ou Exa e cole a chave dele, ou SearXNG e informe o endereço do seu próprio servidor. A linha mostra para onde vão as suas buscas. Sem nada com que buscar, o botão mostra um ponto vermelho.
 - **Fontes**: a resposta cita o que encontrou como [1], [2] e lista essas páginas embaixo; clique em uma para abri-la no navegador. Os números continuam os mesmos durante toda a conversa.
@@ -123,7 +123,7 @@ O menu do projeto cria a pasta `.moxie/` e os arquivos dela na primeira vez que 
 - Digitar `@` no campo do chat anexa um dos arquivos dela à sua mensagem.
 - A pasta `.moxie/` dela guarda o perfil de estilo, a biblioteca e as instruções de escrita do projeto.
 
-A barra abaixo do cabeçalho do painel de IA mostra o nome da pasta do projeto; clique nele para abrir o **menu do projeto**. Quando o seu material de referência não está ao lado do rascunho, use **Escolher pasta do projeto…** nesse menu (ou **Ajustes > Moxie AI > Pasta do projeto**). A pasta escolhida vale para todos os documentos, inclusive rascunhos não salvos, até você escolher **Não usar pasta de projeto**.
+A barra abaixo do cabeçalho do painel de IA mostra o nome da pasta do projeto; clique nele para abrir o **menu do projeto**. Quando o seu material de referência não está ao lado do rascunho, use **Escolher pasta do projeto…** nesse menu (ou **Ajustes > Moxie AI > Perfil de escrita > Pasta do projeto**). A pasta escolhida vale para todos os documentos, inclusive rascunhos não salvos, até você escolher **Não usar pasta de projeto**.
 
 > [!TIP]
 > Seu rascunho está em `tese/rascunhos/` e as notas das entrevistas em `tese/pesquisa/`? Escolha `tese/` como pasta do projeto, e a Moxie AI poderá ler `pesquisa/entrevistas.md` enquanto você trabalha em `rascunhos/capitulo-2.md`.
@@ -175,7 +175,7 @@ Você não precisa anexar entradas. Uma entrada com `include: detected` (o padr�
 
 **Instruções de escrita são regras fixas enviadas em toda conversa**: do que se trata o projeto, em que idioma responder, grafias e termos, o que a Moxie AI deve sempre ou nunca fazer. Elas ficam em arquivos chamados `agent.md`, em dois níveis:
 
-- **Global**, para todos os documentos: **Ajustes > Moxie AI > Instruções de escrita (agent.md) > Editar agent.md**.
+- **Global**, para todos os documentos: **Ajustes > Moxie AI > Perfil de escrita > Instruções de escrita (agent.md) > Editar agent.md**.
 - **Projeto**, para os documentos de um projeto: `.moxie/agent.md`, que se abre com **Editar instruções de escrita do projeto**, no menu do projeto.
 
 Os dois abrem em uma aba e começam com um breve guia em comentários. Quando os dois existem, a Moxie AI recebe ambos (primeiro as instruções globais, depois as do projeto) e, onde eles divergem, valem as do projeto.
@@ -195,13 +195,13 @@ As instruções de escrita valem só para as conversas. O autocompletar não as 
 - **Este projeto**: o que é sobre esta obra, em `projects/<projeto>/memory/` na pasta de configuração global (a Moxie a guarda ali, não na sua pasta); fatos sobre pessoas, lugares e termos vão para a biblioteca.
 - **Para todos os projetos**: os seus hábitos gerais, em `memory/` na pasta de configuração global. Sem pasta do projeto, tudo vai para cá.
 
-A aba **Projeto** do painel de IA lista tudo em **Memória**, com quando e em qual conversa cada item foi lembrado: **Editar** abre, **Apagar** remove. De tempos em tempos, a Moxie AI organiza a memória, juntando memórias que dizem a mesma coisa e descartando uma regra que outra mais nova anulou; o que ela descartou fica em **Esquecido recentemente**, para você recuperar. As suas próprias instruções de escrita vencem quando as duas discordam, e a Moxie AI nunca altera o seu `agent.md` nem o seu perfil de estilo. Quando há memórias demais para enviar, as mais antigas ficam de fora e a aba Projeto avisa. **Ajustes > Moxie AI > Lembrar automaticamente** desativa o recurso.
+O botão **Projeto e memória** do painel de IA lista tudo em **Memória**, com quando e em qual conversa cada item foi lembrado: **Editar** abre, **Apagar** remove. De tempos em tempos, a Moxie AI organiza a memória, juntando memórias que dizem a mesma coisa e descartando uma regra que outra mais nova anulou; o que ela descartou fica em **Esquecido recentemente**, para você recuperar. As suas próprias instruções de escrita vencem quando as duas discordam, e a Moxie AI nunca altera o seu `agent.md` nem o seu perfil de estilo. Quando há memórias demais para enviar, as mais antigas ficam de fora e a visão Projeto e memória avisa. **Ajustes > Moxie AI > Chat e pesquisa > Lembrar automaticamente** desativa o recurso.
 
 **Também aprende com as suas escolhas de revisão.** Quando você recusa várias vezes o mesmo tipo de alteração — 「」 trocadas por “”, uma palavra trocada por outra, frases divididas, uma vírgula de Oxford acrescentada —, a Moxie AI oferece, ao fim da revisão, lembrar isso como requisito: **Lembrar** guarda em **Memória**, **Agora não** espera por mais casos e **Não perguntar mais** deixa de perguntar sobre esse tipo. Pergunta no máximo uma vez por dia, e nada é guardado sem o seu clique, também com Lembrar automaticamente desligado. O que conta é só uma nota curta dos tipos de alteração que você aceitou ou recusou, guardada neste computador junto às suas memórias e nunca enviada.
 
 ### Normas de escrita
 
-**Ajustes > Moxie AI > Assistência de escrita > Normas de escrita** define quais regras de pontuação, espaços e números o Moxie AI e a verificação gramatical seguem. **Automático** aplica a norma nacional quando o idioma tem uma (para o português, a norma brasileira; para o japonês, a JTF); nos outros casos, segue o que o seu documento já faz com mais frequência e aponta só as inconsistências. Ao escolher um perfil, como **Portugal** ou **Brasil · Documentos oficiais**, os documentos nesse idioma passam a seguir esse perfil.
+**Ajustes > Moxie AI > Perfil de escrita > Normas de escrita** define quais regras de pontuação, espaços e números o Moxie AI e a verificação gramatical seguem. **Automático** aplica a norma nacional quando o idioma tem uma (para o português, a norma brasileira; para o japonês, a JTF); nos outros casos, segue o que o seu documento já faz com mais frequência e aponta só as inconsistências. Ao escolher um perfil, como **Portugal** ou **Brasil · Documentos oficiais**, os documentos nesse idioma passam a seguir esse perfil.
 
 Um projeto pode ter a própria escolha: adicione uma linha `conventions:` entre as duas linhas `---` no início do perfil de estilo (`.moxie/style.md`). Nos documentos desse projeto, ela vale mais que o ajuste.
 
@@ -213,7 +213,7 @@ conventions: zh-Hans-CN/fiction, en-GB/govuk
 
 ### A pasta de configuração global
 
-**A pasta de configuração global guarda o que vale para todos os documentos**: o seu `agent.md` global. Ela pertence ao app, não a um projeto; **Ajustes > Moxie AI > Pasta de configuração global > Mostrar** a mostra.
+**A pasta de configuração global guarda o que vale para todos os documentos**: o seu `agent.md` global. Ela pertence ao app, não a um projeto; **Ajustes > Moxie AI > Avançado > Pasta de configuração global > Mostrar** a mostra.
 
 ```
 agent/                ← a pasta de configuração global

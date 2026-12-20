@@ -224,6 +224,57 @@ test("an edit the backend refused never stays on screen", async ({ page }) => {
   await expect(doc).toContainText("Alpha line one.");
 });
 
+test("a reply in flight keeps New, History and pop-out disabled until it finishes", async ({
+  page,
+}) => {
+  await openApp(page, {
+    settings: { language: "en" },
+    storage: { "moxie-agent-panel-open": "1" },
+  });
+  await pasteMarkdown(page, "Alpha line one.");
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __TAURI_INTERNALS__: {
+        invoke: (cmd: string, args?: unknown) => Promise<unknown>;
+      };
+      __finishAgentReply?: () => void;
+    };
+    const internals = w.__TAURI_INTERNALS__;
+    const original = internals.invoke;
+    internals.invoke = (cmd, args) => {
+      if (cmd !== "ai_agent_message") return original(cmd, args);
+      const { message } = args as { message: string };
+      return new Promise((resolve) => {
+        w.__finishAgentReply = () =>
+          resolve([
+            { kind: "User", text: message },
+            { kind: "Assistant", text: "Kept the reply." },
+          ]);
+      });
+    };
+  });
+  const panel = page.locator(".agent-panel-view");
+  const composer = panel.locator("textarea");
+  await composer.fill("Keep this reply");
+  await composer.press("Enter");
+  await expect(
+    panel.getByRole("button", { name: "New conversation" }),
+  ).toBeDisabled();
+  await expect(panel.getByRole("button", { name: "History" })).toBeDisabled();
+  await expect(
+    panel.getByRole("button", { name: "Open in a separate window" }),
+  ).toBeDisabled();
+  await page.evaluate(() =>
+    (
+      window as unknown as { __finishAgentReply?: () => void }
+    ).__finishAgentReply?.(),
+  );
+  await expect(panel).toContainText("Kept the reply.");
+  await expect(
+    panel.getByRole("button", { name: "New conversation" }),
+  ).toBeEnabled();
+});
+
 test("the empty-document hint gives way to text the AI is writing", async ({
   page,
 }) => {

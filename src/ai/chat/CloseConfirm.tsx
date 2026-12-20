@@ -1,3 +1,6 @@
+import { useEffect, useRef } from "react";
+import { announce } from "../../ui/announce";
+
 export interface CloseConfirmLabels {
   /** Close prompt while edits are pending; "{n}" is how many. */
   closeConfirm: string;
@@ -21,11 +24,21 @@ export function CloseConfirmBar({
   onClose: () => void;
   onCancel: () => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const message = labels.closeConfirm.replace("{n}", String(pendingCount));
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+    announce(message);
+  }, [message]);
   return (
-    <div className="inline-chat-confirm">
-      <span className="inline-chat-confirm-message">
-        {labels.closeConfirm.replace("{n}", String(pendingCount))}
-      </span>
+    <div
+      ref={ref}
+      className="inline-chat-confirm"
+      role="group"
+      aria-label={message}
+      tabIndex={-1}
+    >
+      <span className="inline-chat-confirm-message">{message}</span>
       <div className="inline-chat-confirm-actions">
         <button
           className="inline-chat-action inline-chat-action-primary"

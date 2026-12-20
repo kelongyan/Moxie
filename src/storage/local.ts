@@ -14,6 +14,8 @@ export const LOCAL_KEYS = {
   deepThinking: "moxie-agent-deep-thinking",
   /** The Agent mode last picked, with the default it was picked under. */
   lastMode: "moxie-agent-last-mode",
+  /** The writing brief sent with Write messages until cleared. */
+  writingBrief: "moxie-writing-brief",
   /** A provider's last fetched model list, by provider id. */
   fetchedModels: (provider: string) => `moxie-fetched-models:${provider}`,
   /** Where each file was last being read. */

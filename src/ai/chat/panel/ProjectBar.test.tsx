@@ -69,9 +69,15 @@ describe("ProjectBar", () => {
     expect(screen.getByText(t.projectTooBroad)).toBeInTheDocument();
   });
 
-  it("says nothing for a lone document with no folder open", async () => {
+  it("offers the folder, global instructions and settings for a lone document", async () => {
     render(<ProjectBar docPath="/Users/me/Downloads/draft.md" />);
     await act(async () => answer({ ...workspace(null), root_source: "none" }));
     expect(screen.queryByText(t.projectTooBroad)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: t.projectOpenGlobalInstructions }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t.writingStarterConnectAction }),
+    ).toBeInTheDocument();
   });
 });

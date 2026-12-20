@@ -29,7 +29,7 @@ Project Folder (Settings row)
 Writing Instructions (agent.md)
 Edit agent.md
 Writing conventions (Settings row)
-Writing Assistance (Settings section)
+Writing profile (Settings section)
 Enable AI completion
 Completion tone
 Write

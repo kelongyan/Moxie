@@ -130,7 +130,7 @@ const MODE_LINES: Record<
     {
       mode: "review",
       name: "Review",
-      line: "Get more suggestions",
+      line: "Ask a question, or switch to Write to start the document.",
     },
     {
       mode: "research",
@@ -147,7 +147,7 @@ const MODE_LINES: Record<
     {
       mode: "review",
       name: "审阅",
-      line: "提出更多建议",
+      line: "可以直接提问，或切换到写作模式开始写这篇文档。",
     },
     {
       mode: "research",

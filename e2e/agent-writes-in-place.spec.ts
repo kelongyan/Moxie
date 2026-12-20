@@ -335,3 +335,117 @@ test("a document with text keeps the Settings default mode in the panel", async 
     .getByRole("combobox", { name: "Mode" });
   await expect(picker.locator(".mode-picker-value")).toHaveText("Review");
 });
+
+test("the empty panel offers writing starters that fill the composer", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __devInvokeResults: unknown }).__devInvokeResults =
+      { codex_auth_status: { configured: true } };
+  });
+  await openPanel(page);
+  await expect(page.locator(".agent-panel-empty-hint")).toContainText(
+    "writes it into the document",
+  );
+  const starters = page.locator(".agent-panel-empty-starter");
+  await expect(starters).toHaveText([
+    "Outline a piece",
+    "Write an opening",
+    "Continue a draft",
+    "Rewrite a passage",
+  ]);
+  await starters.first().click();
+  await expect(composer(page)).toHaveValue("Outline a piece: ");
+  await expect(composer(page)).toBeFocused();
+});
+
+test("an unconnected provider offers the way to AI Settings", async ({
+  page,
+}) => {
+  await openPanel(page);
+  await expect(page.locator(".agent-panel-empty-connect")).toContainText(
+    "Connect an AI provider in Settings",
+  );
+  await expect(
+    page
+      .locator(".agent-panel-empty-connect")
+      .getByRole("button", { name: "Open AI Settings" }),
+  ).toBeVisible();
+});
+
+test("the writing brief travels with a Write message", async ({ page }) => {
+  await openPanel(page);
+  await mockInvoke(page, {
+    ai_agent_message: [
+      { kind: "User", text: "go" },
+      { kind: "Assistant", text: "Done." },
+    ],
+  });
+  await page.locator(".inline-chat-brief").click();
+  const brief = page.locator(".writing-brief");
+  await expect(brief).toBeVisible();
+  await brief.getByLabel("Audience").fill("new readers");
+  await brief.getByLabel("Length").fill("300 words");
+  await brief.getByLabel("Tone").fill("warm");
+  await brief.getByLabel("Format or template").fill("blog post");
+  await brief.getByLabel("Outline first").check();
+  await brief.getByRole("button", { name: "Done" }).click();
+  await expect(brief).toHaveCount(0);
+  await send(page, "Write about tides");
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const calls = (
+          window as unknown as {
+            __devInvokeCalls?: { cmd: string; message?: string }[];
+          }
+        ).__devInvokeCalls;
+        return calls?.filter((c) => c.cmd === "ai_agent_message").at(-1)
+          ?.message;
+      }),
+    )
+    .toContain("<writing-brief>");
+  const message = await page.evaluate(() => {
+    const calls = (
+      window as unknown as {
+        __devInvokeCalls?: { cmd: string; message?: string }[];
+      }
+    ).__devInvokeCalls;
+    return calls?.filter((c) => c.cmd === "ai_agent_message").at(-1)?.message;
+  });
+  expect(message).toContain("Audience: new readers");
+  expect(message).toContain("Length: 300 words");
+  expect(message).toContain("Tone: warm");
+  expect(message).toContain("Format: blog post");
+  expect(message).toContain("first propose only a short outline");
+});
+
+test("an automatic landing reads as written, not as a proposal to review", async ({
+  page,
+}) => {
+  await openPanel(page);
+  await mockInvoke(page, {
+    ai_agent_message: [
+      { kind: "User", text: "Start a story" },
+      {
+        kind: "ToolCall",
+        call_id: "p1",
+        name: "propose_edit",
+        arguments: JSON.stringify({
+          action: "append",
+          text: "The keeper woke before dawn.",
+        }),
+      },
+      { kind: "ToolResult", call_id: "p1", output: "Edit proposed" },
+      { kind: "Assistant", text: "Started it." },
+    ],
+  });
+  await send(page, "Start a story");
+  await expect(page.locator(`${editor} p`)).toHaveText(
+    "The keeper woke before dawn.",
+  );
+  await expect(page.locator(".review-bar")).toHaveCount(0);
+  await expect(page.locator(".agent-proposal-status").last()).toContainText(
+    "Written into the document",
+  );
+});

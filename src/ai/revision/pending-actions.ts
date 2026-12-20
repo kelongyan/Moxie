@@ -212,7 +212,7 @@ export function makePendingActions(env: PendingEnv) {
     /** The proposal's text with only some of its sentence changes kept,
      *  composed against the target the preview resolved. */
     textOverride?: string,
-    options?: { reveal?: boolean },
+    options?: { reveal?: boolean; outcome?: "written" },
   ): boolean => {
     if (textOverride === undefined) {
       let pictures: EditProposal | null = null;
@@ -226,8 +226,9 @@ export function makePendingActions(env: PendingEnv) {
       });
       if (pictures) return acceptPictures(callId, pictures);
     }
-    // A text of the caller's own says nothing about which changes it took.
-    const learn = textOverride === undefined;
+    // A text of the caller's own says nothing about which changes it took;
+    // nor does a landing nobody decided (the AI writing into an empty doc).
+    const learn = textOverride === undefined && options?.outcome !== "written";
     const outcome = { current: null as AcceptOutcome | null };
     env.run((ctx) => {
       settle(ctx.get(editorViewCtx), [callId], () => {
@@ -270,7 +271,7 @@ export function makePendingActions(env: PendingEnv) {
     env.setStatuses((prev) =>
       recordStatuses(prev, [callId], {
         type: "decided",
-        outcome: ok ? "accepted" : "invalid",
+        outcome: ok ? (options?.outcome ?? "accepted") : "invalid",
       }),
     );
     return ok;
@@ -285,7 +286,7 @@ export function makePendingActions(env: PendingEnv) {
   /** Applies the AI's writing into an empty document, which landed as it was
    *  written: the writer didn't decide, so nothing is announced as decided. */
   const acceptWrittenInPlace = (callId: string): boolean =>
-    applyAccept(callId, undefined, { reveal: false });
+    applyAccept(callId, undefined, { reveal: false, outcome: "written" });
 
   /** Takes a proposal off the document as rejected. `learn`: the writer
    *  rejected it, rather than a newer request, a refusal or a stop. */

@@ -27,6 +27,7 @@ export function AgentPanelView({
   memory,
   tab,
   onTabChange: setTab,
+  busy = false,
   children,
 }: {
   labels: AgentPanelLabels;
@@ -42,6 +43,9 @@ export function AgentPanelView({
    *  another document's editor. */
   tab: AgentPanelTab;
   onTabChange: (tab: AgentPanelTab) => void;
+  /** A reply is arriving: starting over, switching history or detaching
+   *  would drop it, so those header actions wait. */
+  busy?: boolean;
   children: ReactNode;
 }) {
   const showingMemory = tab === "memory" && !!memory;
@@ -70,6 +74,7 @@ export function AgentPanelView({
         <IconButton
           className="inline-chat-header-button"
           label={labels.newConversation}
+          disabled={busy}
           onClick={() => {
             setTab("chat");
             onNewConversation();
@@ -81,6 +86,7 @@ export function AgentPanelView({
           <IconButton
             className="inline-chat-header-button"
             label={labels.popOut}
+            disabled={busy}
             onClick={onPopOut}
           >
             <DetachIcon />

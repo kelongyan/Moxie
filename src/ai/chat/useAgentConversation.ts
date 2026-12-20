@@ -20,6 +20,12 @@ import { imageModelOf } from "../image-models";
 import type { DocumentSnapshot } from "../doc-markdown";
 import { insertTurns, memoryTurns, passExchange } from "./memory-pass";
 import { useNextMessage } from "./next-message";
+import {
+  conversationOptions,
+  rememberConversationOptions,
+} from "./conversation-options";
+import { mergeConversationTurns } from "./conversation-merge";
+import { explainAiError } from "../error-messages";
 
 export interface AgentRequestOptions {
   mode: AgentMode;
@@ -109,12 +115,19 @@ export function useAgentConversation(
     searxngUrl: settings.searxngUrl,
   });
   const [error, setError] = useState<string | null>(null);
+  const finishReason = useRef<"done" | "stopped" | "error" | null>(null);
   // A screen reader hears that Moxie AI started and finished, or why it
   // stopped; the reply itself is read in the conversation.
   const wasBusy = useRef(false);
   useEffect(() => {
     if (busy) announce(t.announceAiWriting);
-    else if (wasBusy.current) announce(error ?? t.announceAiDone);
+    else if (wasBusy.current) {
+      if (finishReason.current === "error")
+        announce(explainAiError(error ?? "", t));
+      else if (finishReason.current === "stopped")
+        announce(t.announceAiStopped);
+      else announce(t.announceAiDone);
+    }
     wasBusy.current = busy;
   }, [busy, error, t]);
   const [retryable, setRetryable] = useState<RetryableSend | null>(null);
@@ -160,6 +173,12 @@ export function useAgentConversation(
     const trimmed = message.trim();
     if (!trimmed || busy || !settings.moxieAi) return undefined;
     lastOptionsRef.current = options;
+    finishReason.current = null;
+    rememberConversationOptions(conversationId, {
+      mode: options.mode,
+      webSearch: options.webSearch,
+      thinking: options.thinking,
+    });
     next.clear();
     setBusy(true);
     setError(null);
@@ -224,12 +243,14 @@ export function useAgentConversation(
       setHistory((prev) => [...prev, ...newTurns]);
       void rememberAfter([...history, ...newTurns], at + newTurns.length);
       next.suggestAfter([...history, ...newTurns]);
+      finishReason.current = "done";
       return newTurns;
     } catch (err) {
       if (generation !== generationRef.current) return undefined;
       // A user-initiated stop() isn't a failure: no error, nothing to retry.
       // What already streamed enters history as a completed exchange would.
       if (err instanceof IpcError && err.cause === AI_CANCELLED) {
+        finishReason.current = "stopped";
         const partial = streamingRef.current;
         const extra = stoppedTurnsRef.current?.() ?? [];
         let kept = keepCancelledTurns(
@@ -250,6 +271,7 @@ export function useAgentConversation(
         return kept;
       }
       setError(errorText(err));
+      finishReason.current = "error";
       setRetryable({ document, message: trimmed, images, options });
       return undefined;
     } finally {
@@ -326,13 +348,18 @@ export function useAgentConversation(
    *  `reset` and `restore` so neither misses a step. */
   function load(id: string, turns: AgentTurn[]) {
     generationRef.current += 1;
-    if (requestIdRef.current) void ai.cancelAgentMessage(requestIdRef.current);
+    if (requestIdRef.current) {
+      finishReason.current = "stopped";
+      void ai.cancelAgentMessage(requestIdRef.current);
+    }
     requestIdRef.current = null;
     setConversationId(id);
     setHistory(turns);
     setThoughts({});
     setStreaming(null);
     setBusy(false);
+    // The options belong to the conversation that was live before.
+    lastOptionsRef.current = null;
     setError(null);
     setRetryable(null);
     next.clear();
@@ -349,6 +376,17 @@ export function useAgentConversation(
     load(id, turns);
   }
 
+  /** A detached window closed and handed the same conversation back. The
+   *  editor may have kept a copy while it was away, so merge rather than
+   *  replace it. */
+  function reembed(id: string, turns: AgentTurn[]) {
+    if (id !== conversationId) {
+      load(id, turns);
+      return;
+    }
+    setHistory((prev) => mergeConversationTurns(prev, turns));
+  }
+
   return {
     // Exposed so a conversation can move between windows without being
     // re-saved under a new id each hop.
@@ -359,7 +397,8 @@ export function useAgentConversation(
     busy,
     error,
     retryable,
-    lastOptions: () => lastOptionsRef.current,
+    lastOptions: () =>
+      lastOptionsRef.current ?? conversationOptions(conversationId),
     /** What the writer will probably say next, most likely first. */
     suggestions: next.suggestions,
     send,
@@ -367,6 +406,7 @@ export function useAgentConversation(
     retry,
     reset,
     restore,
+    reembed,
     /** Adds turns made outside a request (a paper's card and proposal) to
      *  the end of the history; a request in flight is left alone. */
     append: (turns: AgentTurn[]) => setHistory((prev) => [...prev, ...turns]),

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { prepareList, rankList } from "../../utils/list-filter";
 import { ai } from "../../platform/ipc";
 import { ComposerPicker } from "./ComposerPicker";
@@ -12,9 +13,12 @@ import {
   CloseIcon,
   GenericFileIcon,
   ImageFileIcon,
+  ListViewIcon,
   PlusIcon,
 } from "../../ui/icons";
 import { ComposerToggles, KindChip } from "./ComposerTools";
+import { WritingBriefPanel } from "./WritingBriefPanel";
+import { briefIsSet, useWritingBrief, withBrief } from "./writing-brief";
 import { ModeAndModelPicker, ModePicker, type ModeChoice } from "./ModePicker";
 import { Tooltip } from "../../ui/Tooltip";
 import { FollowUpChips } from "./FollowUpChips";
@@ -29,6 +33,7 @@ import {
   useSelectionChip,
 } from "./useComposerState";
 import {
+  defaultBriefLabels,
   defaultPickerLabels,
   FILE_LIMIT,
   type ChatComposerProps,
@@ -73,6 +78,7 @@ export function ChatComposer({
   busy,
   labels,
   defaultMode,
+  freshDocument = false,
   carryMode = false,
   tourMode = null,
   selectionChip,
@@ -109,9 +115,14 @@ export function ChatComposer({
     tourMode,
     carryMode,
     defaultMode,
+    freshDocument,
+    conversationId: conversation,
     offered: modeValues,
     onModeChange,
   });
+  const [brief, setBrief] = useWritingBrief();
+  const [briefOpen, setBriefOpen] = useState(false);
+  const briefLabels = labels.brief ?? defaultBriefLabels();
   const options = useRequestOptions(defaultWebSearch, compact);
   const webSearch = options.webSearch;
   const thinking = options.thinking;
@@ -183,7 +194,7 @@ export function ChatComposer({
       onResearch(typed, attachments);
       return;
     }
-    const message = typed;
+    const message = mode === "write" ? withBrief(typed, brief) : typed;
     // While a reply is coming the message joins the queue.
     if (!message) return;
     setInput("");
@@ -342,7 +353,11 @@ export function ChatComposer({
                     </span>
                   )}
                   <button
+                    type="button"
                     className="inline-chat-attachment-remove"
+                    aria-label={(
+                      labels.attachmentRemove ?? "Remove {name}"
+                    ).replace("{name}", file.name)}
                     onClick={() =>
                       setAttachments((prev) => prev.filter((_, j) => j !== i))
                     }
@@ -353,13 +368,21 @@ export function ChatComposer({
               ))}
             </div>
           )}
+          {briefOpen && !compact && mode === "write" && (
+            <WritingBriefPanel
+              labels={briefLabels}
+              brief={brief}
+              onChange={setBrief}
+              onClose={() => setBriefOpen(false)}
+            />
+          )}
           <textarea
             ref={inputRef}
             className={`inline-chat-input${offered ? " inline-chat-input-suggested" : ""}`}
             rows={1}
             placeholder={
               offered
-                ? `${offered}  (${labels.suggestionTab})`
+                ? `${offered}  (${phone ? (labels.suggestionTap ?? labels.suggestionTab) : labels.suggestionTab})`
                 : mode === "research"
                   ? labels.researchPlaceholder
                   : labels.placeholder
@@ -389,6 +412,24 @@ export function ChatComposer({
                 </button>
               </Tooltip>
             )}
+            {mode === "research" && !kind && kinds.length > 0 && (
+              <select
+                className="inline-chat-kind"
+                aria-label={labels.researchKindLabel ?? "Paper type"}
+                value={kinds[0].key}
+                onChange={(event) => {
+                  kinds
+                    .find((choice) => choice.key === event.target.value)
+                    ?.pick();
+                }}
+              >
+                {kinds.map((choice) => (
+                  <option key={choice.key} value={choice.key}>
+                    {choice.label}
+                  </option>
+                ))}
+              </select>
+            )}
             {kind && <KindChip kind={kind} holdFocus={holdFocus} />}
             {/* A paper does its own searching and thinking. */}
             {!compact && mode !== "research" && (
@@ -397,6 +438,21 @@ export function ChatComposer({
                 options={options}
                 holdFocus={holdFocus}
               />
+            )}
+            {!compact && mode === "write" && (
+              <Tooltip text={briefLabels.title} side="above">
+                <button
+                  type="button"
+                  className={`inline-chat-toggle inline-chat-brief${briefOpen ? " is-active" : ""}`}
+                  aria-label={briefLabels.title}
+                  aria-pressed={briefOpen}
+                  data-set={briefIsSet(brief) || undefined}
+                  {...holdFocus}
+                  onClick={() => setBriefOpen((open) => !open)}
+                >
+                  <ListViewIcon />
+                </button>
+              </Tooltip>
             )}
             {selectedText && !selectionDropped && dockActions === undefined && (
               <span

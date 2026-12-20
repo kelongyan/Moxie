@@ -1,12 +1,14 @@
 import { cachedDocument, type DocumentSnapshot } from "../ai/doc-markdown";
-import { effectiveAgentMode } from "../ai/effective-mode";
-import { MODES } from "../ai/modes";
+import { documentIsEmpty, effectiveAgentMode } from "../ai/effective-mode";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { EditorRunner } from "../editor/useEditorRunner";
 import type { PendingEdits } from "./useEditorProposals";
 import type { useChatContextBridge } from "./useChatContextBridge";
 import { ChatBody } from "../ai/chat/ChatBody";
 import type { SelectionChipHandlers } from "../ai/chat/ChatComposer";
+import type { ChatComposerHandle } from "../ai/chat/composer-types";
+import { WritingStarter } from "../ai/chat/WritingStarter";
+import { useProviderConnected } from "../ai/chat/use-provider-connected";
 import { AgentPanelView } from "../ai/chat/panel/AgentPanelView";
 import { ChatHistoryMenu } from "../ai/chat/ChatHistoryMenu";
 import { reopenConversation } from "../ai/chat/reopen-conversation";
@@ -17,14 +19,14 @@ import { chatLabels } from "../ai/chat/chat-labels";
 import type { AgentConversation } from "../ai/chat/useAgentConversation";
 import type { EditProposal } from "../ai/types";
 import { canDetachChat } from "../platform/capabilities";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   PAPER_GENRES,
   genreLabel,
   type PaperGenreChoice,
 } from "../ai/paper/paper-genres";
 import type { Genre } from "../platform/bindings/ai-paper";
-import { ModeIcon } from "../ai/chat/mode-icons";
+import { emitToThisWindow } from "../platform/menu-events";
 import type { AgentMode, PanelMode, Settings } from "../prefs/SettingsContext";
 import type { Strings } from "../i18n/strings";
 
@@ -92,22 +94,32 @@ export function EditorAgentPanel({
 }) {
   // A document with no content opens in Write: there is nothing to review
   // yet, and the writer opened the panel to have text put there. A document
-  // with content keeps Settings' default mode. Read once, as the mode a
-  // conversation starts in rather than one that follows the document.
-  const [defaultMode] = useState<AgentMode>(() => {
-    const snapshot = run((ctx) =>
-      cachedDocument(ctx, ctx.get(editorViewCtx).state.doc),
-    );
-    return snapshot
-      ? effectiveAgentMode(snapshot, settings.agentDefaultMode)
-      : settings.agentDefaultMode;
-  });
+  // with content keeps Settings' default mode. Read once the editor is
+  // ready, then kept for this conversation - typing later must not flip the
+  // mode, and a late answer replaces the fallback shown while loading.
+  const snapshot = run((ctx) =>
+    cachedDocument(ctx, ctx.get(editorViewCtx).state.doc),
+  );
+  const [opening, setOpening] = useState<{
+    mode: AgentMode;
+    empty: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (opening === null && snapshot)
+      setOpening({
+        mode: effectiveAgentMode(snapshot, settings.agentDefaultMode),
+        empty: documentIsEmpty(snapshot),
+      });
+  }, [opening, snapshot, settings.agentDefaultMode]);
+  const defaultMode: AgentMode = opening?.mode ?? settings.agentDefaultMode;
+  const emptyDocument = opening?.empty ?? false;
   // The composer's mode: the empty state says what the AI will do in it.
   const [mode, setMode] = useState<PanelMode>(defaultMode);
   // Research mode's kind of piece, "auto" for the model's choice; the
   // message sent is its topic.
   const [paperGenre, setPaperGenre] = useState<PaperGenreChoice>("auto");
-  const emptyText = t[MODES[mode].empty];
+  const composer = useRef<ChatComposerHandle | null>(null);
+  const connected = useProviderConnected();
   return (
     <AgentPanelView
       labels={{
@@ -116,14 +128,19 @@ export function EditorAgentPanel({
         popOut: t.agentPanelPopOut,
         project: t.agentTabProject,
       }}
-      onNewConversation={onNewConversation}
+      onNewConversation={() => {
+        setPaperGenre("auto");
+        onNewConversation();
+      }}
       onPopOut={canDetachChat ? onPopOut : undefined}
       history={
         <ChatHistoryMenu
           buttonClassName="inline-chat-header-button"
+          disabled={conversation.busy}
           onReopen={(entry) => void reopenConversation(entry, t)}
         />
       }
+      busy={conversation.busy}
       tab={agentPanel.tab}
       onTabChange={agentPanel.setTab}
       memory={() => (
@@ -137,16 +154,17 @@ export function EditorAgentPanel({
       )}
     >
       {conversation.history.length === 0 && !conversation.busy && (
-        <div className="agent-panel-empty">
-          <span className="agent-panel-empty-mark" aria-hidden="true">
-            <ModeIcon key={mode} mode={mode} />
-          </span>
-          <p className="agent-panel-empty-text" key={mode}>
-            {emptyText}
-          </p>
-        </div>
+        <WritingStarter
+          t={t}
+          mode={mode}
+          emptyDocument={emptyDocument}
+          connected={connected}
+          onDraft={(prompt) => composer.current?.restore(prompt)}
+          onOpenSettings={() => emitToThisWindow("menu-open-settings")}
+        />
       )}
       <ChatBody
+        composerRef={composer}
         document={NO_DOCUMENT}
         selectedText={selectedText}
         selectionIsPicture={selectionIsPicture}
@@ -156,6 +174,7 @@ export function EditorAgentPanel({
         workspaceRoot={settings.agentWorkspaceRoot || null}
         conversation={conversation}
         defaultMode={defaultMode}
+        emptyDocument={emptyDocument}
         tourMode={tourMode}
         defaultWebSearch={settings.enableWebSearch}
         labels={chatLabels(t, settings.language)}

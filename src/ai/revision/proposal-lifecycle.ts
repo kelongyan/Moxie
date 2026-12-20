@@ -27,7 +27,9 @@ export function recordStatus(
     case "dropped":
       return status ?? (event.applied ? "accepted" : "invalid");
     case "back":
-      return status === "accepted" ? null : (status ?? null);
+      return status === "accepted" || status === "written"
+        ? null
+        : (status ?? null);
     case "applied":
       return "accepted";
   }

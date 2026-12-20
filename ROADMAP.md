@@ -31,7 +31,7 @@ It is in release candidates now, on the beta channel - the last version to use t
   small diff. Wikilinks (`[[Note]]`, `[[Note#Heading]]`) open the note, and
   they and `#tags` are kept as written.
   [#234](https://github.com/CatVinci-Studio/Textus/pull/234)
-- **Revise, change by change, as it streams in.** Each changed sentence
+- **Write, change by change, as it streams in.** Each changed sentence
   appears in its place, with its card in the margin and the count in the
   review bar growing as Textus AI writes.
   [#243](https://github.com/CatVinci-Studio/Textus/pull/243)
@@ -84,8 +84,9 @@ says how the two lines work.
 
 ## Recently done
 
-- **Textus 1.1.0**: three ways to work with Textus AI - Write, Review and
-  Revise ([#179](https://github.com/CatVinci-Studio/Textus/pull/179)) - and
+- **Textus 1.1.0**: two ways to work with Textus AI - Write and Review
+  (Revise later folded into Write,
+  [#179](https://github.com/CatVinci-Studio/Textus/pull/179)) - and
   a Textus AI that remembers what you ask for
   ([#180](https://github.com/CatVinci-Studio/Textus/pull/180)), themes made
   in the chat, a new first-run tour

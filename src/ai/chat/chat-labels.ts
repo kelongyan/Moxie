@@ -13,9 +13,22 @@ import type { PanelMode } from "../../prefs/settings-values";
  */
 export function chatLabels(t: Strings, lang: Lang): InlineChatLabels {
   return {
+    brief: {
+      title: t.writingBrief,
+      audience: t.writingBriefAudience,
+      length: t.writingBriefLength,
+      tone: t.writingBriefTone,
+      format: t.writingBriefFormat,
+      outline: t.writingBriefOutline,
+      outlineHint: t.writingBriefOutlineHint,
+      hint: t.writingBriefHint,
+      clear: t.writingBriefClear,
+      done: t.writingBriefDone,
+    },
     placeholder: t.agentInputPlaceholder,
     researchPlaceholder: t.paperTopicPlaceholder,
     suggestionTab: t.composerSuggestionTab,
+    suggestionTap: t.composerSuggestionTap,
     followUps: t.composerFollowUps,
     queued: t.agentQueued,
     queuedPaused: t.agentQueuedPaused,
@@ -43,6 +56,7 @@ export function chatLabels(t: Strings, lang: Lang): InlineChatLabels {
     imageNoModel: t.imageNoModel.replace("{setting}", t.imageModelLabel),
     attachFile: t.agentAttachFile,
     attachmentTruncated: t.chatAttachmentTruncated,
+    attachmentRemove: t.chatAttachmentRemove,
     attachmentNoVision: t.chatAttachmentNoVision,
     selectedChars: (n) => plural(t.chatSelectedChars, n, lang),
     selectedPicture: t.chatSelectedPicture,
@@ -51,6 +65,7 @@ export function chatLabels(t: Strings, lang: Lang): InlineChatLabels {
     proposalStatus: {
       streaming: t.proposalStatusStreaming,
       accepted: t.proposalStatusAccepted,
+      written: t.proposalStatusWritten,
       rejected: t.proposalStatusRejected,
       replaced: t.proposalStatusReplaced,
       invalid: t.proposalStatusInvalid,
@@ -109,6 +124,7 @@ export function chatLabels(t: Strings, lang: Lang): InlineChatLabels {
     modes: modeLabels(t),
     modeLabel: t.chatModeLabel,
     modelLabel: t.chatModelLabel,
+    researchKindLabel: t.researchKindLabel,
     modeAndModelLabel: t.chatModeModelLabel,
     webSearch: t.webSearchLabel,
     deepThinking: t.agentDeepThinking,

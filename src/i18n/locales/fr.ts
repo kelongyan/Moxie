@@ -33,8 +33,31 @@ export default {
   menuToggleAgentPanel: "Panneau IA",
   agentPanelEmptyWrite: "Commencez à écrire",
   agentPanelEmptyReview: "Obtenez plus de suggestions",
+  agentPanelEmptyReviewBlank:
+    "Posez une question ou passez en Écrire pour commencer le document.",
   agentPanelEmptyResearch:
     "Enquêter sur un sujet et le rédiger : grand format, article, fil, brève ou article scientifique",
+  writingBrief: "Consignes d'écriture",
+  writingBriefAudience: "Public",
+  writingBriefLength: "Longueur",
+  writingBriefTone: "Ton",
+  writingBriefFormat: "Format ou modèle",
+  writingBriefOutline: "Plan d'abord",
+  writingBriefOutlineHint:
+    "Recevez un plan court à approuver avant la rédaction du texte complet.",
+  writingBriefHint:
+    "Envoyé avec chaque message d'écriture jusqu'à ce que vous l'effaciez.",
+  writingBriefClear: "Effacer",
+  writingBriefDone: "Terminé",
+  writingStarterHint:
+    "Décrivez ce que vous voulez écrire : Moxie AI l'écrit directement dans le document. Le premier brouillon arrive au fil de l'écriture ; Annuler le retire.",
+  writingStarterOutline: "Ébaucher un plan",
+  writingStarterOpening: "Écrire une ouverture",
+  writingStarterContinue: "Continuer un brouillon",
+  writingStarterRewrite: "Réécrire un passage",
+  writingStarterConnect:
+    "Connectez un fournisseur d'IA dans les Réglages pour commencer à écrire.",
+  writingStarterConnectAction: "Ouvrir les réglages IA",
   aiWorkingCompletion: "Rédaction de la suite…",
   aiWorkingGrammar: "Vérification du paragraphe…",
   noticeCompletionNeedsCaret:
@@ -105,6 +128,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   projectStyleChip: "Style",
   projectLibraryChip: "Bibliothèque {n}",
   projectPickFolder: "Choisir le dossier du projet…",
+  projectOpenGlobalInstructions: "Modifier les consignes d'écriture globales",
   projectNoFolder: "N'utiliser aucun dossier de projet",
   projectReveal: "Afficher dans le gestionnaire de fichiers",
   projectLearnStyle: "Apprendre mon style à partir d'exemples…",
@@ -140,6 +164,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   codeBlockLanguageSearch: "Rechercher un langage",
   announceAiWriting: `${AI_NAME} écrit…`,
   announceAiDone: `${AI_NAME} a terminé.`,
+  announceAiStopped: `${AI_NAME} s’est arrêté.`,
   announceChangesProposed: {
     one: "{n} modification proposée.",
     many: "{n} modifications proposées.",
@@ -205,7 +230,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   reviewNotesPicked: "{n} sélectionnées",
   reviewNotesAskPrefix: "À propos de ces notes :\n{notes}\n",
   reviewNoteAskPrefix: "À propos de votre note «\u00a0{comment}\u00a0»\u00a0: ",
-  agentTabProject: "Projet",
+  agentTabProject: "Projet et mémoire",
   memoryStyle: "Style d'écriture",
   memoryLibrary: "Bibliothèque",
   memoryInstructions: "Instructions d'écriture",
@@ -261,7 +286,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   memoryChipUndone: "Annulé. Ce n'est plus retenu.",
   memoryChipForgot: "Oublié : {text} ({scope})",
   memoryChipRestored: "Annulé. De nouveau mémorisé.",
-  memoryActionFailed: "Cela n'a pas marché. Réessayez dans l'onglet Projet.",
+  memoryActionFailed: "Cela n'a pas marché. Réessayez dans Projet et mémoire.",
   learnSuggestion:
     "Vous avez refusé plusieurs fois {what}. Retenir ceci\u00a0? {rule}",
   learnQuoted: "«\u00a0{text}\u00a0»",
@@ -300,12 +325,13 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   learnNotNow: "Pas maintenant",
   learnNever: "Ne plus demander",
   learnSaved:
-    "Retenu. Vous pouvez le voir ou le supprimer sous Projet, dans le panneau IA.",
+    "Retenu. Vous pouvez le voir ou le supprimer sous Projet et mémoire, dans le panneau IA.",
   learnLabel: "Appris de vos choix de révision",
   suggestNextMessageLabel: "Suggérer le message suivant",
   suggestNextMessageHint:
     "Après chaque réponse, jusqu'à trois choses que vous direz sans doute ensuite s'affichent en boutons au-dessus de la zone de saisie, la plus probable aussi en gris dedans ; un clic l'envoie, Tab reprend celle en gris. Cela coûte une courte requête de plus.",
   composerSuggestionTab: "Tab",
+  composerSuggestionTap: "Touchez",
   composerFollowUps: "Messages suivants suggérés",
   researchSubHelpersLabel:
     "Recherche : confier des parties d’une question à des aides",
@@ -315,7 +341,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   researchCheckClaimsHint:
     "Avant de réviser le brouillon, chaque phrase qui cite une source est comparée aux notes sur cette source, et celle qui en dit plus est réécrite. Plus rigoureux, avec un appel au modèle de plus par section.",
   rememberAutomaticallyLabel: "Retenir automatiquement",
-  rememberAutomaticallyHint: `${AI_NAME} retient ce que vous demandez et votre façon d'écrire pour les conversations suivantes. Consultez-le, modifiez-le ou annulez-le sous Projet, dans le panneau IA. Après chaque réponse, il demande brièvement au même modèle ce qu'il faut garder.`,
+  rememberAutomaticallyHint: `${AI_NAME} retient ce que vous demandez et votre façon d'écrire pour les conversations suivantes. Consultez-le, modifiez-le ou annulez-le sous Projet et mémoire, dans le panneau IA. Après chaque réponse, il demande brièvement au même modèle ce qu'il faut garder.`,
   toolRemember: "Mémorisation",
   agentGeneratingImage: "Création d'une image…",
   toolGenerateImage: "Création d'une image",
@@ -328,7 +354,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
     "Aucune image créée : aucun modèle d’image n’est configuré. Choisissez-en un dans les Réglages, sous « {setting} ».",
   imageSaveFailed: "Impossible d'enregistrer l'image.",
   imageServiceLabel: "Service d’images",
-  imageGenerationGroupLabel: "Création d'images",
+  imageGenerationGroupLabel: "Images",
   imageServiceFollowChat: "Comme le chat ({name})",
   imageServiceFollowChatBare: "Comme le chat",
   imageServiceFollowNoPictures:
@@ -405,6 +431,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   paperOutlineApproving: "Début de la rédaction…",
   paperTopicPlaceholder: "Sujet et lecteurs… (@ fichier, / type de texte)",
   paperGenreAuto: "Choisir pour moi",
+  researchKindLabel: "Type de texte",
   paperGenrePaper: "Article scientifique",
   paperGenreReview: "Revue de littérature",
   paperGenreReport: "Grand format",
@@ -733,9 +760,10 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   agentAttachFile:
     "Joindre des fichiers : documents, PDF, images, code, un zip… n’importe quel fichier",
   chatAttachmentTruncated: "(tronqué)",
+  chatAttachmentRemove: "Retirer {name}",
   chatAttachmentNoVision: `Ce fournisseur ne peut pas lire les images. Changez de fournisseur dans Réglages > ${AI_NAME}, ou joignez plutôt un document.`,
   aiGrammarLabel: "Activer la vérification grammaticale",
-  aiAskLabel: `Discussion avec ${AI_NAME}`,
+  aiAskLabel: "Discussion et recherche",
   aiAskToggleLabel: `Activer la discussion avec ${AI_NAME}`,
   accountLabelTemplate: "Compte {name}",
   accountNotConnected: "Non connecté",
@@ -797,14 +825,18 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   chatModeLabel: "Mode",
   chatModelLabel: "Modèle",
   chatModeModelLabel: "Mode et modèle",
-  agentModeWriteHint: "Écriture et retouches au quotidien, sur-le-champ",
-  agentModeReviewHint: "Relit le document et propose des changements",
+  agentDefaultModeHint:
+    "Réviser est le mode par défaut ; un document sans texte commence en Écrire, puisqu'il n'y a rien à relire.",
+  agentModeWriteHint:
+    "Écrit dans le document : le premier texte d'un document vide arrive aussitôt, les autres changements attendent votre accord",
+  agentModeReviewHint:
+    "Lit et commente seulement ; il ne modifie pas le document",
   agentModeResearch: "Recherche",
   agentModeResearchHint: "Étudie un sujet en profondeur, puis le rédige",
   agentPersonalizationGroupLabel: "Instructions d'écriture",
   agentAdvancedGroupLabel: "Avancé",
   writingModelLabel: "Modèle d'assistance",
-  writingFeaturesLabel: "Aide à l'écriture",
+  writingFeaturesLabel: "Profil d’écriture",
   modelDefault: "par défaut",
   aiAccountLabel: "Connexion",
   customBaseUrlLabel: "URL de base",
@@ -1159,6 +1191,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   proposalReject: "Refuser",
   proposalStatusStreaming: "Rédaction…",
   proposalStatusAccepted: "Appliquée",
+  proposalStatusWritten: "Écrit dans le document · Annuler pour relire",
   proposalStatusRejected: "Refusée",
   proposalStatusReplaced: "Remplacée par une proposition plus récente",
   proposalStatusExpired: "Ne s'applique plus",
@@ -1324,7 +1357,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   tutorialDoneTitle: "Terminé",
   tutorialDoneBody:
     "À vous d'écrire, maintenant ; tableaux, formules, thèmes, relecture et le reste sont dans les Tutoriels en ligne.",
-  tutorialDoneMemory: `${AI_NAME} retient peu à peu vos exigences et votre style ; voyez Projet, le bouton dossier du panneau IA.`,
+  tutorialDoneMemory: `${AI_NAME} retient peu à peu vos exigences et votre style ; voyez Projet et mémoire, le bouton dossier du panneau IA.`,
   closePromptMessage:
     "Ce document contient des modifications non enregistrées.",
   closePromptSave: "Enregistrer",
