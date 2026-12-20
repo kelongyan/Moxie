@@ -21,12 +21,9 @@ import { Sidebar } from "./Sidebar";
 import { MainPane } from "./MainPane";
 import { AgentPanelDock } from "./AgentPanelDock";
 import { ClosePrompt } from "./ClosePrompt";
-import {
-  DraftRestoredToast,
-  UpdateToast,
-  WordImportNotice,
-  ZenHint,
-} from "./AppNotices";
+import { DraftRestoredToast, WordImportNotice, ZenHint } from "./AppNotices";
+import { AppUpdateProvider } from "../settings/update/AppUpdateContext";
+import { UpdateDialogHost } from "../settings/update/UpdateDialog";
 import { OnboardingLayers } from "./OnboardingLayers";
 import { QuickPickHost } from "../ui/quick-pick";
 import { NoticeHost } from "../ui/notices";
@@ -96,185 +93,187 @@ function App() {
         duration="--dur-slow"
         easing="--ease-spring"
       />
-      <div
-        className="app-shell"
-        style={
-          {
-            // The sidebar's dragged width; an iPad's sidebar has no handle.
-            ...(!isIOSApp && {
-              "--sidebar-width": `${sidebarWidth.width}px`,
-            }),
-            // The document column is half the sidebar's width right of the
-            // window's centre, and half the AI panel's width left of it. The
-            // window bar's title follows both to stay over the column. The
-            // sidebar's half is kept apart so it can ride the sidebar's
-            // slide; the panel's so it can follow the room the editor makes
-            // or takes back, at the page's pace.
-            "--window-bar-title-slide": `${
-              panelOpen ? sidebarWidth.width / 2 : 0
-            }px`,
-            "--window-bar-title-shift": `${
-              agentPresence.mounted ? -(agentPanel.width / 2) : 0
-            }px`,
-          } as React.CSSProperties
-        }
-      >
-        <WindowBar
-          menuChecks={menuChecks}
-          title={activeTitle}
-          dirty={activeDirty}
-          largeDoc={featuresPaused}
-          words={wordCount.words}
-          sidebarOpen={panelOpen}
-          sidebarShortcut={formatCombo(settings.shortcuts.toggleSidebar)}
-          onToggleSidebar={toggleSidebar}
-          showAgentToggle={aiFeatures(settings, tutorial.active).chat}
-          agentOpen={agentPanel.open}
-          agentShortcut={formatCombo(settings.shortcuts.toggleAgentPanel)}
-          onToggleAgent={toggleAgentPanel}
-          onToggleReadOnly={() => toggleReadOnly()}
-        />
-        <Sidebar
-          open={panelOpen}
-          presence={sidebarPresence}
-          closing={sidebarClosing}
-          mode={panelMode}
-          onModeChange={setPanelMode}
-          width={sidebarWidth}
-          openFolder={openFolder}
-          activePath={activeTab.path}
-          activeContent={activeTab.content}
-          activeTabId={activeTab.id}
-          onToggle={toggleSidebar}
-          onClose={() => setPanelOpen(false)}
-          onOpenFile={(path, how) =>
-            void openFile(
-              path,
-              how === "beside"
-                ? { where: "beside" }
-                : { preview: how === "preview" },
-            )
+      <AppUpdateProvider value={appUpdate}>
+        <div
+          className="app-shell"
+          style={
+            {
+              // The sidebar's dragged width; an iPad's sidebar has no handle.
+              ...(!isIOSApp && {
+                "--sidebar-width": `${sidebarWidth.width}px`,
+              }),
+              // The document column is half the sidebar's width right of the
+              // window's centre, and half the AI panel's width left of it. The
+              // window bar's title follows both to stay over the column. The
+              // sidebar's half is kept apart so it can ride the sidebar's
+              // slide; the panel's so it can follow the room the editor makes
+              // or takes back, at the page's pace.
+              "--window-bar-title-slide": `${
+                panelOpen ? sidebarWidth.width / 2 : 0
+              }px`,
+              "--window-bar-title-shift": `${
+                agentPresence.mounted ? -(agentPanel.width / 2) : 0
+              }px`,
+            } as React.CSSProperties
           }
-          onEntryMoved={entryMoved}
-          searchFocusRequest={searchFocusRequest}
-          onSearchFocusHandled={clearSearchFocusRequest}
-          t={t}
-        />
-
-        <MainPane
-          tabs={tabs}
-          activeTabId={activeTabId}
-          showTabBar={showTabBar}
-          onActivate={setActiveTabId}
-          onClose={requestCloseTab}
-          onAdd={addBlankTab}
-          onDetach={handleTabDetach}
-          onMoveToNewWindow={moveTabToNewWindow}
-          onToggleReadOnly={toggleReadOnly}
-          onReorder={reorderTab}
-          onKeep={(id) => shell.tabState.updateTab(id, { preview: false })}
-          previewTab={dragHoverPreview}
-          onChange={handleChange}
-          typewriter={settings.typewriterMode}
-          tour={
-            tutorial.active && tutorial.tabId
-              ? {
-                  tabId: tutorial.tabId,
-                  ai: tutorial.practiceAi,
-                  mode: tutorial.agentMode,
-                }
-              : null
-          }
-          t={t}
-        />
-
-        {agentPresence.mounted && (
-          <AgentPanelDock
-            presence={agentPresence}
-            closing={agentClosing}
-            width={agentPanel.width}
-            min={agentPanel.min}
-            max={agentPanel.max}
-            onResize={agentPanel.setWidth}
-            mountRef={setAgentPanelEl}
-            sourceMode={!!activeTab.sourceMode}
-            onToggleSourceMode={toggleSourceMode}
-            aiOn={moxieAi.on}
+        >
+          <WindowBar
+            menuChecks={menuChecks}
+            title={activeTitle}
+            dirty={activeDirty}
+            largeDoc={featuresPaused}
+            words={wordCount.words}
+            sidebarOpen={panelOpen}
+            sidebarShortcut={formatCombo(settings.shortcuts.toggleSidebar)}
+            onToggleSidebar={toggleSidebar}
+            showAgentToggle={aiFeatures(settings, tutorial.active).chat}
+            agentOpen={agentPanel.open}
+            agentShortcut={formatCombo(settings.shortcuts.toggleAgentPanel)}
+            onToggleAgent={toggleAgentPanel}
+            onToggleReadOnly={() => toggleReadOnly()}
+          />
+          <Sidebar
+            open={panelOpen}
+            presence={sidebarPresence}
+            closing={sidebarClosing}
+            mode={panelMode}
+            onModeChange={setPanelMode}
+            width={sidebarWidth}
+            openFolder={openFolder}
+            activePath={activeTab.path}
+            activeContent={activeTab.content}
+            activeTabId={activeTab.id}
+            onToggle={toggleSidebar}
+            onClose={() => setPanelOpen(false)}
+            onOpenFile={(path, how) =>
+              void openFile(
+                path,
+                how === "beside"
+                  ? { where: "beside" }
+                  : { preview: how === "preview" },
+              )
+            }
+            onEntryMoved={entryMoved}
+            searchFocusRequest={searchFocusRequest}
+            onSearchFocusHandled={clearSearchFocusRequest}
             t={t}
           />
-        )}
 
-        <SettingsLayer
-          opening={settingsOpening}
-          onOpenFile={(path) => void openFile(path)}
-          docPath={activeTab.path}
-          fixedShortcuts={fixedShortcutGroups(t, platformName())}
-        />
+          <MainPane
+            tabs={tabs}
+            activeTabId={activeTabId}
+            showTabBar={showTabBar}
+            onActivate={setActiveTabId}
+            onClose={requestCloseTab}
+            onAdd={addBlankTab}
+            onDetach={handleTabDetach}
+            onMoveToNewWindow={moveTabToNewWindow}
+            onToggleReadOnly={toggleReadOnly}
+            onReorder={reorderTab}
+            onKeep={(id) => shell.tabState.updateTab(id, { preview: false })}
+            previewTab={dragHoverPreview}
+            onChange={handleChange}
+            typewriter={settings.typewriterMode}
+            tour={
+              tutorial.active && tutorial.tabId
+                ? {
+                    tabId: tutorial.tabId,
+                    ai: tutorial.practiceAi,
+                    mode: tutorial.agentMode,
+                  }
+                : null
+            }
+            t={t}
+          />
 
-        <ClosePrompt
-          open={!!pendingClose}
-          phone={phone}
-          dialogProps={closePrompt}
-          onSave={() => void closeSaving()}
-          onDiscard={() => void closeDiscarding()}
-          onCancel={cancelClose}
-          t={t}
-        />
+          {agentPresence.mounted && (
+            <AgentPanelDock
+              presence={agentPresence}
+              closing={agentClosing}
+              width={agentPanel.width}
+              min={agentPanel.min}
+              max={agentPanel.max}
+              onResize={agentPanel.setWidth}
+              mountRef={setAgentPanelEl}
+              sourceMode={!!activeTab.sourceMode}
+              onToggleSourceMode={toggleSourceMode}
+              aiOn={moxieAi.on}
+              t={t}
+            />
+          )}
 
-        {isIOSApp && (
-          <Suspense fallback={null}>
-            <KeyboardToolbar />
-          </Suspense>
-        )}
-        <Presence show={isIOSApp && documentsOpen} exitMs={320}>
-          {isIOSApp && documentsOpen && (
+          <SettingsLayer
+            opening={settingsOpening}
+            onOpenFile={(path) => void openFile(path)}
+            docPath={activeTab.path}
+            fixedShortcuts={fixedShortcutGroups(t, platformName())}
+          />
+
+          <ClosePrompt
+            open={!!pendingClose}
+            phone={phone}
+            dialogProps={closePrompt}
+            onSave={() => void closeSaving()}
+            onDiscard={() => void closeDiscarding()}
+            onCancel={cancelClose}
+            t={t}
+          />
+
+          {isIOSApp && (
             <Suspense fallback={null}>
-              <DocumentList
-                activePath={activeTab.path}
-                onClose={() => setDocumentsOpen(false)}
-                onOpen={openFromDocuments}
-                onRenamed={documentRenamed}
-                onDeleted={documentDeleted}
-                onOpenOther={() => {
-                  setDocumentsOpen(false);
-                  void openFileDialog();
-                }}
-              />
+              <KeyboardToolbar />
             </Suspense>
           )}
-        </Presence>
-        <AppDialogHost okLabel={t.dialogOk} />
-        <ReportProblemHost t={t} settings={settings} />
-        <QuickPickHost emptyLabel={t.memoryNoMatch} okLabel={t.dialogOk} />
-        <NoticeHost />
+          <Presence show={isIOSApp && documentsOpen} exitMs={320}>
+            {isIOSApp && documentsOpen && (
+              <Suspense fallback={null}>
+                <DocumentList
+                  activePath={activeTab.path}
+                  onClose={() => setDocumentsOpen(false)}
+                  onOpen={openFromDocuments}
+                  onRenamed={documentRenamed}
+                  onDeleted={documentDeleted}
+                  onOpenOther={() => {
+                    setDocumentsOpen(false);
+                    void openFileDialog();
+                  }}
+                />
+              </Suspense>
+            )}
+          </Presence>
+          <AppDialogHost okLabel={t.dialogOk} />
+          <UpdateDialogHost />
+          <ReportProblemHost t={t} settings={settings} />
+          <QuickPickHost emptyLabel={t.memoryNoMatch} okLabel={t.dialogOk} />
+          <NoticeHost />
 
-        {zenMode && <ZenHint onExit={() => setZenMode(false)} t={t} />}
+          {zenMode && <ZenHint onExit={() => setZenMode(false)} t={t} />}
 
-        <CornerStack corner="start">
-          <WordImportNotice
-            path={wordImported.path}
-            onDismiss={wordImported.dismiss}
+          <CornerStack corner="start">
+            <WordImportNotice
+              path={wordImported.path}
+              onDismiss={wordImported.dismiss}
+              t={t}
+            />
+            <DraftRestoredToast
+              count={draftsRestoredCount}
+              onDismiss={() => setDraftsRestoredCount(0)}
+              t={t}
+            />
+          </CornerStack>
+
+          <CornerStack corner="end">
+            <ConventionsCard path={activeTab.path} settings={settings} t={t} />
+          </CornerStack>
+
+          <OnboardingLayers
+            tutorial={tutorial}
+            settings={settings}
+            setSettings={setSettings}
             t={t}
           />
-          <DraftRestoredToast
-            count={draftsRestoredCount}
-            onDismiss={() => setDraftsRestoredCount(0)}
-            t={t}
-          />
-        </CornerStack>
-
-        <CornerStack corner="end">
-          <ConventionsCard path={activeTab.path} settings={settings} t={t} />
-          <UpdateToast appUpdate={appUpdate} t={t} />
-        </CornerStack>
-
-        <OnboardingLayers
-          tutorial={tutorial}
-          settings={settings}
-          setSettings={setSettings}
-          t={t}
-        />
-      </div>
+        </div>
+      </AppUpdateProvider>
     </AgentPanelProvider>
   );
 }

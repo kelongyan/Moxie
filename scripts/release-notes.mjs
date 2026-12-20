@@ -25,7 +25,7 @@ export const FRAGMENT_DIR = "docs/releases/next";
 
 /** The closing line of every release's notes. */
 const CLOSING =
-  "Installers for macOS (Apple silicon and Intel), Windows and Linux (x64 and ARM64) are below; the app updates itself.";
+  "The Windows installer and its .sha256 checksum are attached below; the app updates itself from Gitee or GitHub.";
 
 /** What `build` writes where the summary sentence goes in a new file; a
  *  stable tag is refused while it is still there. */

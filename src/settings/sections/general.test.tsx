@@ -8,7 +8,6 @@ import { DefaultEditorSection } from "./general";
 
 vi.mock("../../platform/ipc", () => ({
   cli: {},
-  updater: {},
   defaultEditor: { status: vi.fn(), set: vi.fn() },
 }));
 

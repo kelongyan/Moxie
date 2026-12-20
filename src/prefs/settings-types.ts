@@ -1,5 +1,5 @@
 import type { Lang } from "../i18n/strings";
-import type { UpdateChannel } from "../platform/update-channel";
+import type { UpdateChannel, UpdateSource } from "../platform/update-channel";
 import { DEFAULT_IMAGE_SUBFOLDER } from "./image-folder";
 import { DEFAULT_SHORTCUTS, type Shortcuts } from "./shortcut-defaults";
 import {
@@ -224,6 +224,8 @@ export interface Settings {
   /** Which releases the updater offers: "stable", or "beta" for release
    *  candidates as well. */
   updateChannel: UpdateChannel;
+  /** Which release mirror is tried first: Gitee by default, GitHub fallback. */
+  updateSource: UpdateSource;
   /// Set once the first-run tutorial has been shown or skipped, in case a
   /// window closes mid-tutorial.
   onboardingShown: boolean;
@@ -324,6 +326,7 @@ export const DEFAULT_SETTINGS: Settings = {
   exportCsl: "",
   pandocArgs: {},
   updateChannel: "stable",
+  updateSource: "gitee",
   onboardingShown: false,
   enableChatHistory: true,
   enableDraftRecovery: true,

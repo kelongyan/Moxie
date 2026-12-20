@@ -57,7 +57,6 @@ export {
   defaultEditor,
   type Distribution,
   distribution,
-  updater,
 } from "./ipc-app";
 export {
   type OauthStatus,

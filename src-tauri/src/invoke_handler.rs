@@ -245,9 +245,19 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         #[cfg(desktop)]
         commands::default_editor::set_default_editor,
         #[cfg(desktop)]
-        commands::update::check_for_update,
+        commands::update::fetch_update_releases,
         #[cfg(desktop)]
-        commands::update::release_instance,
+        commands::update::fetch_update_text,
+        #[cfg(desktop)]
+        commands::update::download_update_file,
+        #[cfg(desktop)]
+        commands::update::cancel_update_download,
+        #[cfg(desktop)]
+        commands::update::prepare_update_for_install,
+        #[cfg(desktop)]
+        commands::update::ack_update_prepare,
+        #[cfg(desktop)]
+        commands::update::launch_installer_and_exit,
         #[cfg(desktop)]
         detect_pandoc,
         #[cfg(desktop)]

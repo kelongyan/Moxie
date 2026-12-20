@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { emit, mockInvoke, openApp, openPhone, PHONE } from "./helpers";
+import {
+  emit,
+  invokeCalls,
+  mockInvoke,
+  openApp,
+  openPhone,
+  PHONE,
+} from "./helpers";
 
 // The Settings panel.
 
@@ -7,7 +14,7 @@ import { emit, mockInvoke, openApp, openPhone, PHONE } from "./helpers";
 const AI_NAME = "Moxie AI";
 const t = {
   navAbout: "About",
-  imageGenerationGroupLabel: "Pictures",
+  imageGenerationGroupLabel: "Images",
   settingsTitle: "Settings",
   windowClose: "Close",
   navGeneral: "General",
@@ -37,9 +44,9 @@ const t = {
   moxieAiToggleLabel: `Enable ${AI_NAME}`,
   moxieAiOffHint: "Off: nothing is sent to any AI service.",
   aiAccountLabel: "Connection",
-  writingFeaturesLabel: "Writing Assistance",
+  writingFeaturesLabel: "Writing profile",
   writingModelLabel: "Assist model",
-  aiAskLabel: `${AI_NAME} Chat`,
+  aiAskLabel: "Chat & research",
   aiAskToggleLabel: `Enable ${AI_NAME} chat`,
   agentModelLabel: "Chat model",
   webSearchLabel: "Web search",
@@ -47,7 +54,7 @@ const t = {
   diagramEngineHint:
     "Pele is faster, but lays diagrams out differently from GitHub and Mermaid and skips a few features, such as HTML in labels; Mermaid draws whatever Pele can't.",
   infoTipLabel: "More about {label}",
-  agentPersonalizationGroupLabel: "Writing Instructions",
+  privacyUpdatesLabel: "Privacy & updates",
   agentAdvancedGroupLabel: "Advanced",
   menuViewSource: "Source Mode",
   customCssLabel: "Custom CSS",
@@ -61,6 +68,10 @@ const t = {
   updateChannel: "Update channel",
   updateChannelStable: "Stable",
   updateChannelBeta: "Beta",
+  updateDialogTitle: "Software update",
+  updateDownload: "Download update",
+  updateInstallNow: "Install now",
+  updateReleaseNotes: "What's new",
   defaultEditorLabel: "Default Markdown editor",
   defaultEditorIsDefault: "Moxie is the default",
   defaultEditorNotDefault: "Moxie is not the default",
@@ -84,6 +95,13 @@ const defaultEditorStatus = {
 async function openSettings(page: Page) {
   await emit(page, "menu-open-settings");
   return page.getByRole("dialog", { name: t.settingsTitle });
+}
+
+async function openWindowsApp(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "platform", { get: () => "Win32" });
+  });
+  await openApp(page, { settings: { language: "en" } });
 }
 
 test.describe("desktop", () => {
@@ -130,7 +148,6 @@ test.describe("desktop", () => {
       t.writingFeaturesLabel,
       t.aiAskLabel,
       t.imageGenerationGroupLabel,
-      t.agentPersonalizationGroupLabel,
     ]);
     await expect(panel.locator(".settings-advanced > summary")).toHaveText(
       t.agentAdvancedGroupLabel,
@@ -180,7 +197,7 @@ test.describe("desktop", () => {
     await expect(panel.getByText(t.writingModelLabel)).toBeVisible();
 
     await chat.click();
-    await expect(panel.locator(".settings-group-title")).toHaveCount(6);
+    await expect(panel.locator(".settings-group-title")).toHaveCount(5);
 
     // Moxie AI itself off: only its own switch is left.
     const moxieAi = panel.getByRole("checkbox", {
@@ -193,7 +210,7 @@ test.describe("desktop", () => {
     ]);
     await expect(panel.getByText(t.moxieAiOffHint)).toBeVisible();
     await moxieAi.click();
-    await expect(panel.locator(".settings-group-title")).toHaveCount(6);
+    await expect(panel.locator(".settings-group-title")).toHaveCount(5);
     await expect(chat).toBeChecked();
   });
 
@@ -329,7 +346,7 @@ test.describe("desktop", () => {
   test("Check for Updates… opens About and checks at once", async ({
     page,
   }) => {
-    await openApp(page, { settings: { language: "en" } });
+    await openWindowsApp(page);
     await emit(page, "menu-check-updates");
     const panel = page.getByRole("dialog", { name: "Settings" });
     // The check ran without a click: its answer is there.
@@ -337,10 +354,70 @@ test.describe("desktop", () => {
     await expect(panel.locator(".settings-about")).toBeVisible();
   });
 
+  test("downloads and launches an available Windows update", async ({
+    page,
+  }) => {
+    const version = "9.9.9";
+    const exe = `Moxie_${version}_x64-setup.exe`;
+    const base = `https://gitee.com/yankelong/Moxie/releases/download/v${version}`;
+    const releases = JSON.stringify([
+      {
+        tag_name: `v${version}`,
+        prerelease: false,
+        body: "### New\n\n- A test update.",
+        assets: [
+          { name: exe, browser_download_url: `${base}/${exe}` },
+          {
+            name: `${exe}.sha256`,
+            browser_download_url: `${base}/${exe}.sha256`,
+          },
+        ],
+      },
+    ]);
+    await openWindowsApp(page);
+    await mockInvoke(page, {
+      fetch_update_releases: releases,
+      fetch_update_text: `${"a".repeat(64)}  ${exe}`,
+      download_update_file: {
+        __events: [
+          { phase: "connecting" },
+          {
+            phase: "downloading",
+            downloadedBytes: 1,
+            totalBytes: 1,
+            speedBps: 1,
+          },
+          { phase: "verifying" },
+        ],
+        value: {
+          status: "ready",
+          installerPath: `C:\\Temp\\${exe}`,
+          verified: true,
+        },
+      },
+      prepare_update_for_install: null,
+      launch_installer_and_exit: null,
+    });
+
+    await emit(page, "menu-check-updates");
+    const dialog = page.getByRole("dialog", { name: t.updateDialogTitle });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(t.updateReleaseNotes)).toBeVisible();
+    await dialog.getByRole("button", { name: t.updateDownload }).click();
+    await expect(
+      dialog.getByRole("button", { name: t.updateInstallNow }),
+    ).toBeVisible();
+    await dialog.getByRole("button", { name: t.updateInstallNow }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await invokeCalls(page, "launch_installer_and_exit")).toHaveLength(
+      1,
+    );
+  });
+
   test("the update channel sits under the update button and is remembered", async ({
     page,
   }) => {
-    await openApp(page, { settings: { language: "en" } });
+    await openWindowsApp(page);
     let panel = await openSettings(page);
     await panel.getByRole("button", { name: t.aboutMoxie }).click();
     await expect(
@@ -471,7 +548,8 @@ test.describe("desktop", () => {
     ]);
     // The settings file can carry the AI history away: it sits with privacy.
     await open(t.navPrivacy);
-    await expect(titles.last()).toHaveText(t.settingsFileLabel);
+    await expect(titles.nth(2)).toHaveText(t.settingsFileLabel);
+    await expect(titles.last()).toHaveText(t.privacyUpdatesLabel);
 
     await open(t.navEditor);
     await expect(titles).toHaveText([

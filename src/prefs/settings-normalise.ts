@@ -2,7 +2,9 @@ import { hasMoxieAi } from "../platform/capabilities";
 import { detectLang, isLang, localeOf, type Lang } from "../i18n/strings";
 import {
   UPDATE_CHANNELS,
+  UPDATE_SOURCES,
   type UpdateChannel,
+  type UpdateSource,
 } from "../platform/update-channel";
 import { isRecord, type Raw } from "./settings-sync";
 import { storedImageFolder } from "./image-folder";
@@ -172,6 +174,9 @@ function readSettings(parsed: Raw | null): Settings {
       )
         ? (parsed.updateChannel as UpdateChannel)
         : DEFAULT_SETTINGS.updateChannel,
+      updateSource: UPDATE_SOURCES.includes(parsed.updateSource as UpdateSource)
+        ? (parsed.updateSource as UpdateSource)
+        : DEFAULT_SETTINGS.updateSource,
       imageFolder: storedImageFolder(parsed.imageFolder),
       imageHost: IMAGE_HOSTS.includes(parsed.imageHost as ImageHost)
         ? (parsed.imageHost as ImageHost)

@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
 import { appVersion } from "../../platform/app-info";
+import { canAutoUpdate } from "../../platform/capabilities";
 import type { Strings } from "../../i18n/strings";
 import { links } from "../../platform/ipc";
-import { UpdateButton, UpdateChannelRow } from "./general";
+import {
+  UpdateButton,
+  UpdateChannelRow,
+  UpdateSourceRow,
+} from "./update-controls";
+import { LinkRow } from "./controls";
+import { SettingsGroup } from "../pages/SettingsGroup";
 import appIcon from "../../../src-tauri/icons/128x128@2x.png";
 
 /** Settings › General › About Moxie: the app, its version and updates,
@@ -24,38 +31,44 @@ export function AboutSection({
   }, []);
 
   return (
-    <div className="settings-about">
-      <img className="settings-about-icon" src={appIcon} alt="" />
-      <div className="settings-about-name">Moxie</div>
-      <div className="settings-about-version">
-        {version ? t.aboutVersion.replace("{version}", version) : " "}
+    <>
+      <div className="settings-about">
+        <img className="settings-about-icon" src={appIcon} alt="" />
+        <div className="settings-about-name">Moxie</div>
+        <div className="settings-about-version">
+          {version ? t.aboutVersion.replace("{version}", version) : " "}
+        </div>
+        <div className="settings-about-credit">{t.aboutMadeBy}</div>
       </div>
-      <div className="settings-about-links">
-        <button
-          type="button"
-          className="text-button settings-about-link"
-          onClick={() => void links.openAboutLink("github")}
-        >
-          GitHub
-        </button>
-        <button
-          type="button"
-          className="text-button settings-about-link"
-          onClick={() => void links.openAboutLink("discord")}
-        >
-          Discord
-        </button>
-        <button
-          type="button"
-          className="text-button settings-about-link"
-          onClick={() => void links.openAboutLink("qq")}
-        >
-          {t.aboutQq}
-        </button>
-        <UpdateButton t={t} checkOnOpen={checkNow} />
-      </div>
-      <UpdateChannelRow t={t} />
-      <div className="settings-about-credit">{t.aboutMadeBy}</div>
-    </div>
+
+      {canAutoUpdate && (
+        <SettingsGroup title={t.aboutUpdatesLabel}>
+          <div className="settings-about-update-row">
+            <UpdateButton t={t} checkOnOpen={checkNow} />
+          </div>
+          <UpdateSourceRow t={t} />
+          <UpdateChannelRow t={t} />
+        </SettingsGroup>
+      )}
+
+      <SettingsGroup title={t.aboutLinksLabel}>
+        <LinkRow
+          label="GitHub"
+          onOpen={() => void links.openAboutLink("github")}
+        />
+        <LinkRow
+          label={t.aboutGitee}
+          onOpen={() => void links.openAboutLink("gitee")}
+        />
+        <LinkRow
+          label="Discord"
+          onOpen={() => void links.openAboutLink("discord")}
+        />
+        <LinkRow
+          label={t.aboutQq}
+          onOpen={() => void links.openAboutLink("qq")}
+        />
+      </SettingsGroup>
+    </>
   );
 }

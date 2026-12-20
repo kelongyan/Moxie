@@ -27,6 +27,7 @@ export function installDevTauriShim(): void {
   const w = window as unknown as Record<string, unknown>;
   if ("__TAURI_INTERNALS__" in w) return; // real Tauri runtime present
 
+  w.isTauri = true;
   let nextCallbackId = 1;
   // event name -> handler callback ids (as registered via transformCallback)
   const listeners = new Map<string, number[]>();
@@ -739,6 +740,51 @@ export function installDevTauriShim(): void {
         return value && typeof value === "object" && "__reject" in value
           ? Promise.reject(value.__reject)
           : Promise.resolve(value);
+      }
+      // Online updates: release lists are empty by default, so a manual
+      // check reports "latest"; e2e tests can seed __devUpdateReleases.
+      if (cmd === "fetch_update_releases") {
+        const releases = w.__devUpdateReleases as
+          Record<string, unknown> | undefined;
+        const source = String((args as { source?: unknown })?.source ?? "");
+        return Promise.resolve(
+          typeof releases?.[source] === "string"
+            ? releases[source]
+            : JSON.stringify(releases?.[source] ?? []),
+        );
+      }
+      if (cmd === "fetch_update_text") {
+        return Promise.resolve(
+          typeof w.__devUpdateText === "string" ? w.__devUpdateText : "",
+        );
+      }
+      if (
+        cmd === "prepare_update_for_install" ||
+        cmd === "ack_update_prepare" ||
+        cmd === "cancel_update_download" ||
+        cmd === "launch_installer_and_exit"
+      )
+        return Promise.resolve(null);
+      if (cmd === "download_update_file") {
+        const channel = (Object.values(args ?? {}) as unknown[]).find(
+          (value) =>
+            !!value &&
+            typeof value === "object" &&
+            "onmessage" in (value as object),
+        ) as { onmessage?: (event: unknown) => void } | undefined;
+        channel?.onmessage?.({ phase: "connecting" });
+        channel?.onmessage?.({
+          phase: "downloading",
+          downloadedBytes: 1,
+          totalBytes: 1,
+          speedBps: 1,
+        });
+        channel?.onmessage?.({ phase: "verifying" });
+        return Promise.resolve({
+          status: "ready",
+          installerPath: "C:\\Temp\\Moxie_e2e-setup.exe",
+          verified: true,
+        });
       }
       // The app-drawn menu crosses IPC too; without Rust its events stay here.
       if (cmd === "trigger_menu_item" && args?.id) {

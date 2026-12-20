@@ -1,177 +1,151 @@
 #!/usr/bin/env node
-// The in-app updater's manifest, and the guard that keeps Moxie releases
-// away from Levis installs: Levis polls `latest.json` through the renamed
-// repository and trusts the same key, so a Moxie release never carries one.
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+// Release guard for Moxie's Windows direct-download updater.
+//
+// Moxie now follows the Torder model: the app reads the public Gitee/GitHub
+// Releases APIs, downloads the NSIS installer, verifies its SHA-256 hash and
+// runs it. The old Tauri updater and its manifests must not come back.
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** What Moxie's updater reads and the release workflow uploads. */
-export const MANIFEST_NAME = "moxie-latest.json";
-/** What Levis's updater reads. Never on a Moxie release. */
+/** What Levis's updater reads. Never put this file on a Moxie release. */
 export const LEVIS_MANIFEST_NAME = "latest.json";
-/** What the beta channel reads: the newest release of any kind, kept on the
- *  download bucket since GitHub's releases/latest skips pre-releases. */
-export const BETA_MANIFEST_NAME = "moxie-beta.json";
-/** Where the app finds the beta manifest's URL. */
-const BETA_ENDPOINT_SOURCE = "src-tauri/src/commands/update.rs";
+/** Manifests from the old Tauri updater, which this fork no longer uses. */
+export const OBSOLETE_MANIFESTS = ["moxie-latest.json", "moxie-beta.json"];
 
+const GITEE_RELEASES =
+  "https://gitee.com/api/v5/repos/yankelong/Moxie/releases?per_page=100";
+const GITHUB_RELEASES =
+  "https://api.github.com/repos/kelongyan/Moxie/releases?per_page=100";
 const ownRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Problems with the updater wiring in a checkout, one line each. */
+function readRequired(readFile, file, problems) {
+  try {
+    return readFile(file);
+  } catch {
+    problems.push(`${file}: file is missing`);
+    return "";
+  }
+}
+
+/** Problems with the Windows updater and release wiring in a checkout. */
 export function configProblems(readFile) {
   const problems = [];
-  const conf = JSON.parse(readFile("src-tauri/tauri.conf.json"));
-  const endpoints = conf.plugins?.updater?.endpoints ?? [];
-  if (endpoints.length === 0)
-    problems.push("tauri.conf.json: no updater endpoints");
-  for (const url of endpoints) {
-    const file = url.split("/").pop();
-    if (file !== MANIFEST_NAME)
-      problems.push(
-        `tauri.conf.json: updater endpoint ${url} must end in /${MANIFEST_NAME}`,
-      );
-  }
-  // Tags from before the update channel have no beta endpoint to check.
-  let updateRs = null;
-  try {
-    updateRs = readFile(BETA_ENDPOINT_SOURCE);
-  } catch {
-    // Not there: nothing to check.
-  }
-  if (updateRs !== null) {
-    const url = /BETA_MANIFEST_URL: &str =\s*"([^"]+)"/.exec(updateRs)?.[1];
-    if (!url?.endsWith(`/${BETA_MANIFEST_NAME}`))
-      problems.push(
-        `${BETA_ENDPOINT_SOURCE}: BETA_MANIFEST_URL must end in /${BETA_MANIFEST_NAME}`,
-      );
-  }
-  const workflow = readFile(".github/workflows/release.yml");
-  // tauri-action 1.0 renamed the input and silently ignores the old one,
-  // which would then upload latest.json; older tags pin v0.
-  const major = Number(
-    workflow.match(/tauri-apps\/tauri-action@\S+\s*#\s*v(\d+)/)?.[1] ?? NaN,
+
+  const confText = readRequired(
+    readFile,
+    "src-tauri/tauri.conf.json",
+    problems,
   );
-  const input = major >= 1 ? "uploadUpdaterJson" : "includeUpdaterJson";
-  if (Number.isNaN(major))
-    problems.push(
-      "release.yml: pin tauri-action to a commit with its version in a comment (`@<sha> # vX.Y.Z`)",
-    );
-  else if (!new RegExp(`^\\s*${input}:\\s*false\\s*$`, "m").test(workflow))
-    problems.push(
-      `release.yml: tauri-action v${major} must run with ${input}: false (it uploads ${LEVIS_MANIFEST_NAME} otherwise)`,
-    );
-  return problems;
-}
-
-/** The updater's `{arch}` (x86_64 or aarch64) for an artifact's name, which
- *  tauri-bundler spells differently per format. */
-function artifactArch(name) {
-  if (/[_.](x64|amd64|x86_64)[-_.]/.test(name)) return "x86_64";
-  if (/[_.](arm64|aarch64)[-_.]/.test(name)) return "aarch64";
-  return null;
-}
-
-/** The updater platform keys an artifact serves. `<os>-<arch>-<installer>`
- *  keeps a .deb or .rpm install on its format; the updater tries it first. */
-export function platformKeys(name) {
-  const arch = artifactArch(name);
-  if (arch === null) return [];
-  if (/\.app\.tar\.gz$/.test(name))
-    return [`darwin-${arch}`, `darwin-${arch}-app`];
-  if (/\.AppImage$/.test(name))
-    return [`linux-${arch}`, `linux-${arch}-appimage`];
-  if (/\.deb$/.test(name)) return [`linux-${arch}-deb`];
-  if (/\.rpm$/.test(name)) return [`linux-${arch}-rpm`];
-  if (/-setup\.exe$/.test(name))
-    return [`windows-${arch}`, `windows-${arch}-nsis`];
-  return [];
-}
-
-/** The manifest for `artifacts` ({ name, signature }), in the format
- *  tauri-plugin-updater reads. */
-export function buildManifest({ version, notes, pubDate, baseUrl, artifacts }) {
-  const platforms = {};
-  for (const { name, signature } of artifacts) {
-    for (const key of platformKeys(name)) {
-      if (platforms[key]) throw new Error(`two artifacts serve ${key}`);
-      platforms[key] = {
-        signature: signature.trim(),
-        url: `${baseUrl.replace(/\/$/, "")}/${encodeURIComponent(name)}`,
-      };
+  if (confText) {
+    try {
+      const conf = JSON.parse(confText);
+      if (conf.plugins?.updater)
+        problems.push(
+          "tauri.conf.json: the legacy Tauri updater is configured",
+        );
+    } catch {
+      problems.push("tauri.conf.json: invalid JSON");
     }
   }
-  return { version, notes, pub_date: pubDate, platforms };
+
+  const packageText = readRequired(readFile, "package.json", problems);
+  if (packageText) {
+    try {
+      const pkg = JSON.parse(packageText);
+      for (const name of [
+        "@tauri-apps/plugin-updater",
+        "@tauri-apps/plugin-process",
+      ]) {
+        if (pkg.dependencies?.[name] || pkg.devDependencies?.[name])
+          problems.push(`package.json: remove legacy dependency ${name}`);
+      }
+    } catch {
+      problems.push("package.json: invalid JSON");
+    }
+  }
+
+  const cargo = readRequired(readFile, "src-tauri/Cargo.toml", problems);
+  for (const name of ["tauri-plugin-updater", "tauri-plugin-process"]) {
+    if (new RegExp(`^\\s*${name}\\s*=`, "m").test(cargo))
+      problems.push(`src-tauri/Cargo.toml: remove legacy dependency ${name}`);
+  }
+
+  const updateRs = readRequired(
+    readFile,
+    "src-tauri/src/commands/update.rs",
+    problems,
+  );
+  if (updateRs && !updateRs.includes(GITEE_RELEASES))
+    problems.push(
+      "update.rs: the Gitee Releases API must point at yankelong/Moxie",
+    );
+  if (updateRs && !updateRs.includes(GITHUB_RELEASES))
+    problems.push(
+      "update.rs: the GitHub Releases API must point at kelongyan/Moxie",
+    );
+
+  const settings = readRequired(
+    readFile,
+    "src/prefs/settings-types.ts",
+    problems,
+  );
+  if (settings && !/updateSource:\s*"gitee"/.test(settings))
+    problems.push("settings-types.ts: the default update source must be Gitee");
+
+  const buildScript = readRequired(
+    readFile,
+    "scripts/build-windows.ps1",
+    problems,
+  );
+  if (buildScript && !buildScript.includes("npm run tauri build"))
+    problems.push("scripts/build-windows.ps1: must build the Windows app");
+  const giteeScript = readRequired(
+    readFile,
+    "scripts/sync-to-gitee.ps1",
+    problems,
+  );
+  if (giteeScript && !giteeScript.includes("yankelong/Moxie"))
+    problems.push("scripts/sync-to-gitee.ps1: must target yankelong/Moxie");
+  if (giteeScript && !giteeScript.includes("refs/heads/main:refs/heads/main"))
+    problems.push("scripts/sync-to-gitee.ps1: must sync main");
+
+  // The old workflow published on every version tag and built five
+  // platforms. Local scripts are now the only release path.
+  try {
+    const workflow = readFile(".github/workflows/release.yml");
+    if (
+      /tauri-apps\/tauri-action/.test(workflow) ||
+      /push:\s*\n\s+tags:/m.test(workflow)
+    )
+      problems.push(
+        "release.yml: tag-pushed multi-platform releases must stay disabled",
+      );
+  } catch {
+    // No release workflow is the expected state.
+  }
+
+  return problems;
 }
 
-/** Platforms every release must serve; `beta` refuses a manifest lacking
- *  any. */
-export const REQUIRED_PLATFORMS = [
-  "darwin-aarch64",
-  "darwin-x86_64",
-  "linux-aarch64",
-  "linux-x86_64",
-  "windows-aarch64",
-  "windows-x86_64",
-];
-
-export function manifestProblems(manifest, version) {
+/** Release assets that must never be uploaded to either mirror. */
+export function forbiddenAssets(names) {
+  const blocked = new Set([LEVIS_MANIFEST_NAME, ...OBSOLETE_MANIFESTS]);
   const problems = [];
-  if (manifest.version !== version)
-    problems.push(`manifest says ${manifest.version}, expected ${version}`);
-  for (const key of REQUIRED_PLATFORMS) {
-    const entry = manifest.platforms[key];
-    if (!entry?.url || !entry?.signature)
-      problems.push(`no signed ${key} entry`);
+  for (const name of names.map((value) => value.trim()).filter(Boolean)) {
+    if (blocked.has(name)) problems.push(`${name} is on the release`);
   }
   return problems;
 }
 
-/** Semver precedence of two versions: negative, zero or positive. Build
- *  metadata is ignored. */
-export function compareVersions(a, b) {
-  const parse = (v) => {
-    const m =
-      /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(
-        String(v),
-      );
-    if (!m) throw new Error(`not a version: ${v}`);
-    return { core: m.slice(1, 4).map(Number), pre: m[4]?.split(".") ?? [] };
-  };
-  const x = parse(a);
-  const y = parse(b);
-  for (let i = 0; i < 3; i++)
-    if (x.core[i] !== y.core[i]) return x.core[i] - y.core[i];
-  if (x.pre.length === 0 || y.pre.length === 0)
-    return y.pre.length - x.pre.length;
-  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
-    const p = x.pre[i];
-    const q = y.pre[i];
-    if (p === undefined) return -1;
-    if (q === undefined) return 1;
-    if (p === q) continue;
-    const pn = /^\d+$/.test(p);
-    const qn = /^\d+$/.test(q);
-    if (pn && qn) return Number(p) - Number(q);
-    if (pn !== qn) return pn ? -1 : 1;
-    return p < q ? -1 : 1;
-  }
-  return 0;
-}
-
-/** Whether the beta manifest moves from `current` (or null) to `candidate`.
- *  Never backwards; the same version replaces it, since a rebuild re-signs. */
-export function betaAdvances(current, candidate) {
-  if (!current?.version) return true;
-  return compareVersions(candidate.version, current.version) >= 0;
-}
-
-/** Why a release with these assets can't be published: it carries
- *  latest.json, which every Levis install would read and install. */
-export function forbiddenAssets(names) {
-  return names.some((name) => name.trim() === LEVIS_MANIFEST_NAME)
-    ? [`${LEVIS_MANIFEST_NAME} is on the release`]
-    : [];
+/** Check a Windows release has exactly the installer and its SHA-256 sidecar. */
+export function releaseProblems(names, version) {
+  const assets = new Set(names.map((name) => name.trim()).filter(Boolean));
+  const exe = `Moxie_${version}_x64-setup.exe`;
+  const problems = forbiddenAssets([...assets]);
+  if (!assets.has(exe)) problems.push(`missing ${exe}`);
+  if (!assets.has(`${exe}.sha256`)) problems.push(`missing ${exe}.sha256`);
+  return problems;
 }
 
 function fail(lines) {
@@ -187,7 +161,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!args[at + 1]) fail([`${name} needs a value`]);
     return args[at + 1];
   };
-  const required = (name) => option(name) ?? fail([`${name} is required`]);
 
   if (command === "check") {
     const root = option("--root") ?? ownRoot;
@@ -195,47 +168,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       readFileSync(join(root, file), "utf8"),
     );
     if (problems.length > 0) fail(problems);
-  } else if (command === "build") {
-    const version = required("--version");
-    const sigDir = required("--sig-dir");
-    const notesFile = option("--notes-file");
-    const artifacts = readdirSync(sigDir)
-      .filter((file) => file.endsWith(".sig"))
-      .map((file) => ({
-        name: file.slice(0, -".sig".length),
-        signature: readFileSync(join(sigDir, file), "utf8"),
-      }));
-    const manifest = buildManifest({
-      version,
-      notes: notesFile ? readFileSync(notesFile, "utf8") : "",
-      pubDate: new Date().toISOString(),
-      baseUrl: required("--base-url"),
-      artifacts,
-    });
-    const problems = manifestProblems(manifest, version);
-    if (problems.length > 0) fail(problems);
-    writeFileSync(required("--out"), `${JSON.stringify(manifest, null, 2)}\n`);
-  } else if (command === "beta") {
-    const version = required("--version");
-    const manifest = JSON.parse(readFileSync(required("--manifest"), "utf8"));
-    const problems = manifestProblems(manifest, version);
-    if (problems.length > 0) fail(problems);
-    const currentFile = option("--current");
-    const current = currentFile
-      ? JSON.parse(readFileSync(currentFile, "utf8"))
-      : null;
-    console.log(betaAdvances(current, manifest) ? "advance" : "keep");
   } else if (command === "guard") {
-    const names = readFileSync(required("--assets-file"), "utf8").split("\n");
-    const bad = forbiddenAssets(names);
-    if (bad.length > 0)
+    const assetsFile = option("--assets-file");
+    if (!assetsFile) fail(["--assets-file is required"]);
+    const names = readFileSync(assetsFile, "utf8").split(/\r?\n/);
+    const version = option("--version");
+    const problems = version
+      ? releaseProblems(names, version)
+      : forbiddenAssets(names);
+    if (problems.length > 0)
       fail([
-        ...bad,
-        `every Levis install reads ${LEVIS_MANIFEST_NAME} from this repository and trusts the same signing key, so it would install Moxie over itself. Delete the asset from the draft and run the job again.`,
+        ...problems,
+        `${LEVIS_MANIFEST_NAME} belongs to old Levis installs; Moxie releases carry only the Windows installer and its .sha256 sidecar.`,
       ]);
   } else {
-    fail([
-      `unknown command ${command ?? "(none)"}: check, build, beta or guard`,
-    ]);
+    fail([`unknown command ${command ?? "(none)"}: check or guard`]);
   }
 }

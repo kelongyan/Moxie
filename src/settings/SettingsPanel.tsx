@@ -141,9 +141,12 @@ export function SettingsPanel({
     const page = settingsPage(c);
     return page ? <page.Page {...pageProps} indexing={indexing} /> : null;
   };
-  const renderSubpage = (s: Subpage) =>
+  const renderSubpage = (s: Subpage, indexing = false) =>
     s === "about" ? (
-      <AboutSection t={t} checkNow={initialCategory === "updates"} />
+      <AboutSection
+        t={t}
+        checkNow={!indexing && initialCategory === "updates"}
+      />
     ) : (
       <>
         <h1 className="settings-category-title">{subpageTitles[s]}</h1>
@@ -157,7 +160,7 @@ export function SettingsPanel({
     ...SEARCHED_SUBPAGES.filter(([, under]) => under === c.id).map(([s]) => ({
       key: pageKey(c.id, s),
       name: `${c.label} › ${subpageTitles[s]}`,
-      render: () => renderSubpage(s),
+      render: () => renderSubpage(s, true),
     })),
   ]);
   const resultGroups = searchPages

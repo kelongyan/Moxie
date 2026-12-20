@@ -53,6 +53,11 @@ playwright-report/
 # Local project rules (kept out of the repository)
 RULE.md
 
+# Local release credentials and scratch files (never committed)
+.gitee-token
+.tmp/
+work/
+
 # Other assistants' local folders (Qoder, WorkBuddy)
 .qoder/
 .workbuddy/

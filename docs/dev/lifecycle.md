@@ -89,16 +89,14 @@ The update check runs in an editor window's frontend
 open. A windowless process checks nothing, and the next window checks at
 once.
 
-- **Windows:** `tauri-plugin-updater` starts the NSIS installer (`/P
-/UPDATE`, passive) and ends the process with `std::process::exit` - the
-  background process, if that is where the update was started. The
-  installer's `CheckIfAppIsRunning` then finds any `Moxie.exe` still
-  running for the user and ends it (passive mode does so without asking;
-  an installer run by hand asks first), so a Moxie in the tray never
-  blocks an install.
-- **macOS and Linux:** the update is installed in place and the frontend
-  calls `relaunch()`, an exit with Tauri's restart code, which
-  `keeps_running` never holds back.
+- **Windows:** `commands/update` checks the Gitee and GitHub Releases APIs
+  (Gitee first, GitHub fallback), downloads the NSIS installer with
+  progress and cancellation, verifies its SHA-256 hash, then starts it with
+  `/P /UPDATE /R`. The single-instance lock is released before the process
+  exits, so the installer can replace the app and restart it.
+- **macOS, Linux, iOS and Android:** self-update is disabled; these
+  platforms build from source and are not part of the maintained Windows
+  release flow.
 
 The relaunched app is a plain launch: a window, with the session.
 
