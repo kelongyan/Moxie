@@ -417,6 +417,9 @@ test("a picture asked for next to text not accepted yet joins that text, which s
     settings: { language: "en", imageModelProvider: "openai" },
     storage: { "moxie-agent-panel-open": "1" },
   });
+  // Text of the writer's own, so the AI's writing stays a proposal to decide
+  // (an empty document's first writing lands as it is written).
+  await pasteMarkdown(page, "My note on the harbour.");
   const draft =
     "The tide went out before dawn.\n\nThe boats came back at dusk.";
   await mockInvoke(page, {

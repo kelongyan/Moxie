@@ -41,6 +41,7 @@ import { useLatest } from "../utils/hooks/useLatest";
 import { announce } from "../ui/announce";
 import { plural } from "../i18n/plural";
 import { useKeptProposals } from "../ai/revision/useKeptProposals";
+import { useWritesInPlace } from "../ai/revision/useWritesInPlace";
 import { explainError } from "../utils/error-explain";
 import { useOpenDocument } from "./useOpenDocument";
 
@@ -120,6 +121,21 @@ export function useEditorProposals({
     },
   });
   const undecided = pendingEdits.decidable.length;
+  // The AI's first writing into an empty document lands as it is written,
+  // with no Accept step: there is nothing there to review it against.
+  const documentIsEmpty = useCallback(
+    () =>
+      run(
+        (ctx) => ctx.get(editorViewCtx).state.doc.textContent.trim() === "",
+      ) === true,
+    [run],
+  );
+  const noteArrival = useWritesInPlace({
+    documentIsEmpty,
+    previews: pendingEdits.previews,
+    status: pendingEdits.status,
+    accept: pendingEdits.acceptWrittenInPlace,
+  });
   useOpenDocument(run, filePath);
   useEffect(() => {
     if (filePath) reportUndecided(filePath, "ai", undecided);
@@ -234,6 +250,7 @@ export function useEditorProposals({
         }
         return [{ ...p, proposal: { ...p.proposal, text: kept } }];
       });
+      noteArrival(shown);
       // An edit of undecided text goes into that proposal, once it is
       // whole; a streaming one has its own preview until then.
       const text = shown.filter(
@@ -268,6 +285,7 @@ export function useEditorProposals({
       withdrawPictures,
       supersededBy,
       run,
+      noteArrival,
     ],
   );
   // Gives the ProposalStream machine the editor to draw a streaming

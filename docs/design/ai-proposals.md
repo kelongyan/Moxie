@@ -27,7 +27,9 @@ All render the same `ChatBody`, and all feed one resolution pipeline:
 **markdown source space** (`ai/doc-markdown.ts`), matching what the model was
 shown. Previews are pure decorations - until the user clicks Accept, the
 document text is untouched. Accept (`applyEditRange`) is the **only** write
-path: one transaction, one undo step, no direct-apply fallback.
+path: one transaction, one undo step, no direct-apply fallback. The one
+exception is the first writing into an empty document, which lands as it is
+written ([below](#writing-into-an-empty-document)).
 
 ## Modes: which proposals a conversation may make
 
@@ -168,6 +170,24 @@ Endings:
   nothing.
 - **Failure discards** (and a step asked for again after a garbled one):
   Retry would otherwise duplicate it.
+
+### Writing into an empty document
+
+The AI's first writing into a document with no text lands as it is written,
+with no Accept step: the writer asked for the text there, and there is
+nothing in the document to compare it against (`useWritesInPlace.ts`,
+`writes-in-place.ts`). It applies only to a completed call - a draft the
+writer stopped, or one a failure cut off, keeps its preview - and only to an
+edit that adds text (`append`, `insert_before`, `insert_after`,
+`insert_at_cursor`). A picture keeps its Accept, which saves it. The text
+still goes in through `applyEditRange`, one transaction, so a single Undo
+brings the proposal back undecided. Once the document holds text, every
+later proposal waits for Accept as before.
+
+The panel opens in Write on such a document, whatever **Settings > Moxie
+AI > Moxie AI Chat > Default mode** says: Review has nothing to review
+there, and a request to write would otherwise come back in the chat reply
+(`EditorAgentPanel.tsx`).
 
 ### Showing a draft: `proposal-display.ts`
 
