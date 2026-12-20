@@ -41,7 +41,7 @@ export function parseImageProposal(argumentsJson: string): EditProposal | null {
     if (!image || typeof image.id !== "string") return null;
     // Its frame's shape, wherever it is drawn - in a text it joins as
     // much as on its own.
-    sizes.set(image.id, {
+    rememberSize(image.id, {
       width: Number(image.width) || 0,
       height: Number(image.height) || 0,
     });
@@ -117,7 +117,7 @@ export function draftPictureProposal(
     width: 1000,
     height: 1000,
   };
-  sizes.set(id, size);
+  rememberSize(id, size);
   const alt = cleanAlt(fields.alt?.complete ? fields.alt.value : "");
   return {
     action: action.value as EditAction,
@@ -134,6 +134,13 @@ const loading = new Map<string, Promise<boolean>>();
 const failed = new Map<string, string>();
 /** The size each picture was asked for: its frame's shape meanwhile. */
 const sizes = new Map<string, { width: number; height: number }>();
+
+/** Sizes are only hints for a frame's shape; the oldest go past this many. */
+const SIZES_KEPT = 256;
+function rememberSize(id: string, size: { width: number; height: number }) {
+  sizes.set(id, size);
+  while (sizes.size > SIZES_KEPT) sizes.delete(sizes.keys().next().value!);
+}
 
 /** Asks again for a picture that wasn't made, leaving the proposal's
  *  others alone; resolves as loadGeneratedImage does for the new try. */
@@ -411,7 +418,7 @@ export function noteBegunPicture(
   id: string,
   size: { width: number; height: number },
 ): void {
-  sizes.set(id, size);
+  rememberSize(id, size);
   let lines = begun.get(callId);
   if (!lines) {
     lines = new Map();

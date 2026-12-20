@@ -191,37 +191,66 @@ impl MemoryDirs {
         source: &Source,
         now: &str,
     ) -> Vec<Remembering> {
-        changes
-            .into_iter()
-            .filter_map(|c| {
-                let id = c.id.as_deref().map(str::trim).filter(|id| !id.is_empty());
-                match c.op.trim() {
-                    "forget" => self.forget(id?).ok(),
-                    op @ ("add" | "update") => {
-                        let args = RememberArgs {
-                            kind: c.kind,
-                            scope: c.scope,
-                            text: c.text,
-                            name: c.name,
-                            aliases: c.aliases,
-                            replaces: None,
-                        };
-                        // An update names what it updates; one whose id
-                        // names nothing (a fact's entry by its name, made
-                        // up) is kept as an addition - a fact then joins
-                        // the entry it is about (remember_fact).
-                        let update = RememberArgs {
-                            replaces: id.filter(|_| op == "update").map(str::to_string),
-                            ..args.clone()
-                        };
-                        self.remember(update, source, now)
-                            .or_else(|_| self.remember(args, source, now))
-                            .ok()
+        // Additions and updates first, removals after: a tidy's
+        // `forget ... into X` is only safe once X's update actually landed -
+        // a failed update must not lose the memory it meant to merge.
+        let update_targets: std::collections::HashSet<String> = changes
+            .iter()
+            .filter(|c| c.op() == "update")
+            .filter_map(|c| c.id().map(str::to_string))
+            .collect();
+        let mut updated: std::collections::HashSet<String> = Default::default();
+        let mut made = Vec::new();
+        let mut forgets = Vec::new();
+        for c in changes {
+            let id = c.id().map(str::to_string);
+            let op = c.op().to_string();
+            match op.as_str() {
+                "forget" => forgets.push(c),
+                "add" | "update" => {
+                    let args = RememberArgs {
+                        kind: c.kind,
+                        scope: c.scope,
+                        text: c.text,
+                        name: c.name,
+                        aliases: c.aliases,
+                        replaces: None,
+                    };
+                    // An update names what it updates; one whose id
+                    // names nothing (a fact's entry by its name, made
+                    // up) is kept as an addition - a fact then joins
+                    // the entry it is about (remember_fact).
+                    let update = RememberArgs {
+                        replaces: id.clone().filter(|_| op == "update"),
+                        ..args.clone()
+                    };
+                    if let Ok(made_one) = self
+                        .remember(update, source, now)
+                        .or_else(|_| self.remember(args, source, now))
+                    {
+                        if op == "update" {
+                            if let Some(id) = &id {
+                                updated.insert(id.clone());
+                            }
+                        }
+                        made.push(made_one);
                     }
-                    _ => None,
                 }
-            })
-            .collect()
+                _ => {}
+            }
+        }
+        for c in forgets {
+            if let Some(into) = c.merged_into() {
+                if update_targets.contains(into) && !updated.contains(into) {
+                    continue;
+                }
+            }
+            let Some(id) = c.id() else { continue };
+            if let Ok(forgotten) = self.forget(id) {
+                made.push(forgotten);
+            }
+        }
+        made
     }
 
     /// A memory, or a library entry Moxie AI wrote, taken back: deleted,

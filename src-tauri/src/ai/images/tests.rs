@@ -282,6 +282,47 @@ fn undecided_edits_are_read_off_the_status_notes() {
 }
 
 #[test]
+fn a_pending_delete_and_an_inline_picture_are_read_off_the_history() {
+    let pending = "Status: the user has NOT yet accepted or rejected this proposed edit.";
+    let call = |id: &str, name: &str, args: Value| AgentTurn::ToolCall {
+        call_id: id.into(),
+        name: name.into(),
+        arguments: args.to_string(),
+        reasoning: None,
+    };
+    let result = |id: &str| AgentTurn::ToolResult {
+        call_id: id.into(),
+        output: format!("Edit proposed.\n\n[{pending}]"),
+        images: Vec::new(),
+    };
+    let delete = call(
+        "d",
+        "propose_edit",
+        json!({"action": "delete", "anchor": "Old line."}),
+    );
+    let inline = call(
+        "p",
+        "propose_edit",
+        json!({"action": "append", "text": "A line.\n\n![Boats](moxie-generated:open2)"}),
+    );
+    let history = vec![delete, result("d"), inline, result("p")];
+    assert_eq!(
+        undecided_edits(&history),
+        vec![
+            UndecidedEdit {
+                replaced: "Old line.".into(),
+                text: String::new(),
+            },
+            UndecidedEdit {
+                replaced: String::new(),
+                text: "A line.\n\n![Boats](moxie-generated:open2)".into(),
+            },
+        ]
+    );
+    assert_eq!(undecided_pictures(&history), vec!["open2".to_string()]);
+}
+
+#[test]
 fn a_picture_is_made_while_the_reply_goes_on() {
     let run = run();
     let (args, announced) = call(

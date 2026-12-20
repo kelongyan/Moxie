@@ -179,9 +179,14 @@ fn a_run_of_blocks_is_their_text_from_first_to_last() {
 #[test]
 fn a_call_without_a_block_is_left_for_the_tool() {
     let doc = Document::from_markdown("One.");
+    let id = doc.blocks[0].id.clone();
     let v = resolved(
         &doc,
-        json!({"action": "replace", "anchor": "[#ab12] One.", "text": "[#ab12] Two. [#] stays"}),
+        json!({
+            "action": "replace",
+            "anchor": format!("[#{id}] One."),
+            "text": format!("[#{id}] Two. [#] stays")
+        }),
     );
     // Markers copied into the words come out all the same.
     assert_eq!(v["anchor"], "One.");
@@ -232,6 +237,17 @@ fn a_rewrite_of_a_run_keeps_the_pictures_it_left_out() {
 }
 
 #[test]
+fn a_single_picture_block_replaced_by_text_keeps_its_picture() {
+    let doc = editor(&[("paragraph", "One."), ("picture", "![a](a.png)")]);
+    let p = &doc.blocks[1].id;
+    let v = resolved(
+        &doc,
+        json!({"action": "replace", "block": p, "text": "Uno."}),
+    );
+    assert_eq!(v["text"], "![a](a.png)\n\nUno.");
+}
+
+#[test]
 fn a_rewrite_of_a_run_that_swaps_a_picture_keeps_it_and_says_so() {
     let doc = Document::from_markdown("One.\n\n![a](a.png)\n\nTwo.");
     let (a, b) = (&doc.blocks[0].id, &doc.blocks[2].id);
@@ -272,4 +288,34 @@ fn an_id_written_as_its_whole_marker_still_names_its_block() {
     assert_eq!(v["block"], id);
     assert_eq!(v["anchor"], "Two.");
     assert!(check_target(&doc, &v).is_ok());
+}
+
+#[test]
+fn a_block_marker_is_only_stripped_when_it_names_a_block() {
+    let doc = editor(&[
+        ("paragraph", "See issue [#1234] for details."),
+        ("paragraph", "Second."),
+    ]);
+    let id = doc.blocks[1].id.clone();
+    let v = resolved(
+        &doc,
+        json!({"action": "append", "text": format!("Keep [#1234]. Drop [#{id}] now.")}),
+    );
+    assert_eq!(v["text"], "Keep [#1234]. Drop now.");
+}
+
+#[test]
+fn a_wrong_typed_anchor_is_refused_not_read_as_the_whole_block() {
+    let doc = editor(&[("paragraph", "The cat sat.")]);
+    let id = doc.blocks[0].id.clone();
+    let args = json!({"action": "replace", "block": id, "anchor": 123, "text": "A dog."});
+    let out = resolve_edit_arguments(&doc, &args.to_string());
+    let parsed: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(
+        parsed["anchor"],
+        json!(123),
+        "the type is left for the tool"
+    );
+    let err = check_target(&doc, &parsed).unwrap_err();
+    assert!(err.contains("`anchor` must be a string"), "{err}");
 }

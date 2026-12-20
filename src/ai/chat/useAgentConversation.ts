@@ -60,6 +60,9 @@ export function useAgentConversation(
   /** False for Quick Ask: a one-off exchange that stays out of the History
    *  list unless it is carried over to the full conversation. */
   persist = true,
+  /** Drafts the stop froze: recorded in history as stopped tool calls, so
+   *  the model knows about the proposals the user still sees. */
+  stoppedTurns?: () => AgentTurn[],
 ) {
   const [conversationId, setConversationId] = useState<string>(() =>
     crypto.randomUUID(),
@@ -95,6 +98,7 @@ export function useAgentConversation(
   };
   const [busy, setBusy] = useState(false);
   const onStreamEventRef = useLatest(onStreamEvent);
+  const stoppedTurnsRef = useLatest(stoppedTurns);
   const { settings, t } = useSettings();
   // The agent is told the UI's names for things in this language.
   const uiLanguage = useLatest(settings.language);
@@ -227,10 +231,19 @@ export function useAgentConversation(
       // What already streamed enters history as a completed exchange would.
       if (err instanceof IpcError && err.cause === AI_CANCELLED) {
         const partial = streamingRef.current;
-        const kept = keepCancelledTurns(
+        const extra = stoppedTurnsRef.current?.() ?? [];
+        let kept = keepCancelledTurns(
           partial?.turns ?? [],
           partial?.text ?? "",
         );
+        if (extra.length > 0) {
+          // The user's turn goes with the stopped drafts that stayed on screen.
+          const base =
+            kept.length > 0
+              ? kept
+              : (partial?.turns ?? []).filter((turn) => turn.kind === "User");
+          kept = [...base, ...extra];
+        }
         if (kept.length === 0) return undefined;
         keepThought();
         setHistory((prev) => [...prev, ...kept]);

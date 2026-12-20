@@ -111,9 +111,10 @@ export function makeProposalJoins(
         )
           gone.push(p.callId);
       let tr = view.state.tr;
-      for (const callId of gone)
-        tr = tr.setMeta(pendingEditKey, { type: "remove", callId });
-      if (gone.length > 0) view.dispatch(tr);
+      if (gone.length > 0) {
+        tr = tr.setMeta(pendingEditKey, { type: "removeMany", callIds: gone });
+        view.dispatch(tr);
+      }
     });
     if (gone.length > 0)
       env.setStatuses((prev) =>

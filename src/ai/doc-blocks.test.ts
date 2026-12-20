@@ -20,7 +20,7 @@ function sent(...blocks: [BlockKind, string][]): SentBlock[] {
 describe("blockIds", () => {
   it("are a block's hash, numbered on where the same markdown came before", () => {
     const [a, b, c] = blockIds(["---", "One.", "---"]);
-    expect(a).toMatch(/^[0-9a-z]{4}$/);
+    expect(a).toMatch(/^[0-9a-z]{6}$/);
     expect(b).not.toBe(a);
     expect(c).toBe(`${a}-2`);
     // The same markdown has the same id from one request to the next.
@@ -106,6 +106,16 @@ describe("resolveBlockEdit", () => {
         text: "x",
       }),
     ).toBeNull();
+  });
+
+  it("keeps a picture when its single block is replaced by text", () => {
+    const pics = sent(["paragraph", "One."], ["picture", "![a](a.png)"]);
+    const edit = resolveBlockEdit(pics, {
+      action: "replace",
+      block: pics[1].id,
+      text: "Uno.",
+    });
+    expect(edit?.text).toBe("![a](a.png)\n\nUno.");
   });
 });
 

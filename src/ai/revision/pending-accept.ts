@@ -33,6 +33,9 @@ export interface AcceptOutcome {
   ok: boolean;
   stillStreaming: boolean;
   rejectedAll: boolean;
+  /** There was no such preview (already decided or dropped): nothing to do,
+   *  and no terminal status may be written over the one it had. */
+  missing: boolean;
   preview?: PendingPreview;
 }
 
@@ -50,18 +53,23 @@ export function writeAccept(
   let ok = false;
   let stillStreaming = false;
   let rejectedAll = false;
+  let missing = false;
   const settled: { preview?: PendingPreview } = {};
   const done = (): AcceptOutcome => ({
     ok,
     stillStreaming,
     rejectedAll,
+    missing,
     preview: settled.preview,
   });
   const view = ctx.get(editorViewCtx);
   const { state } = view;
   const before = pendingEditKey.getState(state)?.previews ?? [];
   const preview = before.find((p) => p.callId === callId);
-  if (!preview) return done();
+  if (!preview) {
+    missing = true;
+    return done();
+  }
   // Still streaming: applying now would write a half-generated edit. Not a
   // failure; the button works once the final add lands.
   if (preview.streaming) {
@@ -90,8 +98,6 @@ export function writeAccept(
       rejectedAll = true;
       return done();
     }
-    if (!take.every(Boolean))
-      textOverride = composeSentences(preview.sentences.hunks, take);
   }
   // Edited by the writer since: each taken change in its own place, back to
   // front, as the whole range would write over their edits.
@@ -133,6 +139,15 @@ export function writeAccept(
     ok = true;
     return done();
   }
+  // A whole, unedited rewrite with only some sentences taken: composed
+  // against the original it stands on. (A rebased one was handled above.)
+  if (
+    textOverride === undefined &&
+    preview.sentences &&
+    take &&
+    !take.every(Boolean)
+  )
+    textOverride = composeSentences(preview.sentences.hunks, take);
   if (textOverride !== undefined) {
     const { proposal } = preview;
     if (

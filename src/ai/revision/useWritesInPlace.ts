@@ -35,6 +35,9 @@ export function useWritesInPlace({
   // Proposals waiting for the typewriter to finish, with the document they
   // were placed against.
   const marked = useRef(new Map<string, unknown>());
+  // Calls the exchange stopped: never land on their own, even if the send's
+  // returned turns deliver them again.
+  const blocked = useRef(new Set<string>());
 
   // Once the typewriter settles a marked proposal it is decidable: it goes in
   // as it reads, one transaction, so a single Undo brings it back as a
@@ -71,7 +74,12 @@ export function useWritesInPlace({
       if (!empty) return;
       const token = documentToken();
       for (const p of placed)
-        if (!p.streaming && !p.stopped && writesInPlace(empty, p.proposal))
+        if (
+          !p.streaming &&
+          !p.stopped &&
+          !blocked.current.has(p.callId) &&
+          writesInPlace(empty, p.proposal)
+        )
           marked.current.set(p.callId, token);
     },
     [documentIsEmpty, documentToken],
@@ -79,7 +87,10 @@ export function useWritesInPlace({
 
   /** A call the exchange stopped (or failed) must not land on its own. */
   const unmark = useCallback((callIds: readonly string[]) => {
-    for (const callId of callIds) marked.current.delete(callId);
+    for (const callId of callIds) {
+      marked.current.delete(callId);
+      blocked.current.add(callId);
+    }
   }, []);
 
   return { arrive, unmark };

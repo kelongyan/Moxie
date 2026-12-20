@@ -4,6 +4,18 @@ use super::*;
 
 pub(crate) const SEARCH_TOOL_NAME: &str = "search_document";
 
+/// Most of one matched line a search returns: a minified block or a pasted
+/// table must not flood the context. Counted in characters, not bytes.
+const MAX_SEARCH_LINE_CHARS: usize = 200;
+
+/// `text` cut to at most `n` characters (never mid-character).
+fn clip_chars(text: &str, n: usize) -> &str {
+    match text.char_indices().nth(n) {
+        Some((at, _)) => &text[..at],
+        None => text,
+    }
+}
+
 pub(super) fn search_document(ctx: &ToolContext, arguments: &str) -> String {
     let query = serde_json::from_str::<serde_json::Value>(arguments)
         .ok()
@@ -29,10 +41,16 @@ pub(super) fn search_document(ctx: &ToolContext, arguments: &str) -> String {
             let start = at;
             at += line.len();
             let line = line.trim_end_matches(['\n', '\r']);
+            let clipped = clip_chars(line, MAX_SEARCH_LINE_CHARS);
+            let more = if clipped.len() < line.len() {
+                "…"
+            } else {
+                ""
+            };
             line.to_lowercase().contains(&query_lower).then(|| {
                 match crate::ai::doc_blocks::id_at(&ctx.document.blocks, start) {
-                    Some(id) => format!("{} [#{id}]: {line}", i + 1),
-                    None => format!("{}: {line}", i + 1),
+                    Some(id) => format!("{} [#{id}]: {clipped}{more}", i + 1),
+                    None => format!("{}: {clipped}{more}", i + 1),
                 }
             })
         })
@@ -140,7 +158,9 @@ pub(super) fn read_document(ctx: &ToolContext, arguments: &str) -> String {
     let mut out = String::new();
     let mut shown_end = start;
     for line in &lines[start..end] {
-        if !out.is_empty() && out.len() + line.len() + 1 > MAX_READ_DOCUMENT_CHARS {
+        if !out.is_empty()
+            && out.chars().count() + line.chars().count() + 1 > MAX_READ_DOCUMENT_CHARS
+        {
             break;
         }
         out.push_str(line);
@@ -169,10 +189,23 @@ pub(super) fn read_document(ctx: &ToolContext, arguments: &str) -> String {
         .min(ctx.document.len());
 
     let marked = crate::ai::doc_blocks::annotate(ctx.document, from, to);
-    let out = if marked.ends_with('\n') {
+    let mut out = if marked.ends_with('\n') {
         marked
     } else {
         format!("{marked}\n")
     };
+    // A single line longer than a whole read (a minified block, a pasted
+    // table): the annotate() step brings the line back whole, so the body is
+    // capped here, by characters.
+    if out.chars().count() > MAX_READ_DOCUMENT_CHARS {
+        let cut = clip_chars(&out, MAX_READ_DOCUMENT_CHARS).to_string();
+        out =
+            format!("{cut}\n[... this line is longer than a read returns; it was cut here ...]\n");
+        header = format!(
+            "Lines {}-{} of {total} (cut for length):",
+            start + 1,
+            shown_end
+        );
+    }
     format!("{header}\n{out}")
 }

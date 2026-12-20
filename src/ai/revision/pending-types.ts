@@ -102,6 +102,9 @@ export type PendingMeta =
        *  (`landed`). */
       landed?: { from: number; to: number }[];
     }
+  /** Several previews leave at once (invalid placements, pictures a text
+   *  proposal now carries): a list, as one meta per callId would overwrite. */
+  | { type: "removeMany"; callIds: string[] }
   | { type: "clear" }
   /** The typewriter finished revealing this preview's text: it may now be
    *  decided on. Never dispatched from outside. */

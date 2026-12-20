@@ -88,112 +88,112 @@
 
 目标：修掉既有提案状态机、工具校验、流式与历史收尾的缺陷。出口条件：P1 全关；P2 全部有结论（修复或写明延后原因）。
 
-- [ ] **AI-10（P1）`replace_selection` / `insert_at_cursor` 无目标校验却标记 settled**
+- [x] **AI-10（P1）`replace_selection` / `insert_at_cursor` 无目标校验却标记 settled**
   - 证据：`edits.rs:27-31,79-112` 不检查请求是否带选区/光标；`budget.rs:66-71` 把 `Edit proposed` 视为 settled；前端 `pending-place.ts:324-380` 找不到目标直接 invalid。
   - 修复：请求上下文带上结构化 selection/cursor（或目标存在标志），后端校验缺失/过期时拒绝且不 settled。
   - 验收：Rust 单测：无选区调用 `replace_selection`、无光标调用 `insert_at_cursor` 被拒；e2e 不再出现「模型说已提案、文档无预览」。
 
-- [ ] **AI-11（P1）单块 replace 可删掉图片**
+- [x] **AI-11（P1）单块 replace 可删掉图片**
   - 证据：`doc_blocks.rs:399-405` 仅 `last > first` 的 run 才 `keep_pictures`；前端 `doc-blocks.ts:173-176` 同样只处理多块。
   - 修复：所有 `replace` 都保留原图片，或拒绝以文本替换图片块并提示用 `generate_image` / 显式 `delete`。
   - 验收：Rust + 前端各一条单块图片替换测试；e2e 替换含图片段落，图片仍在。
 
-- [ ] **AI-12（P1）主对话与 Quick Ask 共用流状态机 / target / supersede**
+- [x] **AI-12（P1）主对话与 Quick Ask 共用流状态机 / target / supersede**
   - 证据：`useEditorProposals.ts:300-359,364-413` 两路共用同一 `ProposalStream`、`handleStreamEvent`、target 与 supersede ref；`useQuickAskControls.ts:40-41` 允许面板 busy 时开 Quick Ask。
   - 修复：按 conversation / requestId 隔离（`ProposalSession`），`finish` 只作用于所属请求。
   - 验收：e2e 面板流式期间发起 Quick Ask，两路互不取消、不串位。
 
-- [ ] **AI-13（P1）rebased 改写 mixed-take Accept 失效**
+- [x] **AI-13（P1）rebased 改写 mixed-take Accept 失效**
   - 证据：`pending-accept.ts:80-128` 只有 `textOverride === undefined` 才走 `rebased` 逐项写入；混合勾选（保留一句、接受另一句）会走整段路径，旧 target 往往已失效。
   - 修复：`rebased` 优先按 taken changes 逆序逐项写，mixed-take 也走该分支；旧 target 仍命中时也不得覆盖用户编辑。
   - 验收：单测「rebase → 只接受一句」；e2e 复现并断言用户编辑保留。
 
-- [ ] **AI-14（P1）`decide` 丢失 `parked` 变更**
+- [x] **AI-14（P1）`decide` 丢失 `parked` 变更**
   - 证据：`pending-edit-plugin.ts:148-159` 重建 `sentences` 只复制 `hunks/changes`，漏 `parked`；`pending-mapping.ts:131-144` 依赖它恢复。
   - 修复：保留 `parked` 及句级元数据。
   - 验收：单测 parked → decide → 撤回用户编辑 → 变更回来；e2e 对应场景。
 
-- [ ] **AI-15（P1）Responses API 的 `response.incomplete` 被当作成功**
+- [x] **AI-15（P1）Responses API 的 `response.incomplete` 被当作成功**
   - 证据：`http.rs:128-143` 把它当流结束，`responses_api.rs:261-277` 只处理 `response.failed` 后返回 `Ok`。
   - 修复：`response.incomplete` 转成带原因的错误，禁止执行未完成的 function call。
   - 验收：Rust 单测模拟 `response.incomplete`，断言报错且不执行工具。
 
-- [ ] **AI-16（P1）兼容端点流式失败回退非流式时不发重置**
+- [x] **AI-16（P1）兼容端点流式失败回退非流式时不发重置**
   - 证据：`providers/agent_provider.rs:167-199` 捕获任意流式错误后重试非流式，但 `custom.rs:124-129` 可能已发过 `ToolStart`/增量；`aicompat/src/agent/run.rs:48-51` 的 Retry 只用于 garbled。
   - 修复：只在未产生任何事件时回退；否则发 reset/retry 并清理旧草稿。
   - 验收：单测记录事件序列；e2e 模拟中途断流。
 
-- [ ] **AI-17（P1）Stop 时流式中的 tool call 不进入历史**
+- [x] **AI-17（P1）Stop 时流式中的 tool call 不进入历史**
   - 证据：`aicompat/src/agent/run.rs:43-52,71-93` 在 `step().await` 返回前不发 ToolCall，`:99-113` 等整个 `run_calls` 完成才发结果；`cancel.rs:28-39` 直接 drop future；`cancelled-turns.ts:20-34` 只能补已出现的 Turn。
   - 修复：工具开始前发 ToolCall、结果完成即发；取消时前后端统一补齐 synthetic result。
   - 验收：单测取消一个已开始未返回的工具；e2e Stop 后下一轮历史无悬空调用。
 
-- [ ] **AI-18（P2）失败路径不清理 `awaiting` 预览**
+- [x] **AI-18（P2）失败路径不清理 `awaiting` 预览**
   - 证据：`proposal-stream.ts:94-142` 的 `finish("failed")` 只遍历 `drafts`，不清 `awaiting`。
   - 修复：failed 时丢弃 awaiting 对应预览并清空集合。
   - 验收：单测「ToolCall 已到、ToolResult 前失败」，断言无残留预览。
 
-- [ ] **AI-19（P2）对已移除预览 Accept 覆写终态；图片异步接受无取消**
+- [x] **AI-19（P2）对已移除预览 Accept 覆写终态；图片异步接受无取消**
   - 证据：`pending-actions.ts:193-253` 预览不存在也写 `invalid`；`acceptPictures` 先返回 true/记 accepted，期间 Reject/取消命名晚到回调仍可能保存。
   - 修复：先判预览与终态，缺失时 no-op；图片保存加 token/cancel，写完再记 accepted。
   - 验收：单测并发 Accept、图片保存中途 Reject。
 
-- [ ] **AI-20（P2）最终 placement invalid 不撤掉旧 streaming 预览**
+- [x] **AI-20（P2）最终 placement invalid 不撤掉旧 streaming 预览**
   - 证据：`pending-actions.ts:106-134` 对 `invalidIds` 只写状态；`pending-place.ts:376-380` 只返回 invalidIds。
   - 修复：invalidIds 同事务移除对应预览并清动画。
   - 验收：单测流式改写期间删光目标文本，最终无残留。
 
-- [ ] **AI-21（P2）多图片撤回只移除最后一个 proposal**
+- [x] **AI-21（P2）多图片撤回只移除最后一个 proposal**
   - 证据：`pending-join.ts:101-121` 同一 transaction 多次 `setMeta(remove)`，后写覆盖前写。
   - 修复：`PendingMeta.remove` 支持 `callIds[]` 或逐个事务。
   - 验收：单测两个内联图片 id 同时撤回。
 
-- [ ] **AI-22（P2）Anthropic 非法 tool JSON 被当作 `{}` 执行**
+- [x] **AI-22（P2）Anthropic 非法 tool JSON 被当作 `{}` 执行**
   - 证据：`providers/anthropic/stream.rs:220-223` 解析失败用 `json!({})`。
   - 修复：保留原始参数或错误，非法 JSON 一律拒绝且不执行。
   - 验收：Rust 单测非法 `input_json_delta`。
 
-- [ ] **AI-23（P2）memory tidy 更新失败后仍执行 `forget ... into`**
+- [x] **AI-23（P2）memory tidy 更新失败后仍执行 `forget ... into`**
   - 证据：`memory/tidy.rs:103-137` 先把所有 update id 计入 `updated`；`memory/pass.rs:188-225` 逐个 `filter_map`。
   - 修复：先成功应用 update 再允许 forget，或全量校验后再修改。
   - 验收：单测无效 update + 指向它的 forget，旧记忆保留。
 
-- [ ] **AI-24（P2）未决提案状态重建不完整**
+- [x] **AI-24（P2）未决提案状态重建不完整**
   - 证据：`ai/images/undecided.rs:90,171-192` 只记非空 text、只识别 `generate_image`；`agent/mod.rs:157,203,214-216` 用压缩后 history。
   - 修复：从完整历史重建，支持空文本/delete 与内联图片 id。
   - 验收：单测 delete、空替换、内联图片、超预算旧交换。
 
-- [ ] **AI-25（P2）历史用户图片不按 vision 能力过滤、不计预算**
+- [x] **AI-25（P2）历史用户图片不按 vision 能力过滤、不计预算**
   - 证据：`agent/mod.rs:165-172,370-397`、`history.rs:18-23`。
   - 修复：按 `supports_vision` 丢弃/改写历史图片，并把图片大小计入预算。
   - 验收：单测切到纯文本模型后历史图片被去掉。
 
-- [ ] **AI-26（P2）块标记清洗误删正文；错误类型 anchor 当缺省整块**
+- [x] **AI-26（P2）块标记清洗误删正文；错误类型 anchor 当缺省整块**
   - 证据：`doc_blocks.rs:293-331` 删除任意 `[#1234]`；`:123-135` 非字符串 anchor 返回 None 后被当整块替换。
   - 修复：只移除确实对应现有 block id 的标记；字段存在但类型错误直接拒绝。
   - 验收：单测正文含 `[#1234]`、`anchor: 123`。
 
-- [ ] **AI-27（P2）`read_document` / `search_document` 输出上限可绕过且按字节**
+- [x] **AI-27（P2）`read_document` / `search_document` 输出上限可绕过且按字节**
   - 证据：`tools/document.rs:24-40,140-149` 首行无长度限制、`len()` 按字节。
   - 修复：首行也按字符截断；搜索结果加每行长度上限。
   - 验收：单测超长首行与 CJK 截断。
 
-- [ ] **AI-28（P2）论文并发满载 429 时降并发失效**
+- [x] **AI-28（P2）论文并发满载 429 时降并发失效**
   - 证据：`ai/paper/throttle.rs:64-74` 在 `forget_permits(1)` 为 0 时把 `at_once` 加回。
   - 修复：记录待降并发，在 permit 归还时回收；补满载并发测试。
   - 验收：单测所有 permit 同时 429 后 `at_once` 下降。
 
-- [ ] **AI-29（P2）失败/被拒提案被记为 `rejected`**
+- [x] **AI-29（P2）失败/被拒提案被记为 `rejected`**
   - 证据：`pending-actions.ts:288-297` 的 `discard` 写 `rejected`。
   - 修复：区分「用户拒绝」与「作废/失败」，卡片文案对应。
   - 验收：单测状态表 + e2e 卡片文案。
 
-- [ ] **AI-30（P2）模块级全局 Map / timer 以 callId 为键，卸载不清理**
+- [x] **AI-30（P2）模块级全局 Map / timer 以 callId 为键，卸载不清理**
   - 证据：`pending-animation.ts:80`、`proposal-display.ts:38-52`、`generated-images.ts:131-136,404`。
   - 修复：卸载清理 timer/map；键加 editor/request 作用域。
   - 验收：单测卸载后无回调；多标签并发不串扰。
 
-- [ ] **AI-31（P2）`blockIds` 4 位 base36 哈希碰撞风险**
+- [x] **AI-31（P2）`blockIds` 4 位 base36 哈希碰撞风险**
   - 证据：`ai/doc-blocks.ts:63-88`。
   - 修复：提高 id 熵（6–8 位）并设计兼容迁移；先补碰撞测试再评估。
   - 验收：大文档重复块测试；旧提案兼容说明。
@@ -371,8 +371,9 @@
 
 ## 进度记录
 
-| 日期       | 阶段/条目    | 提交   | 说明                                                                                                                 |
-| ---------- | ------------ | ------ | -------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-20 | 审查完成     | —      | 三线审查汇总，基线 `a99853c1`                                                                                        |
-| 2026-12-20 | 计划建立     | —      | 本文档创建，全部条目待办                                                                                             |
-| 2026-12-20 | Phase 0 完成 | 见提交 | AI-01…AI-09 全部勾选；单测 29 项 + 新 e2e 7 项 + 回归 e2e 通过；Rust `ai::` 544 通过（1 项并行 flake，单独复跑通过） |
+| 日期       | 阶段/条目    | 提交   | 说明                                                                                                                                                     |
+| ---------- | ------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | 审查完成     | —      | 三线审查汇总，基线 `a99853c1`                                                                                                                            |
+| 2026-12-20 | 计划建立     | —      | 本文档创建，全部条目待办                                                                                                                                 |
+| 2026-12-20 | Phase 0 完成 | 见提交 | AI-01…AI-09 全部勾选；单测 29 项 + 新 e2e 7 项 + 回归 e2e 通过；Rust `ai::` 544 通过（1 项并行 flake，单独复跑通过）                                     |
+| 2026-12-20 | Phase 1 完成 | 见提交 | AI-10…AI-31 全部勾选；`cargo test -p aicompat` 143、`cargo test --lib -- ai::` 555 通过；前端单测 230、相关 e2e 83 通过；`cargo clippy -D warnings` 通过 |

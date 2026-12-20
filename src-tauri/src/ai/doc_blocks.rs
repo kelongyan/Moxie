@@ -140,6 +140,15 @@ impl Document {
 /// `document`, else the tool result telling the model how to fix it. The
 /// frontend places the call by the same ids, so a call that passes here lands.
 pub fn check_target(document: &Document, args: &Value) -> Result<(), String> {
+    for key in ["block", "last_block", "anchor", "text"] {
+        if let Some(value) = args.get(key) {
+            if !value.is_string() && !value.is_null() {
+                return Err(format!(
+                    "Not proposed: `{key}` must be a string, not {value}. Quote the words, or leave `anchor` out for the whole block."
+                ));
+            }
+        }
+    }
     let Some(block) = args.get("block").and_then(|v| v.as_str()) else {
         return Err(NO_BLOCK.to_string());
     };
@@ -175,7 +184,8 @@ impl std::ops::Deref for Document {
     }
 }
 
-/// FNV-1a over the block's bytes, as base 36, matching the frontend's hashId.
+/// FNV-1a over the block's bytes, as six base-36 digits, matching the
+/// frontend's hashId (four collided in long documents).
 fn hash_id(text: &str) -> String {
     let mut h: u32 = 0x811c_9dc5;
     for b in text.as_bytes() {
@@ -184,7 +194,7 @@ fn hash_id(text: &str) -> String {
     }
     let mut n = h;
     let mut out = Vec::new();
-    for _ in 0..4 {
+    for _ in 0..6 {
         let d = (n % 36) as u8;
         out.push(if d < 10 { b'0' + d } else { b'a' + d - 10 });
         n /= 36;
@@ -290,8 +300,10 @@ pub fn id_at(blocks: &[Block], offset: usize) -> Option<&str> {
         .map(|b| b.id.as_str())
 }
 
-/// Takes out `[#id] ` markers a model copied into quoted or new text.
-fn strip_markers(text: &str) -> String {
+/// Takes out `[#id] ` markers a model copied into quoted or new text - only
+/// ids of blocks the document has now, so `[#1234]` in the writer's own text
+/// (an issue number, say) stays as written.
+fn strip_markers(text: &str, document: &Document) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(i) = rest.find("[#") {
@@ -302,6 +314,7 @@ fn strip_markers(text: &str) -> String {
                 && after[..n]
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || c == '-')
+                && document.blocks.iter().any(|b| b.id == after[..n])
         });
         match id_len {
             Some(n) => {
@@ -320,14 +333,23 @@ fn strip_markers(text: &str) -> String {
 
 /// A call's arguments as JSON, markers copied into `keys` taken out and
 /// the fields a strict schema (OpenAI's) writes empty left out.
-fn cleaned(arguments: &str, keys: &[&str]) -> Option<Map<String, Value>> {
+fn cleaned(arguments: &str, keys: &[&str], document: &Document) -> Option<Map<String, Value>> {
     let Ok(Value::Object(mut args)) = serde_json::from_str::<Value>(arguments) else {
         return None;
     };
+    // A field that is there with the wrong type is an error for the tool to
+    // report, not something to read as absent (which meant the whole block).
+    for key in ["anchor", "block", "last_block", "text"] {
+        if let Some(value) = args.get(key) {
+            if !value.is_string() && !value.is_null() {
+                return None;
+            }
+        }
+    }
     for key in keys {
         if let Some(Value::String(s)) = args.get(*key) {
             if s.contains("[#") {
-                let clean = strip_markers(s);
+                let clean = strip_markers(s, document);
                 args.insert((*key).into(), Value::String(clean));
             }
         }
@@ -346,7 +368,7 @@ fn cleaned(arguments: &str, keys: &[&str]) -> Option<Map<String, Value>> {
 /// stay the anchor. Ids or words that don't match are left for propose_edit to
 /// report. Arguments that aren't JSON are returned as they were.
 pub fn resolve_edit_arguments(document: &Document, arguments: &str) -> String {
-    let Some(mut args) = cleaned(arguments, &["anchor", "text"]) else {
+    let Some(mut args) = cleaned(arguments, &["anchor", "text"], document) else {
         return arguments.to_string();
     };
     let Some(block) = args.get("block").and_then(|v| v.as_str()) else {
@@ -396,7 +418,7 @@ pub fn resolve_edit_arguments(document: &Document, arguments: &str) -> String {
             args.insert("text".into(), Value::String(text));
         }
     }
-    if action == "replace" && last > first {
+    if action == "replace" {
         if let Some(Value::String(text)) = args.get("text") {
             let run_blocks: Vec<&str> = document.blocks[first..=last]
                 .iter()
@@ -426,7 +448,7 @@ pub fn resolve_edit_arguments(document: &Document, arguments: &str) -> String {
 /// an `anchor` the block holds once stays the anchor, otherwise the anchor is
 /// the whole block. An id that names no block is left for the tool to report.
 pub fn resolve_target_arguments(document: &Document, arguments: &str) -> String {
-    let Some(mut args) = cleaned(arguments, &["anchor"]) else {
+    let Some(mut args) = cleaned(arguments, &["anchor"], document) else {
         return arguments.to_string();
     };
     let Some(index) = args

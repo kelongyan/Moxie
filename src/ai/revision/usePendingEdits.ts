@@ -84,6 +84,7 @@ export function usePendingEdits(
     reportedAccepts: new Set<string>(),
     knownIds: new Set<string>(),
     savingImages: new Set<string>(),
+    imageTokens: new Map<string, number>(),
   });
   const actions = useMemo(
     () =>

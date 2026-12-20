@@ -85,6 +85,12 @@ export function drawn(canvas: ProposalCanvas): ProposalStreamEffects {
       forget(callId);
       canvas.discard(callId);
     },
+    dispose: () => {
+      for (const timer of waiting.values()) clearTimeout(timer);
+      waiting.clear();
+      placed.clear();
+      latest.clear();
+    },
   };
 }
 
@@ -117,6 +123,11 @@ export function perCall(
     discard: (callId) => {
       of(callId).discard(callId);
       chosen.delete(callId);
+    },
+    dispose: () => {
+      displays.typewriter.dispose?.();
+      displays.drawn.dispose?.();
+      chosen.clear();
     },
   };
 }

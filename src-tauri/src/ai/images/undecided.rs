@@ -87,9 +87,16 @@ pub fn undecided_edits(history: &[AgentTurn]) -> Vec<UndecidedEdit> {
         let field = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or("");
         let (action, anchor, text) = (field("action"), field("anchor"), field("text"));
         let note = note(call_id).unwrap_or("");
-        if note.contains(UNDECIDED) && !text.is_empty() {
+        // A deletion (or an empty replacement) is a proposal too: a later
+        // edit quoting the old text must know the user no longer sees it.
+        if note.contains(UNDECIDED) && (action == "delete" || !text.is_empty()) {
             edits.push(UndecidedEdit {
-                replaced: if action == "replace" { anchor } else { "" }.to_string(),
+                replaced: if action == "replace" || action == "delete" {
+                    anchor
+                } else {
+                    ""
+                }
+                .to_string(),
                 text: text.to_string(),
             });
         } else if note.contains(JOINED) {
@@ -170,26 +177,66 @@ fn gap(left: &str, right: &str) -> &'static str {
 /// rewrite of the text may carry them.
 pub fn undecided_pictures(history: &[AgentTurn]) -> Vec<String> {
     const UNDECIDED: &str = "has NOT yet accepted or rejected this proposed edit";
-    history
-        .iter()
-        .filter_map(|turn| match turn {
-            AgentTurn::ToolCall {
-                call_id,
-                name,
-                arguments,
-                ..
-            } if name == GENERATE_IMAGE_TOOL_NAME => {
-                let open = history.iter().any(|t| {
-                    matches!(t, AgentTurn::ToolResult { call_id: id, output, .. }
-                        if id == call_id && output.contains(UNDECIDED))
-                });
-                let args: Value = serde_json::from_str(arguments).ok()?;
-                let id = args.get("image")?.get("id")?.as_str()?;
-                open.then(|| id.to_string())
-            }
-            _ => None,
+    let open = |call_id: &str| {
+        history.iter().any(|t| {
+            matches!(t, AgentTurn::ToolResult { call_id: id, output, .. }
+                if id == call_id && output.contains(UNDECIDED))
         })
-        .collect()
+    };
+    let mut ids = Vec::new();
+    for turn in history {
+        let AgentTurn::ToolCall {
+            call_id,
+            name,
+            arguments,
+            ..
+        } = turn
+        else {
+            continue;
+        };
+        if !open(call_id) {
+            continue;
+        }
+        let Ok(args) = serde_json::from_str::<Value>(arguments) else {
+            continue;
+        };
+        if name == GENERATE_IMAGE_TOOL_NAME {
+            if let Some(id) = args
+                .get("image")
+                .and_then(|image| image.get("id"))
+                .and_then(Value::as_str)
+            {
+                ids.push(id.to_string());
+            }
+        } else if name == "propose_edit" {
+            // Pictures written into an undecided proposal's text: a later
+            // rewrite must keep each once, as for a generate_image picture.
+            if let Some(text) = args.get("text").and_then(Value::as_str) {
+                ids.extend(inline_picture_ids(text));
+            }
+        }
+    }
+    ids
+}
+
+/// Picture ids in proposed text (`moxie-generated:ID`), in order. Keep in
+/// step with the frontend's `PLACEHOLDER`.
+fn inline_picture_ids(text: &str) -> Vec<String> {
+    const PREFIX: &str = "moxie-generated:";
+    let mut ids = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find(PREFIX) {
+        let after = &rest[at + PREFIX.len()..];
+        let id: String = after
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric())
+            .collect();
+        if !id.is_empty() {
+            ids.push(id.clone());
+        }
+        rest = &after[id.len()..];
+    }
+    ids
 }
 
 /// Whether `anchor` is the whole Markdown of one picture (`![alt](src)` or

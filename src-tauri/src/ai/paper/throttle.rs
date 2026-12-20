@@ -10,7 +10,7 @@ use aicompat::agent::{AgentTurn, StepResult, ToolSpec};
 use futures_util::future::BoxFuture;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
-use tokio::sync::Semaphore;
+use tokio::sync::Notify;
 
 /// Tries of one call before its error stands.
 const TRIES: u32 = 5;
@@ -47,8 +47,40 @@ fn wait(n: u32, spread: u64) -> Duration {
 /// provider that refuses this many at once is asked for fewer.
 pub(crate) struct Throttled<'a, M: Model> {
     inner: &'a M,
-    slots: Semaphore,
+    gate: std::sync::Mutex<GateState>,
+    notify: Notify,
     at_once: AtomicUsize,
+}
+
+struct GateState {
+    limit: usize,
+    in_use: usize,
+    /// Slots to give up as running calls return them: every slot was busy
+    /// when a busy answer asked for fewer.
+    pending_reduction: usize,
+}
+
+/// A slot held while a call runs; dropped when it ends or is cancelled.
+struct Slot<'g> {
+    gate: &'g std::sync::Mutex<GateState>,
+    notify: &'g Notify,
+    at_once: &'g AtomicUsize,
+}
+
+impl Drop for Slot<'_> {
+    fn drop(&mut self) {
+        let mut state = self.gate.lock().unwrap_or_else(|e| e.into_inner());
+        state.in_use = state.in_use.saturating_sub(1);
+        if state.pending_reduction > 0 && state.limit > 1 {
+            // A busy answer while every slot was busy: this returning slot is
+            // one of the ones to give up.
+            state.pending_reduction -= 1;
+            state.limit -= 1;
+            self.at_once.store(state.limit, Ordering::Relaxed);
+        }
+        drop(state);
+        self.notify.notify_waiters();
+    }
 }
 
 impl<'a, M: Model> Throttled<'a, M> {
@@ -56,21 +88,49 @@ impl<'a, M: Model> Throttled<'a, M> {
         let at_once = at_once.max(1);
         Self {
             inner,
-            slots: Semaphore::new(at_once),
+            gate: std::sync::Mutex::new(GateState {
+                limit: at_once,
+                in_use: 0,
+                pending_reduction: 0,
+            }),
+            notify: Notify::new(),
             at_once: AtomicUsize::new(at_once),
         }
     }
 
-    /// Gives up one slot not in use, keeping one.
+    /// Takes a slot, waiting for one to come free.
+    async fn acquire(&self) -> Slot<'_> {
+        loop {
+            let notified = self.notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
+            {
+                let mut state = self.gate.lock().unwrap_or_else(|e| e.into_inner());
+                if state.in_use < state.limit {
+                    state.in_use += 1;
+                    return Slot {
+                        gate: &self.gate,
+                        notify: &self.notify,
+                        at_once: &self.at_once,
+                    };
+                }
+            }
+            notified.await;
+        }
+    }
+
+    /// Gives up one slot, keeping one. A slot not in use goes at once; when
+    /// every slot is busy, one is given up as the next returns.
     fn ask_fewer(&self) {
-        let fewer = self
-            .at_once
-            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
-                (n > 1).then(|| n - 1)
-            });
-        if fewer.is_ok() && self.slots.forget_permits(1) == 0 {
-            // Every other slot is busy: given up as the first comes back.
-            self.at_once.fetch_add(1, Ordering::Relaxed);
+        let mut state = self.gate.lock().unwrap_or_else(|e| e.into_inner());
+        if state.limit <= 1 {
+            return;
+        }
+        if state.in_use < state.limit {
+            state.limit -= 1;
+            self.at_once.store(state.limit, Ordering::Relaxed);
+        } else if state.limit.saturating_sub(state.pending_reduction) > 1 {
+            state.pending_reduction += 1;
         }
     }
 
@@ -85,7 +145,7 @@ impl<'a, M: Model> Throttled<'a, M> {
         F: FnMut() -> BoxFuture<'s, Result<StepResult, String>>,
     {
         // Dropped with the future: a stopped paper frees its slot.
-        let _slot = self.slots.acquire().await.map_err(|e| e.to_string())?;
+        let _slot = self.acquire().await;
         let mut tried = 0;
         loop {
             tried += 1;
@@ -248,6 +308,23 @@ mod tests {
         let steps = (0..6).map(|_| throttled.step("", &[], &[]));
         futures_util::future::join_all(steps).await;
         assert_eq!(slow.most.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn busy_answers_while_every_slot_is_busy_still_reduce_what_runs_at_once() {
+        let slow = Slow::default();
+        *slow.errors.lock().unwrap() = vec!["request failed (429): slow down".into(); 3];
+        let throttled = Throttled::new(&slow, 3);
+        let steps = (0..6)
+            .map(|_| throttled.step("", &[], &[]))
+            .collect::<Vec<_>>();
+        let results = futures_util::future::join_all(steps).await;
+        assert!(results.iter().all(Result::is_ok));
+        // Three busy answers at once, all with every slot in use: two slots
+        // go as they return, keeping one.
+        assert_eq!(throttled.at_once(), 1);
+        // The calls still waiting then ran one at a time.
+        assert!(slow.most.load(Ordering::SeqCst) <= 3);
     }
 
     /// Streams some text, then the service says it is busy.

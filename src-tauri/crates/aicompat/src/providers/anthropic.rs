@@ -127,6 +127,13 @@ pub async fn agent_step(
         if let Some(error) = acc.error {
             return Err(error);
         }
+        // Arguments cut off or garbled mid-stream must not reach the tool as
+        // `{}`: that runs it with no input instead of reporting the failure.
+        if let Some(name) = acc.invalid_tool_arguments() {
+            return Err(format!(
+                "Claude returned malformed arguments for {name}; the tool was not run. Try again."
+            ));
+        }
         // Cut off by the output limit inside a tool call: its half-JSON arguments
         // would reach the tool as `{}` and send the model round in circles.
         if acc.stop_reason.as_deref() == Some("max_tokens")

@@ -806,6 +806,7 @@ pub fn run_conversation(
             library: &library,
             proposed: Default::default(),
             checks: Default::default(),
+            targets: tools::EditTargets::from_message(&message_sent),
         };
         // The app's provider path, on Claude unless MOXIE_EVAL_PROVIDER says otherwise.
         let agent = AgentProvider {

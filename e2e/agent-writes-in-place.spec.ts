@@ -37,6 +37,7 @@ async function holdStreamedProposal(page: Page, args: object) {
     const w = window as unknown as {
       __finishStream?: () => void;
       __cancelStream?: () => void;
+      __agentMessages?: { history: unknown[]; message: string }[];
       __TAURI_INTERNALS__: {
         invoke: (cmd: string, args?: unknown) => Promise<unknown>;
       };
@@ -49,10 +50,12 @@ async function holdStreamedProposal(page: Page, args: object) {
         return Promise.resolve(null);
       }
       if (cmd !== "ai_agent_message") return original(cmd, args);
-      const { message, onEvent } = args as {
+      const { message, onEvent, history } = args as {
         message: string;
+        history: unknown[];
         onEvent?: { onmessage?: Send };
       };
+      w.__agentMessages = [...(w.__agentMessages ?? []), { history, message }];
       const send: Send = (event) => onEvent?.onmessage?.(event);
       send({ type: "toolStart", callId: "e1", name: "propose_edit" });
       send({ type: "toolArgsDelta", callId: "e1", delta: callArgs });
@@ -104,6 +107,35 @@ test("a stopped writing into an empty document stays a proposal", async ({
         .then((t) => t.filter(Boolean)),
     )
     .toEqual(["The keeper woke before dawn."]);
+  // The next request's history keeps the stopped call and its result, so the
+  // model knows about the proposal the user saw - and no call dangles.
+  await send(page, "What next?");
+  const history = await page.evaluate(() => {
+    const calls = (
+      window as unknown as {
+        __agentMessages?: { history: unknown[] }[];
+      }
+    ).__agentMessages;
+    return calls?.at(-1)?.history ?? [];
+  });
+  const turns = history as {
+    kind: string;
+    call_id?: string;
+    name?: string;
+    arguments?: string;
+    output?: string;
+  }[];
+  const calls = turns.filter((t) => t.kind === "ToolCall");
+  const results = turns.filter((t) => t.kind === "ToolResult");
+  expect(calls).toHaveLength(1);
+  expect(calls[0]).toMatchObject({ call_id: "e1", name: "propose_edit" });
+  expect(calls[0].arguments).toContain("The keeper woke before dawn.");
+  expect(results).toHaveLength(1);
+  expect(results[0].call_id).toBe("e1");
+  expect(results[0].output).toContain("stopped by the user");
+  await page.evaluate(() =>
+    (window as unknown as { __finishStream?: () => void }).__finishStream?.(),
+  );
 });
 
 test("a completed streamed call lands once and is not re-offered after the send returns", async ({

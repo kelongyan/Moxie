@@ -58,6 +58,9 @@ export interface PendingEnv {
     /** Accepted pictures being saved, by call id: a second Accept while the
      *  first is still saving must not save a second copy. */
     savingImages: Set<string>;
+    /** A token per picture save, bumped when its proposal is taken down: a
+     *  late save must not write text the user rejected meanwhile. */
+    imageTokens: Map<string, number>;
   };
 }
 
@@ -115,13 +118,21 @@ export function makePendingActions(env: PendingEnv) {
         proposals,
         chatInfo,
       );
-      if (placed.length > 0) {
-        view.dispatch(
-          view.state.tr.setMeta(pendingEditKey, {
+      if (placed.length > 0 || invalidIds.length > 0) {
+        let tr = view.state.tr;
+        if (placed.length > 0)
+          tr = tr.setMeta(pendingEditKey, {
             type: "add",
             previews: placed,
-          }),
-        );
+          });
+        // A final add that can't be placed also takes down the streaming
+        // preview it replaces: a stale preview must not stay undecidable.
+        if (invalidIds.length > 0)
+          tr = tr.setMeta(pendingEditKey, {
+            type: "removeMany",
+            callIds: invalidIds,
+          });
+        view.dispatch(tr);
       }
       if (invalidIds.length > 0) {
         env.setStatuses((prev) =>
@@ -166,6 +177,9 @@ export function makePendingActions(env: PendingEnv) {
     if (unsaved.length === 0) return write(withSaved(text));
     if (!storeImage || env.mutable.savingImages.has(callId)) return false;
     env.mutable.savingImages.add(callId);
+    const token = (env.mutable.imageTokens.get(callId) ?? 0) + 1;
+    env.mutable.imageTokens.set(callId, token);
+    const current = () => env.mutable.imageTokens.get(callId) === token;
     void (async () => {
       try {
         for (const id of unsaved) {
@@ -175,10 +189,13 @@ export function makePendingActions(env: PendingEnv) {
               generatedImageFailure(id) ?? "the picture is no longer available",
             );
           const stored = await storeImage(data, generatedAlt(text, id));
+          // Taken down while the file was being saved: write nothing.
+          if (!current()) return;
           // Cancelled (naming it): nothing is written.
           if (stored === null) return;
           rememberSaved(id, stored);
         }
+        if (!current()) return;
         write(withSaved(text));
       } catch (err) {
         onImageError?.(err);
@@ -225,13 +242,17 @@ export function makePendingActions(env: PendingEnv) {
         return written.ok || written.rejectedAll;
       });
     });
-    const { ok, stillStreaming, rejectedAll, preview } = outcome.current ?? {
-      ok: false,
-      stillStreaming: false,
-      rejectedAll: false,
-    };
+    const { ok, stillStreaming, rejectedAll, missing, preview } =
+      outcome.current ?? {
+        ok: false,
+        stillStreaming: false,
+        rejectedAll: false,
+        missing: false,
+      };
     const settled = { preview };
     if (stillStreaming) return false;
+    // Already decided or dropped: a no-op, never overwriting its status.
+    if (missing) return false;
     if (rejectedAll) {
       if (settled.preview) decided(settled.preview, () => false);
       env.setStatuses((prev) =>
@@ -271,8 +292,13 @@ export function makePendingActions(env: PendingEnv) {
   const remove = (
     callId: string,
     learn: boolean,
-    status: "rejected" | "replaced" = "rejected",
+    status: "rejected" | "replaced" | "expired" = "rejected",
   ) => {
+    // A picture save still in flight for this call must not write.
+    env.mutable.imageTokens.set(
+      callId,
+      (env.mutable.imageTokens.get(callId) ?? 0) + 1,
+    );
     env.run((ctx) => {
       const view = ctx.get(editorViewCtx);
       const preview = (
@@ -296,7 +322,8 @@ export function makePendingActions(env: PendingEnv) {
     remove(callId, true);
     env.options().onAnnounce?.("rejected", 1);
   };
-  const discard = (callId: string) => remove(callId, false);
+  // Not the user's verdict: a refused or failed call is no longer applicable.
+  const discard = (callId: string) => remove(callId, false, "expired");
   /** Takes `callId`'s preview away for a newer proposal at its spot: it
    *  reads as replaced, not rejected - in its card and to the model. */
   const replace = (callId: string) => remove(callId, false, "replaced");
@@ -341,9 +368,14 @@ export function makePendingActions(env: PendingEnv) {
     env.run((ctx) => {
       const view = ctx.get(editorViewCtx);
       const previews = pendingEditKey.getState(view.state)?.previews ?? [];
-      for (const p of previews)
+      for (const p of previews) {
+        env.mutable.imageTokens.set(
+          p.callId,
+          (env.mutable.imageTokens.get(p.callId) ?? 0) + 1,
+        );
         for (const id of generatedIdsIn(p.proposal.text ?? ""))
           discardGeneratedImage(id);
+      }
       settle(view, null, () =>
         view.dispatch(view.state.tr.setMeta(pendingEditKey, { type: "clear" })),
       );
@@ -352,7 +384,7 @@ export function makePendingActions(env: PendingEnv) {
         recordStatuses(
           prev,
           previews.map((p) => p.callId),
-          { type: "decided", outcome: "rejected" },
+          { type: "decided", outcome: learn ? "rejected" : "expired" },
         ),
       );
     });

@@ -154,7 +154,15 @@ async fn ai_agent_message_inner(
     // history as it came, before it is cut down for sending.
     let web_plan = WebPlan::new(web_search, session.native_search(), web_service, &history);
     let web = &web_plan;
-    let history = compact_history(web::with_sources_in_text(history));
+    // What the user still has undecided is read from the full history: a
+    // compacted one may have dropped the exchange a proposal was made in.
+    let full_history = history.clone();
+    let mut sent_history = web::with_sources_in_text(history);
+    // A provider that can't see must not be sent earlier attachments.
+    if !entry.supports_vision {
+        sent_history = without_history_images(sent_history);
+    }
+    let history = compact_history(sent_history);
 
     // A selected picture is shown to a model that can see, not only its
     // Markdown: "what's in this picture", "redo it brighter".
@@ -200,7 +208,7 @@ async fn ai_agent_message_inner(
             );
             // The text of proposals still undecided from earlier requests: an edit or
             // a picture may go into it.
-            let undecided = crate::ai::images::undecided_edits(&history);
+            let undecided = crate::ai::images::undecided_edits(&full_history);
             let tool_ctx = ToolContext {
                 document: &document,
                 undecided: &undecided,
@@ -212,9 +220,10 @@ async fn ai_agent_message_inner(
                 // The pictures not decided yet: this request's text may
                 // carry them, each once.
                 proposed: std::sync::Mutex::new(tools::ProposalLedger::with_pictures(
-                    crate::ai::images::undecided_pictures(&history),
+                    crate::ai::images::undecided_pictures(&full_history),
                 )),
                 checks: Default::default(),
+                targets: tools::EditTargets::from_message(&message),
             };
             let stores = tauri::Manager::state::<crate::settings::Stores>(&app);
             // A change through the whole of a long document, chapter by chapter at
