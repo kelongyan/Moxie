@@ -28,7 +28,7 @@ All render the same `ChatBody`, and all feed one resolution pipeline:
 shown. Previews are pure decorations - until the user clicks Accept, the
 document text is untouched. Accept (`applyEditRange`) is the **only** write
 path: one transaction, one undo step, no direct-apply fallback. The one
-exception is the first writing into an empty document, which lands as it is
+exception is a writing into an empty document, which lands as it is
 written ([below](#writing-into-an-empty-document)).
 
 ## Modes: which proposals a conversation may make
@@ -43,7 +43,7 @@ this pipeline, and it is enforced in Rust, not only asked for in the prompt
 | Write  | every action   |
 | Review | not offered    |
 
-Every surface offers both, Write first (`COMPOSER_MODES`,
+Every surface offers both, Write first (`ChatComposer`'s mode list,
 [ai-concepts.md](ai-concepts.md#not-a-file-modes)). Until 1.2.1 Write only
 added text and a third mode, Revise, changed it; the two did the same work
 from the user's side, so Revise folded into Write, and a stored or sent
@@ -173,26 +173,36 @@ Endings:
 
 ### Writing into an empty document
 
-The AI's first writing into a document with nothing in it lands as it is
-written, with no Accept step: the writer asked for the text there, and there
-is nothing in the document to compare it against (`useWritesInPlace.ts`,
+The AI's writing into a document with nothing in it lands as it is written,
+with no Accept step: the writer asked for the text there, and there is
+nothing in the document to compare it against (`useWritesInPlace.ts`,
 `writes-in-place.ts`). "Nothing" means its markdown is empty - no text,
-picture, table or rule. It applies only to a completed call (a draft the
-writer stopped, or one a failure cut off, keeps its preview), only to an
-edit that adds text (`append`, `insert_before`, `insert_after`,
-`insert_at_cursor`), only when the proposed text carries no picture
-placeholder (`moxie-picture:` or `moxie-generated:` - a picture keeps its
-Accept, which saves it), and only while the document is still the one the
-text was placed against when the reveal settles: anything the writer types
-in the meantime leaves it a proposal. Several additions from one reply land
-in order. The text still goes in through `applyEditRange`, one transaction,
-so a single Undo brings the proposal back undecided. Once the document holds
-anything, every later proposal waits for Accept as before.
+picture, table or rule. This applies whenever the document is empty when
+the completed call arrives and is still the same document when the reveal
+settles; Undo back to an empty document therefore lets the next request land
+directly again, while any text the writer leaves in place makes every later
+proposal wait for Accept. A draft the writer stopped, or one a failure cut
+off, keeps its preview and never lands on its own.
 
-The panel and the detached chat window open in Write on such a document,
-whatever **Settings > Moxie AI > Moxie AI Chat > Default mode** says:
-Review has nothing to review there, and a request to write would otherwise
-come back in the chat reply (`effective-mode.ts`).
+Only an edit that adds text (`append`, `insert_before`, `insert_after`,
+`insert_at_cursor`) is eligible, and only when the proposed text carries no
+picture placeholder (`moxie-picture:` or `moxie-generated:` - a picture
+keeps its Accept, which saves it). Anything the writer types while the
+reply streams changes the document token and leaves the result a proposal.
+The first append replaces the empty placeholder paragraph instead of
+leaving a blank line above it; several appends in one reply land in order
+without replacing one another. A background tab still receives its own
+direct writing, and once landed the text is ordinary document content: it
+follows the normal autosave rules, including for an untitled draft.
+
+The text still goes in through `applyEditRange`, one transaction, so a single
+Undo brings the proposal back undecided. It is marked `written`, not
+`accepted`: it stays out of the review bar and the "change proposed"
+announcement, and its card reads "Written". The panel and the detached chat
+window open in Write on such a document, whatever **Settings > Moxie AI >
+Chat & research > Default mode** says: Review has nothing to review there,
+and a request to write would otherwise come back in the chat reply
+(`effective-mode.ts`).
 
 ### Showing a draft: `proposal-display.ts`
 
@@ -224,6 +234,7 @@ or words have come out differently.
 | `streaming` | Arguments still arriving, or the typewriter still revealing    | Accept waits (not a failure - it works once settled)                                                              |
 | `pending`   | Decidable                                                      | Strike (red) + new text (green), ✓ / ✕ per change; the review bar walks changes in document order                 |
 | `accepted`  | Applied                                                        | Decoration removed in the same transaction as the write; Undo brings it back                                      |
+| `written`   | Applied automatically into an empty document                   | Same transaction and Undo as accepted, but kept out of the review bar and announced as written                    |
 | `rejected`  | The user turned it down                                        | Preview removed; the card says Rejected                                                                           |
 | `replaced`  | A later request's proposal at the same spot took its place     | Preview removed; the card says "Replaced by a newer proposal", and the model is told it wasn't the user's verdict |
 | `invalid`   | Its text is gone                                               | Preview dropped; the card offers to ask for it again                                                              |
@@ -410,26 +421,37 @@ fetch-fresh-document signal that precedes every detached send.
 `ai/revision/proposal-status.ts`, `ai/chat/useRevealedText.ts`; Rust side
 `src-tauri/src/ai/agent/` / `tools/`.
 
-**Every send.** History travels to the backend in full; the document goes
-into the system prompt as markdown source (long documents truncate to an
-outline plus start/end - the model uses `search_document` for the middle).
-The document contains **only accepted edits** - undecided previews are
-decorations, absent from it. `annotateProposalStatuses` stamps each past
-proposal's tool result with its current status (undecided / accepted /
-rejected / invalid), computed fresh per send and never persisted; only call
-ids present in the status map are touched, so other tools and
-failed-validation proposals pass through unchanged. `agent.rs`'s
-instructions tell the model to trust the notes, never anchor to undecided
-text, and that proposing new edits replaces undecided ones automatically.
+**Every send.** History travels to the backend in full. For tool-calling
+providers the document, style profile and relevant library travel in the
+**current user message** (with the mode and memory preamble), not the
+system prompt, so the system prompt stays cacheable across sends; the
+tool-less fallback embeds the document in its instructions instead. Long
+documents truncate to an outline plus start/end - the model uses
+`search_document` for the middle. The document contains **only accepted
+edits** - undecided previews are decorations, absent from it.
+`annotateProposalStatuses` stamps each past proposal's tool result with its
+current status (undecided / accepted / rejected / invalid), computed fresh
+per send and never persisted; only call ids present in the status map are
+touched, so other tools and failed-validation proposals pass through
+unchanged.
+
+The model is told to trust those notes. In Write mode, text an undecided
+proposal added is part of the document as the user sees it: an edit anchored
+there is accepted as a request to change that proposal, and `joinEdit` folds
+it into the proposal instead of treating the quote as already-accepted
+document text. Elsewhere the accepted document is the anchor source, and a
+new proposal at the same spot supersedes an undecided one.
 
 **Stop (user-initiated).** Everything that already streamed is kept: the
 completed intermediate turns plus the cut-off reply (as a final Assistant
 turn) enter history, saved and displayed like any completed exchange. A
 ToolCall the stop left unanswered gets a synthetic result
 (`STOPPED_TOOL_RESULT`) - providers reject a replayed history containing an
-unanswered tool call. If nothing beyond the user's own message ever
-streamed, the whole exchange is dropped (a user message with no reply at all
-would read as the model ignoring it).
+unanswered tool call. A stopped draft in an empty document is frozen as a
+decidable proposal, never auto-landed, and the screen reader hears "stopped"
+rather than "done". If nothing beyond the user's own message ever streamed,
+the whole exchange is dropped (a user message with no reply at all would
+read as the model ignoring it).
 
 **Failure.** Sets `error` and `retryable`; Retry resends the same message
 verbatim against the document it was composed for. Streamed half-finished

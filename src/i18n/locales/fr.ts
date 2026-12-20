@@ -1341,7 +1341,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   tutorialConnectSkip: "Passer pour l'instant",
   tutorialConnected: "Connecté.",
   tutorialWriteTitle: "Écrire avec l'IA",
-  tutorialWriteBody: `En mode Écrire, ${AI_NAME} ajoute et modifie du texte, en vert tant que vous ne l'avez pas accepté.`,
+  tutorialWriteBody: `En mode Écrire, ${AI_NAME} ajoute et modifie du texte en vert jusqu'à ce que vous l'acceptiez, sauf dans un document vide où le premier brouillon arrive directement.`,
   tutorialWriteOpen:
     "Ouvrez le panneau IA : l'icône de la plume, en haut à droite ({shortcut})",
   tutorialWriteOpenPhone:

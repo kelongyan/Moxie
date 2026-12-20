@@ -1315,7 +1315,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   tutorialConnectSkip: "Später",
   tutorialConnected: "Verbunden.",
   tutorialWriteTitle: "Mit KI schreiben",
-  tutorialWriteBody: `Im Modus Schreiben fügt ${AI_NAME} Text hinzu und ändert ihn, grün, bis du ihn annimmst.`,
+  tutorialWriteBody: `Im Modus Schreiben fügt ${AI_NAME} Text hinzu und ändert ihn grün, bis du ihn annimmst, außer in einem leeren Dokument, wo der erste Entwurf direkt landet.`,
   tutorialWriteOpen:
     "Öffne den KI-Bereich: das Federsymbol oben rechts ({shortcut})",
   tutorialWriteOpenPhone:

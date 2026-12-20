@@ -449,3 +449,53 @@ test("an automatic landing reads as written, not as a proposal to review", async
     "Written into the document",
   );
 });
+
+test("a background tab still receives its first writing directly", async ({
+  page,
+}) => {
+  await openApp(page, {
+    settings: { language: "en", newDocumentMode: "tab" },
+    storage: { "moxie-agent-panel-open": "1" },
+  });
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __devFiles?: Record<string, string>;
+      __devEmitTauriEvent: (name: string, payload: unknown) => void;
+    };
+    w.__devFiles = { ...(w.__devFiles ?? {}), "/notes/story.md": "Seed." };
+    w.__devEmitTauriEvent("tauri://drag-drop", {
+      paths: ["/notes/story.md"],
+      position: { x: 0, y: 0 },
+    });
+  });
+  await expect(page.locator(editor)).toContainText("Seed.");
+  await page.locator(editor).focus();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Backspace");
+  await expect(page.locator(editor)).not.toContainText("Seed.");
+  await holdStreamedProposal(page, {
+    action: "append",
+    text: "The keeper woke before dawn.",
+  });
+  await send(page, "Start a story");
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __devFiles?: Record<string, string>;
+      __devEmitTauriEvent: (name: string, payload: unknown) => void;
+    };
+    w.__devFiles = { ...(w.__devFiles ?? {}), "/notes/other.md": "Other tab." };
+    w.__devEmitTauriEvent("tauri://drag-drop", {
+      paths: ["/notes/other.md"],
+      position: { x: 0, y: 0 },
+    });
+  });
+  await expect(page.locator(editor)).toContainText("Other tab.");
+  await page.evaluate(() =>
+    (window as unknown as { __finishStream?: () => void }).__finishStream?.(),
+  );
+  await page.locator(".tab-pill", { hasText: "story" }).click();
+  await expect(page.locator(editor)).toContainText(
+    "The keeper woke before dawn.",
+  );
+  await expect(page.locator(".review-bar")).toHaveCount(0);
+});
