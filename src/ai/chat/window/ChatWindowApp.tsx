@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useSettings } from "../../../prefs/SettingsContext";
 import type { EditProposal } from "../../types";
+import { effectiveAgentMode } from "../../effective-mode";
 import { ChatBody } from "../ChatBody";
 import { chatLabels } from "../chat-labels";
 import { CHAT_TO_EDITOR } from "./chat-bridge";
@@ -92,7 +93,10 @@ export function ChatWindowApp() {
           docPath={context.docPath}
           workspaceRoot={settings.agentWorkspaceRoot || null}
           conversation={conversation}
-          defaultMode={settings.agentDefaultMode}
+          defaultMode={effectiveAgentMode(
+            context.document,
+            settings.agentDefaultMode,
+          )}
           defaultWebSearch={settings.enableWebSearch}
           labels={labels}
           proposalStatus={bridge.proposalStatus}

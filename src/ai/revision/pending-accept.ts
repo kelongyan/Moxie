@@ -43,6 +43,9 @@ export function writeAccept(
   callId: string,
   textOverride: string | undefined,
   citationStyle?: () => CitationStyle,
+  /** False for a landing the writer didn't ask for (the AI's writing into an
+   *  empty document): it must not pull focus or scroll the document. */
+  reveal = true,
 ): AcceptOutcome {
   let ok = false;
   let stillStreaming = false;
@@ -121,8 +124,12 @@ export function writeAccept(
       landed,
     });
     closeHistory(tr);
-    view.dispatch(markChangeSource(tr, "ai").scrollIntoView());
-    if (!isIOSApp) view.focus();
+    view.dispatch(
+      reveal
+        ? markChangeSource(tr, "ai").scrollIntoView()
+        : markChangeSource(tr, "ai"),
+    );
+    if (reveal && !isIOSApp) view.focus();
     ok = true;
     return done();
   }
@@ -189,7 +196,11 @@ export function writeAccept(
   // Its own undo step, so an undo lands exactly on the replaced text and
   // brings the proposal back.
   closeHistory(tr);
-  view.dispatch(markChangeSource(tr, "ai").scrollIntoView());
+  view.dispatch(
+    reveal
+      ? markChangeSource(tr, "ai").scrollIntoView()
+      : markChangeSource(tr, "ai"),
+  );
   // Another proposal on the same block lost its text to this edit though
   // its words are still there: find them again.
   const after = pendingEditKey.getState(view.state)?.previews ?? [];
@@ -247,7 +258,7 @@ export function writeAccept(
   }
   // On a phone, focusing would raise the keyboard over the AI sheet and send
   // typing to the document instead of the composer.
-  if (!isIOSApp) view.focus();
+  if (reveal && !isIOSApp) view.focus();
   ok = true;
   return done();
 }

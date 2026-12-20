@@ -42,6 +42,7 @@ import { announce } from "../ui/announce";
 import { plural } from "../i18n/plural";
 import { useKeptProposals } from "../ai/revision/useKeptProposals";
 import { useWritesInPlace } from "../ai/revision/useWritesInPlace";
+import { documentIsEmpty as isDocumentEmpty } from "../ai/effective-mode";
 import { explainError } from "../utils/error-explain";
 import { useOpenDocument } from "./useOpenDocument";
 
@@ -125,13 +126,19 @@ export function useEditorProposals({
   // with no Accept step: there is nothing there to review it against.
   const documentIsEmpty = useCallback(
     () =>
-      run(
-        (ctx) => ctx.get(editorViewCtx).state.doc.textContent.trim() === "",
+      run((ctx) =>
+        isDocumentEmpty(cachedDocument(ctx, ctx.get(editorViewCtx).state.doc)),
       ) === true,
     [run],
   );
-  const noteArrival = useWritesInPlace({
+  // A value that changes whenever the document does: the editor's doc.
+  const documentToken = useCallback(
+    () => run((ctx) => ctx.get(editorViewCtx).state.doc) ?? null,
+    [run],
+  );
+  const { arrive: noteArrival, unmark: stopWritingInPlace } = useWritesInPlace({
     documentIsEmpty,
+    documentToken,
     previews: pendingEdits.previews,
     status: pendingEdits.status,
     accept: pendingEdits.acceptWrittenInPlace,
@@ -224,6 +231,7 @@ export function useEditorProposals({
         callId: string;
         proposal: EditProposal;
         streaming?: boolean;
+        stopped?: boolean;
       }[],
       target: SelectionTarget | null,
     ) => {
@@ -301,7 +309,7 @@ export function useEditorProposals({
     // Pictures written into the text show as their frames.
     const canvas: ProposalCanvas = {
       text: withBegunPictures,
-      show: (callId, proposal, streaming) =>
+      show: (callId, proposal, streaming, stopped) =>
         addPreviews(
           [
             {
@@ -311,6 +319,7 @@ export function useEditorProposals({
                 text: withBegunPictures(callId, proposal.text ?? ""),
               },
               streaming: streaming || undefined,
+              stopped: stopped || undefined,
             },
           ],
           requestTargetRef.current,
@@ -402,15 +411,29 @@ export function useEditorProposals({
       supersedePending.current = true;
       return;
     }
-    proposalStream.finish(conversation.error ? "failed" : "stopped");
-  }, [conversation.busy, conversation.error, proposalStream]);
+    stopWritingInPlace(
+      proposalStream.finish(conversation.error ? "failed" : "stopped"),
+    );
+  }, [
+    conversation.busy,
+    conversation.error,
+    proposalStream,
+    stopWritingInPlace,
+  ]);
   useEffect(() => {
     if (quickConversation.busy) {
       supersedePending.current = true;
       return;
     }
-    proposalStream.finish(quickConversation.error ? "failed" : "stopped");
-  }, [quickConversation.busy, quickConversation.error, proposalStream]);
+    stopWritingInPlace(
+      proposalStream.finish(quickConversation.error ? "failed" : "stopped"),
+    );
+  }, [
+    quickConversation.busy,
+    quickConversation.error,
+    proposalStream,
+    stopWritingInPlace,
+  ]);
   // Proposals resolve here whether the chat is embedded or detached.
   const showProposals = useCallback(
     (proposals: { callId: string; proposal: EditProposal }[]) => {

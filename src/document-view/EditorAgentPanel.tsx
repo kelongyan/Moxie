@@ -1,4 +1,5 @@
-import type { DocumentSnapshot } from "../ai/doc-markdown";
+import { cachedDocument, type DocumentSnapshot } from "../ai/doc-markdown";
+import { effectiveAgentMode } from "../ai/effective-mode";
 import { MODES } from "../ai/modes";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { EditorRunner } from "../editor/useEditorRunner";
@@ -89,15 +90,18 @@ export function EditorAgentPanel({
     conversation: string,
   ) => void;
 }) {
-  // A document with no text opens in Write: there is nothing to review yet,
-  // and the writer opened the panel to have text put there. A document with
-  // text keeps Settings' default mode. Read once, as the mode a conversation
-  // starts in rather than one that follows the document.
-  const [defaultMode] = useState<AgentMode>(() =>
-    run((ctx) => ctx.get(editorViewCtx).state.doc.textContent.trim() === "")
-      ? "write"
-      : settings.agentDefaultMode,
-  );
+  // A document with no content opens in Write: there is nothing to review
+  // yet, and the writer opened the panel to have text put there. A document
+  // with content keeps Settings' default mode. Read once, as the mode a
+  // conversation starts in rather than one that follows the document.
+  const [defaultMode] = useState<AgentMode>(() => {
+    const snapshot = run((ctx) =>
+      cachedDocument(ctx, ctx.get(editorViewCtx).state.doc),
+    );
+    return snapshot
+      ? effectiveAgentMode(snapshot, settings.agentDefaultMode)
+      : settings.agentDefaultMode;
+  });
   // The composer's mode: the empty state says what the AI will do in it.
   const [mode, setMode] = useState<PanelMode>(defaultMode);
   // Research mode's kind of piece, "auto" for the model's choice; the

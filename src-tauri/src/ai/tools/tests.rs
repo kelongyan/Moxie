@@ -683,3 +683,29 @@ fn words_of_an_undecided_rewrite_quoted_by_its_block_go_into_the_rewrite() {
     );
     assert!(out.contains("exactly once"), "{out}");
 }
+
+/// The first text written into an empty document lands as it is written, so
+/// the result must not tell the model to apply it; anywhere else the writer
+/// applies the proposal.
+#[test]
+fn an_empty_document_says_the_text_lands_without_apply() {
+    let empty = ctx("");
+    let out = edit(&empty, r#"{"action":"append","text":"A first line."}"#);
+    assert!(out.starts_with("Edit proposed"), "{out}");
+    assert!(
+        out.contains("lands in the document as it is written"),
+        "{out}"
+    );
+    assert!(!out.contains("Apply button"), "{out}");
+
+    let full = ctx("Already written.");
+    let out = edit(&full, r#"{"action":"append","text":"More."}"#);
+    assert!(out.contains("Apply button"), "{out}");
+
+    // A picture in the text is still saved on Accept.
+    let out = edit(
+        &empty,
+        r#"{"action":"append","text":"A line.\n\n![a](moxie-picture:16:9 a)"}"#,
+    );
+    assert!(out.contains("Apply button"), "{out}");
+}

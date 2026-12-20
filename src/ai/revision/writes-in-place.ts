@@ -9,6 +9,11 @@ const ADDITIONS: readonly EditAction[] = [
   "insert_after",
 ];
 
+/** Picture placeholders in proposed text: a picture line the model wrote
+ *  (`moxie-picture:`) or the src a begun picture carries
+ *  (`moxie-generated:`). Keep in step with `generated-images.ts`. */
+const PICTURE_PLACEHOLDERS = ["moxie-picture:", "moxie-generated:"];
+
 /**
  * Whether a proposal from the request just sent lands in the document as it
  * is written, rather than waiting for Accept: the document was empty when the
@@ -18,9 +23,13 @@ const ADDITIONS: readonly EditAction[] = [
  */
 export function writesInPlace(
   documentWasEmpty: boolean,
-  proposal: Pick<EditProposal, "action" | "image">,
+  proposal: Pick<EditProposal, "action" | "image" | "text">,
 ): boolean {
+  const text = proposal.text ?? "";
   return (
-    documentWasEmpty && !proposal.image && ADDITIONS.includes(proposal.action)
+    documentWasEmpty &&
+    !proposal.image &&
+    !PICTURE_PLACEHOLDERS.some((prefix) => text.includes(prefix)) &&
+    ADDITIONS.includes(proposal.action)
   );
 }

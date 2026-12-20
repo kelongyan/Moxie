@@ -198,7 +198,22 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> String {
     } else {
         ""
     };
-    format!("{EDIT_PROPOSED} - the user now sees it with an Apply button.{into}{size}{unmade} (Counts here are for you, measured the way measure_text does; the user never sees this note, so don't refer to it.) This is your proposal for that passage in this reply - don't send another one for it, even if it falls short of a target: say so in your reply instead. In your reply, say in a sentence or two what you proposed and why; don't repeat the text or list what you kept.{pictures}")
+    // The first text written into an empty document lands as it is written
+    // (the frontend applies it once it is complete): don't tell the user to
+    // apply it. Keep in step with the frontend's `writesInPlace`.
+    let lands = ctx.document.text.trim().is_empty()
+        && !text.contains("moxie-picture:")
+        && !text.contains("moxie-generated:")
+        && matches!(
+            action,
+            "append" | "insert_before" | "insert_after" | "insert_at_cursor"
+        );
+    let seen = if lands {
+        "it lands in the document as it is written, with no Apply step"
+    } else {
+        "the user now sees it with an Apply button"
+    };
+    format!("{EDIT_PROPOSED} - {seen}.{into}{size}{unmade} (Counts here are for you, measured the way measure_text does; the user never sees this note, so don't refer to it.) This is your proposal for that passage in this reply - don't send another one for it, even if it falls short of a target: say so in your reply instead. In your reply, say in a sentence or two what you proposed and why; don't repeat the text or list what you kept.{pictures}")
 }
 
 /// Whether `anchor` is quoted from exactly one place in text proposed and

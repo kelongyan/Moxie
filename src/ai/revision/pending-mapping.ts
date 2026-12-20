@@ -66,7 +66,10 @@ export function mapPreviews(
     at: c.at === undefined ? undefined : tr.mapping.map(c.at, -1),
   });
   for (const p of previews) {
-    const from = tr.mapping.map(p.from, -1);
+    // An insertion at a point another change inserts at follows that change:
+    // two `append`s at the end keep their order instead of the second one
+    // finding foreign text in its empty range and being dropped.
+    const from = tr.mapping.map(p.from, p.from === p.to ? 1 : -1);
     const to = tr.mapping.map(p.to, 1);
     if (from > to) {
       changed = true;

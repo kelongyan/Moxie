@@ -30,57 +30,58 @@
 目标：`a99853c1`（空文档默认 Write + 首次写作自动落地）上线后的缺陷全部修掉，再动别处。
 出口条件：AI-01…AI-07 全部勾选并带测试；`e2e/agent-modes.spec.ts`、`agent-stream.spec.ts`、`agent-image.spec.ts` 全绿。
 
-- [ ] **AI-01（P0）空文档 Stop 的截断草稿仍会自动落地**
+- [x] **AI-01（P0）空文档 Stop 的截断草稿仍会自动落地**
   - 证据：`proposal-stream.ts:122` 的 `finish("stopped")` 调 `finalize` → `proposal-display.ts:21` 以 `streaming=false` 重放 → `useWritesInPlace.ts:36` 只判「非流式 + 文档空」就 `accept`。
   - 触发/影响：空文档 Write 请求，流式中途点 Stop，半截文本被写进正文；与设计文档「Stop 保留待定预览」相反。
   - 修复：给到达的提案带来源（`completed` / `stopped`），只有 `completed` 才可直写；`ProposalStream.finalize` 走独立通道，不经过 `noteArrival` 的直写判定。
   - 验收：单测覆盖真实 `finish("stopped") → finalize → addPreviews → settle` 序列（现有 `useWritesInPlace.test.ts` 的 Stop 用例模拟路径不真实，要改）；e2e 加「空文档流式中途 Stop，不写入正文，保留待定」。
 
-- [ ] **AI-02（P0）同一回复多个 append，第二项被静默丢弃**
+- [x] **AI-02（P0）同一回复多个 append，第二项被静默丢弃**
   - 证据：`pending-place.ts:322` 所有 `append` 都定位到 `docSize`；接受第一个后，第二个预览映射后文本不符，`rebase()` 对非 `replace` 返回 `null`（`pending-mapping.ts:68-107`），随后 `accept` 记成 invalid。Rust 会把列表调用拆成 `call#n`。
   - 触发/影响：模型一次回复发两个 `append`（例如标题 + 正文），第一段落地、第二段消失，用户只看到一半。
   - 修复：同点多个新增按顺序合并或逐段追加（映射时保留未接受的新增，而不是丢弃）；或 Rust 把同批 `append` 合并成一个提案。二选一需在提交说明里写明取舍。
   - 验收：单测在 `pending-place` / `pending-mapping` 层构造两个同点 append，先接受一个后第二个仍在且顺序正确；e2e「一次回复两段 append，两段都进正文」。
 
-- [ ] **AI-03（P1）真实流式下已落地提案可能被二次投递复活**
+- [x] **AI-03（P1）真实流式下已落地提案可能被二次投递复活**
   - 证据：`useStreamedProposals`（`useChatBodyState.ts:74-83`）和 `afterSend`（`ChatBody.tsx:112-114`）都会把同一条 `ToolCall` 交给 `onProposals`；`pending-edit-plugin.ts:108-129` 的 `add` 不检查 `applied`。
   - 触发/影响：关编辑动画或系统减弱动效时自动落地很快，`afterSend` 再把同一 `callId` 挂回待定；再接受会重复插入。
   - 修复：按 `callId` 去重投递（已终态的不再 `add`）；或 `add` 先查 `applied` / 终态集合。补 `useStreamedProposals` + `afterSend` 双路径单测。
   - 验收：单测模拟「流式到达 → 自动接受 → afterSend 重复投递」，断言不复活；e2e 在 `enableEditAnimation: false` 下跑空文档写作。
 
-- [ ] **AI-04（P1）自动落地抢焦点、拽滚动**
+- [x] **AI-04（P1）自动落地抢焦点、拽滚动**
   - 证据：`pending-accept.ts:192` 的 `.scrollIntoView()` 与 `:250` 的 `view.focus()`（手动 Accept 合理）。
   - 触发/影响：用户正在聊天框继续打字，正文自动落地把焦点拉回编辑器并滚动页面。
   - 修复：`accept` 增加选项（如 `{ focus: false }`），自动落地不聚焦、不滚动；只在用户手动接受时保持现状。
   - 验收：e2e 在 composer 聚焦时等待自动落地，断言 `document.activeElement` 仍是 textarea、滚动位置不变。
 
-- [ ] **AI-05（P1）带内联图片的文本提案直写会卡住**
+- [x] **AI-05（P1）带内联图片的文本提案直写会卡住**
   - 证据：`writes-in-place.ts:19-25` 只排除 `proposal.image`，未排除正文里的 `moxie-picture:` / `moxie-generated:` 行；`pending-actions.ts:140-149` 图片未就绪时返回 false；`useWritesInPlace.ts:40-45` 已先删掉标记。
   - 触发/影响：空文档里「文字 + 图片」提案，图片尚在生成时标记被清，图片好了也不会自动落地，停在一个不会再被处理的预览上。
   - 修复：明确策略——要么含内联图片的提案不走自动落地（保留 Accept），要么等待图片完成再落地并保留重试状态。推荐前者（简单、可预期）。
   - 验收：单测覆盖含 `moxie-picture:` 的 append 不被标记；e2e 空文档「文字 + 图片」提案保持待定、点 Accept 后正常保存。
 
-- [ ] **AI-06（P1）独立聊天窗口不遵守空文档默认 Write**
+- [x] **AI-06（P1）独立聊天窗口不遵守空文档默认 Write**
   - 证据：`ChatWindowApp.tsx:95` 固定传 `settings.agentDefaultMode`；`EditorAgentPanel.tsx:92-100` 的空文档判断只在面板里。
   - 触发/影响：空白文档弹出聊天窗后默认仍是 Review，请求只回聊天文本，正是本次要修的场景。
   - 修复：抽出 `effectiveAgentMode(documentSnapshot, settings)`，面板、独立窗口、Quick Ask 共用；独立窗口用其上下文里的文档判空；等编辑器 ready 后再求值。
   - 验收：e2e 在空文档弹出聊天窗，断言 `ai_agent_message.mode === "write"`；非空文档仍是 Settings 默认。
 
-- [ ] **AI-07（P1）提示词、工具描述与结果仍说「点 Apply」**
+- [x] **AI-07（P1）提示词、工具描述与结果仍说「点 Apply」**
   - 证据：`offered.rs:7`「Nothing is modified directly」、`edits.rs:201`「Apply button」、`prompt.rs:11,94`「the user applies it」，只有 `prompt.rs:225` 写了空文档直落。
   - 触发/影响：模型收到互相矛盾的信息，容易回复「请点 Accept」，而文字其实已经写入。
   - 修复：工具结果或模式段按「空文档 + 新增动作」给出对应文案（如「已直接写入」），并同步 `offered.rs`、`AGENT_ROLE`、`app_guide` 与相关测试。
   - 验收：Rust 单测断言空文档 Write 的工具结果/说明不含 Apply 指引；真实模型冒烟回复不再让用户点 Accept。
 
-- [ ] **AI-08（P2）空文档判定与时机不严谨**
+- [x] **AI-08（P2）空文档判定与时机不严谨**
   - 证据：`useEditorProposals.ts:126-132` 用 `textContent.trim() === ""`（只有图片/表格/分割线也算空）；只在提案到达时判空，settle 前不复核；流式中途用户输入仍可能被追加。
   - 触发/影响：非文本内容文档被当作空；用户边写边等时 AI 仍追加；与设计文档「发送时为空」的措辞不一致。
   - 修复：统一 `documentSnapshot`（空判定看内容结构，不只看文本）；记录到达时的文档版本/空快照，settle 前复核文档未变；文档同步写明规则。
   - 验收：单测覆盖 image-only 文档、流式中途输入一个字符；e2e 流式期间输入后断言不自动落地、保留待定。
 
-- [ ] **AI-09（P2）后台标签直写与无标题草稿自动存盘**
+- [x] **AI-09（P2）后台标签直写与无标题草稿自动存盘**
   - 现状：编辑器与流不随标签失活卸载，后台空标签也会自动落地；打开文件夹且开启自动保存时，未命名草稿会被自动命名写盘。
   - 需要决策：是否只在活动标签直写？是否让自动落地的内容也参与无标题草稿自动存盘？
+  - 决策（2026-12-20）：后台标签保持直写（请求就是针对该文档的，切换标签不改变落点）；自动落地后就是普通文档内容，沿用既有自动保存规则，不另设特例。
   - 验收：决策记录进 Phase 5 的 AI-83；按决策补 e2e。
 
 ## Phase 1 · AI 管线正确性
@@ -370,7 +371,8 @@
 
 ## 进度记录
 
-| 日期       | 阶段/条目 | 提交 | 说明                          |
-| ---------- | --------- | ---- | ----------------------------- |
-| 2026-12-20 | 审查完成  | —    | 三线审查汇总，基线 `a99853c1` |
-| 2026-12-20 | 计划建立  | —    | 本文档创建，全部条目待办      |
+| 日期       | 阶段/条目    | 提交   | 说明                                                                                                                 |
+| ---------- | ------------ | ------ | -------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | 审查完成     | —      | 三线审查汇总，基线 `a99853c1`                                                                                        |
+| 2026-12-20 | 计划建立     | —      | 本文档创建，全部条目待办                                                                                             |
+| 2026-12-20 | Phase 0 完成 | 见提交 | AI-01…AI-09 全部勾选；单测 29 项 + 新 e2e 7 项 + 回归 e2e 通过；Rust `ai::` 544 通过（1 项并行 flake，单独复跑通过） |

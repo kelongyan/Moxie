@@ -312,8 +312,22 @@ export function placeProposals(
   const blocks = serializeBlocks(ctx, state.doc);
   const placed: PendingPreview[] = [];
   const invalidIds: string[] = [];
+  // The same completed call reaches `addPreviews` twice (as it streams, then
+  // when the send returns): an edit already accepted and not undone stays
+  // applied instead of being offered again.
+  const applied = (pendingEditKey.getState(state)?.applied ?? []).filter(
+    (entry) => !entry.undone,
+  );
 
   for (const { callId, proposal, streaming } of proposals) {
+    if (
+      applied.some(
+        (entry) =>
+          entry.preview.callId === callId &&
+          sameProposal(entry.preview.proposal, proposal),
+      )
+    )
+      continue;
     let range: { from: number; to: number } | null = null;
     let replacement = proposal.text ?? "";
     let strikeRange: { from: number; to: number } | null = null;
@@ -437,4 +451,16 @@ export function placeProposals(
   }
 
   return { placed, invalidIds };
+}
+
+/** Whether two proposals are the same call's edit, as delivered twice. */
+function sameProposal(a: EditProposal, b: EditProposal): boolean {
+  return (
+    a.action === b.action &&
+    (a.block ?? "") === (b.block ?? "") &&
+    (a.lastBlock ?? "") === (b.lastBlock ?? "") &&
+    (a.anchor ?? "") === (b.anchor ?? "") &&
+    (a.text ?? "") === (b.text ?? "") &&
+    (a.image?.id ?? "") === (b.image?.id ?? "")
+  );
 }

@@ -148,13 +148,27 @@ describe("ProposalStream", () => {
     expect(calls).toEqual([]);
   });
 
-  it("finish after a completed call is a no-op", () => {
+  it("finish after a completed call reports it stopped, without touching it", () => {
     const { stream, calls } = machine();
     stream.toolStart("c1", "propose_edit");
     stream.argsDelta("c1", '{"action":"append","text":"done"}');
     stream.finalCall("c1", '{"action":"append","text":"done"}');
     const before = calls.length;
-    stream.finish("stopped");
+    expect(stream.finish("stopped")).toEqual(["c1"]);
     expect(calls.length).toBe(before);
+    // The result came after a stop? It no longer belongs to this exchange.
+    stream.result("c1", true);
+    expect(calls.length).toBe(before);
+  });
+
+  it("failure discards a completed call whose result never came", () => {
+    const { stream, calls } = machine();
+    stream.toolStart("c1", "propose_edit");
+    stream.finalCall("c1", '{"action":"append","text":"done"}');
+    expect(stream.finish("failed")).toEqual([]);
+    expect(calls[calls.length - 1]).toEqual({
+      effect: "discard",
+      callId: "c1",
+    });
   });
 });
