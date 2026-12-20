@@ -213,3 +213,24 @@ test("a search finds the conversations where the words were said", async ({
   await page.locator(".chat-history-entry", { hasText: "Tighten" }).click();
   await expect(panel(page)).toContainText("Tighten the ending");
 });
+
+test("history entries are buttons and the arrow keys move through them", async ({
+  page,
+}) => {
+  await openApp(page, {
+    settings: { language: "en" },
+    storage: { "moxie-chat-history": JSON.stringify(SAVED) },
+  });
+  await openHistory(page);
+  const entries = page.locator(".chat-history-entry-main");
+  await expect(entries).toHaveCount(3);
+  await expect(entries.nth(0)).toHaveAttribute("tabindex", "0");
+  await expect(entries.nth(1)).toHaveAttribute("tabindex", "-1");
+  await entries.nth(0).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(entries.nth(1)).toBeFocused();
+  await expect(entries.nth(1)).toHaveAttribute("tabindex", "0");
+  await expect(entries.nth(0)).toHaveAttribute("tabindex", "-1");
+  await page.keyboard.press("End");
+  await expect(entries.nth(2)).toBeFocused();
+});

@@ -160,6 +160,7 @@ export function useEditorChat({
   }
 
   function popOutPanel() {
+    if (conversation.busy) return;
     handleDetachChat();
     agentPanel.setOpen(false);
   }

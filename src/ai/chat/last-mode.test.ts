@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { initialMode, rememberMode } from "./last-mode";
+import {
+  conversationMode,
+  initialMode,
+  rememberConversationMode,
+  rememberMode,
+} from "./last-mode";
 import { installTestLocalStorage } from "../../dev/test-local-storage";
 
 const KEY = "moxie-agent-last-mode";
@@ -34,5 +39,14 @@ describe("the mode a conversation starts in", () => {
     expect(initialMode("review")).toBe("review");
     localStorage.setItem(KEY, "not json");
     expect(initialMode("write")).toBe("write");
+  });
+
+  it("keeps a conversation's own mode across tab switches and remounts", () => {
+    expect(conversationMode("conv-1")).toBeNull();
+    rememberConversationMode("conv-1", "write");
+    expect(conversationMode("conv-1")).toBe("write");
+    expect(conversationMode("conv-2")).toBeNull();
+    rememberConversationMode("conv-1", "review");
+    expect(conversationMode("conv-1")).toBe("review");
   });
 });

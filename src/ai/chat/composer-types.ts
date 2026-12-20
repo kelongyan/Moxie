@@ -20,8 +20,12 @@ export interface ChatComposerHandle {
 }
 
 export interface ChatComposerLabels {
+  /** The writing brief's toggle, fields and actions. */
+  brief?: WritingBriefLabels;
   /** After a suggestion in the empty box: the key that takes it. */
   suggestionTab: string;
+  /** The same hint on a touch screen, where there is no Tab key. */
+  suggestionTap?: string;
   /** Accessible name of the suggested next messages' buttons, as a group. */
   followUps: string;
   /** Accessible name of the selection chip's remove button. */
@@ -45,6 +49,9 @@ export interface ChatComposerLabels {
   showSelection: string;
   /** Suffix on an attachment chip whose text was cut at the extraction cap. */
   attachmentTruncated: string;
+  /** Accessible name of an attachment chip's remove button; "{name}" is
+   *  the attached file's name. */
+  attachmentRemove?: string;
   /** Shown when an image is attached but the active provider has no vision. */
   attachmentNoVision: string;
   /** Each mode's name, and one line on what it does under it in the
@@ -55,6 +62,8 @@ export interface ChatComposerLabels {
   modeLabel: string;
   /** The picker's heading over the models. */
   modelLabel: string;
+  /** Accessible name of the visible Research paper-type control. */
+  researchKindLabel?: string;
   /** Accessible name of the picker: the mode and the model. */
   modeAndModelLabel: string;
   webSearch: string;
@@ -68,6 +77,20 @@ export interface ChatComposerLabels {
   webSearchNeedsService: string;
   /** The `/` and `@` pickers' words; English when left out. */
   picker?: PickerLabels;
+}
+
+/** The writing brief's words. */
+export interface WritingBriefLabels {
+  title: string;
+  audience: string;
+  length: string;
+  tone: string;
+  format: string;
+  outline: string;
+  outlineHint: string;
+  hint: string;
+  clear: string;
+  done: string;
 }
 
 /** What the selection chip tells the document: whether it shows (the
@@ -92,6 +115,25 @@ export function defaultPickerLabels(): PickerLabels {
   return englishPicker;
 }
 
+let englishBrief: WritingBriefLabels | null = null;
+export function defaultBriefLabels(): WritingBriefLabels {
+  if (englishBrief) return englishBrief;
+  const t = resolveStrings("en");
+  englishBrief = {
+    title: t.writingBrief,
+    audience: t.writingBriefAudience,
+    length: t.writingBriefLength,
+    tone: t.writingBriefTone,
+    format: t.writingBriefFormat,
+    outline: t.writingBriefOutline,
+    outlineHint: t.writingBriefOutlineHint,
+    hint: t.writingBriefHint,
+    clear: t.writingBriefClear,
+    done: t.writingBriefDone,
+  };
+  return englishBrief;
+}
+
 /** How many matching project files the `@` picker lists. */
 export const FILE_LIMIT = 30;
 
@@ -112,6 +154,9 @@ export interface ChatComposerProps {
   busy: boolean;
   labels: ChatComposerLabels;
   defaultMode: AgentMode;
+  /** The document is empty: start in `defaultMode` even if another mode was
+   *  picked last time. */
+  freshDocument?: boolean;
   /** The panel and the detached window: the mode picked carries over to
    *  the next conversation. Quick Ask keeps its own. */
   carryMode?: boolean;

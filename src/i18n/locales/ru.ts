@@ -30,8 +30,31 @@ export default {
   menuToggleAgentPanel: "Панель ИИ",
   agentPanelEmptyWrite: "Начните писать",
   agentPanelEmptyReview: "Больше предложений",
+  agentPanelEmptyReviewBlank:
+    "Задайте вопрос или переключитесь на «Писать», чтобы начать документ.",
   agentPanelEmptyResearch:
     "Изучить тему и написать текст: большой материал, статью, тред, заметку или научную работу",
+  writingBrief: "Задание на текст",
+  writingBriefAudience: "Читатели",
+  writingBriefLength: "Объём",
+  writingBriefTone: "Тон",
+  writingBriefFormat: "Формат или шаблон",
+  writingBriefOutline: "Сначала план",
+  writingBriefOutlineHint:
+    "Сначала короткий план на согласование, потом весь текст.",
+  writingBriefHint:
+    "Отправляется с каждым сообщением в режиме письма, пока не очистите.",
+  writingBriefClear: "Очистить",
+  writingBriefDone: "Готово",
+  writingStarterHint:
+    "Опишите, что хотите написать, и Moxie AI напишет это прямо в документе. Первый черновик попадает в текст по мере написания; Отмена его уберёт.",
+  writingStarterOutline: "Составить план",
+  writingStarterOpening: "Написать начало",
+  writingStarterContinue: "Продолжить черновик",
+  writingStarterRewrite: "Переписать фрагмент",
+  writingStarterConnect:
+    "Подключите ИИ-провайдера в настройках, чтобы начать писать.",
+  writingStarterConnectAction: "Открыть настройки ИИ",
   aiWorkingCompletion: "Пишется продолжение…",
   aiWorkingGrammar: "Проверяется абзац…",
   noticeCompletionNeedsCaret:
@@ -99,6 +122,7 @@ export default {
   projectStyleChip: "Стиль",
   projectLibraryChip: "Картотека {n}",
   projectPickFolder: "Другая папка проекта…",
+  projectOpenGlobalInstructions: "Изменить общие инструкции для письма",
   projectNoFolder: "Не использовать папку проекта",
   projectReveal: "Показать в файловом менеджере",
   projectLearnStyle: "Изучить мой стиль по образцам…",
@@ -134,6 +158,7 @@ export default {
   codeBlockLanguageSearch: "Найти язык",
   announceAiWriting: `${AI_NAME} пишет…`,
   announceAiDone: `${AI_NAME} закончил.`,
+  announceAiStopped: `${AI_NAME} остановлен.`,
   announceChangesProposed: {
     one: "Предложена {n} правка.",
     few: "Предложены {n} правки.",
@@ -201,7 +226,7 @@ export default {
   reviewNotesPicked: "Выбрано: {n}",
   reviewNotesAskPrefix: "Об этих заметках:\n{notes}\n",
   reviewNoteAskPrefix: "По поводу заметки «{comment}»: ",
-  agentTabProject: "Проект",
+  agentTabProject: "Проект и память",
   memoryStyle: "Стиль письма",
   memoryLibrary: "Картотека",
   memoryInstructions: "Инструкции",
@@ -255,7 +280,8 @@ export default {
   memoryChipUndone: "Отменено. Больше не запомнено.",
   memoryChipForgot: "Забыто: {text} ({scope})",
   memoryChipRestored: "Отменено. Снова запомнено.",
-  memoryActionFailed: "Не получилось. Попробуйте ещё раз во вкладке «Проект».",
+  memoryActionFailed:
+    "Не получилось. Попробуйте ещё раз в разделе «Проект и память».",
   learnSuggestion: "Вы несколько раз отклонили {what}. Запомнить? {rule}",
   learnQuoted: "«{text}»",
   learnSwap: "замену {from} на {to}",
@@ -292,12 +318,13 @@ export default {
   learnNotNow: "Не сейчас",
   learnNever: "Больше не спрашивать",
   learnSaved:
-    "Запомнено. Посмотреть или удалить можно в разделе «Проект» панели ИИ.",
+    "Запомнено. Посмотреть или удалить можно в разделе «Проект и память» панели ИИ.",
   learnLabel: "Выводы из ваших решений по правкам",
   suggestNextMessageLabel: "Предлагать следующее сообщение",
   suggestNextMessageHint:
     "После каждого ответа над полем ввода появляются кнопки — до трёх вариантов того, что вы, скорее всего, напишете дальше, а самый вероятный ещё и серым в самом поле; щелчок отправляет вариант, Tab подставляет серый. Это ещё один короткий запрос.",
   composerSuggestionTab: "Tab",
+  composerSuggestionTap: "Нажмите",
   composerFollowUps: "Предложенные следующие сообщения",
   researchSubHelpersLabel: "Исследование: отдавать части вопроса помощникам",
   researchSubHelpersHint:
@@ -307,7 +334,7 @@ export default {
   researchCheckClaimsHint:
     "Перед правкой черновика каждое предложение со ссылкой сравнивается с заметками об этом источнике, и то, что говорит больше них, переписывается. Тщательнее, но на раздел уходит ещё один вызов модели.",
   rememberAutomaticallyLabel: "Запоминать автоматически",
-  rememberAutomaticallyHint: `${AI_NAME} запоминает ваши требования и манеру письма для следующих разговоров. Посмотреть, изменить или отменить это можно в разделе «Проект» панели ИИ. После каждого ответа он ещё раз коротко спрашивает ту же модель, что запомнить.`,
+  rememberAutomaticallyHint: `${AI_NAME} запоминает ваши требования и манеру письма для следующих разговоров. Посмотреть, изменить или отменить это можно в разделе «Проект и память» панели ИИ. После каждого ответа он ещё раз коротко спрашивает ту же модель, что запомнить.`,
   toolRemember: "Запоминаю",
   agentGeneratingImage: "Создаю изображение…",
   toolGenerateImage: "Создаю изображение",
@@ -320,7 +347,7 @@ export default {
     "Изображение не создано: модель изображений не настроена. Выберите её в Настройках, в пункте «{setting}».",
   imageSaveFailed: "Не удалось сохранить изображение.",
   imageServiceLabel: "Сервис изображений",
-  imageGenerationGroupLabel: "Создание изображений",
+  imageGenerationGroupLabel: "Изображения",
   imageServiceFollowChat: "Как в чате ({name})",
   imageServiceFollowChatBare: "Как в чате",
   imageServiceFollowNoPictures:
@@ -395,6 +422,7 @@ export default {
   paperOutlineApproving: "Начинаю писать…",
   paperTopicPlaceholder: "Тема и читатели… (@ файл, / тип текста)",
   paperGenreAuto: "Выбрать автоматически",
+  researchKindLabel: "Тип текста",
   paperGenrePaper: "Научная работа",
   paperGenreReview: "Обзор литературы",
   paperGenreReport: "Большой материал",
@@ -720,9 +748,10 @@ export default {
   agentAttachFile:
     "Прикрепить файлы: документы, PDF, изображения, код, zip — любой файл",
   chatAttachmentTruncated: "(сокращено)",
+  chatAttachmentRemove: "Удалить {name}",
   chatAttachmentNoVision: `Этот провайдер не умеет читать изображения. Смените провайдера в разделе «Настройки > ${AI_NAME}» или прикрепите документ.`,
   aiGrammarLabel: "Включить проверку грамматики",
-  aiAskLabel: `Чат ${AI_NAME}`,
+  aiAskLabel: "Чат и исследование",
   aiAskToggleLabel: `Включить чат ${AI_NAME}`,
   accountLabelTemplate: "Аккаунт {name}",
   accountNotConnected: "Не подключён",
@@ -785,14 +814,17 @@ export default {
   chatModeLabel: "Режим",
   chatModelLabel: "Модель",
   chatModeModelLabel: "Режим и модель",
-  agentModeWriteHint: "Повседневное письмо и правки, сразу",
-  agentModeReviewHint: "Проверяет документ и предлагает правки",
+  agentDefaultModeHint:
+    "По умолчанию — Проверка; документ без текста начинается с Редактирования, потому что проверять пока нечего.",
+  agentModeWriteHint:
+    "Пишет прямо в документ: первый текст в пустом документе появляется сразу, остальные правки ждут подтверждения",
+  agentModeReviewHint: "Только читает и комментирует, не изменяя документ",
   agentModeResearch: "Исследование",
   agentModeResearchHint: "Глубоко изучает тему, затем пишет текст",
   agentPersonalizationGroupLabel: "Инструкции",
   agentAdvancedGroupLabel: "Дополнительно",
   writingModelLabel: "Вспомогательная модель",
-  writingFeaturesLabel: "Помощь с текстом",
+  writingFeaturesLabel: "Профиль письма",
   modelDefault: "по умолчанию",
   aiAccountLabel: "Подключение",
   customBaseUrlLabel: "Базовый URL",
@@ -1145,6 +1177,7 @@ export default {
   proposalReject: "Отклонить",
   proposalStatusStreaming: "Пишется…",
   proposalStatusAccepted: "Применена",
+  proposalStatusWritten: "Записано в документ · Отмена вернёт к проверке",
   proposalStatusRejected: "Отклонена",
   proposalStatusReplaced: "Заменено более новым предложением",
   proposalStatusExpired: "Уже неактуальна",
@@ -1304,7 +1337,7 @@ export default {
   tutorialDoneTitle: "Готово",
   tutorialDoneBody:
     "Теперь пишите своё; таблицы, формулы, темы, рецензирование и остальное — в Онлайн-уроках.",
-  tutorialDoneMemory: `${AI_NAME} со временем запоминает ваши требования и стиль; загляните в «Проект» — кнопку с папкой в панели ИИ.`,
+  tutorialDoneMemory: `${AI_NAME} со временем запоминает ваши требования и стиль; загляните в «Проект и память» — кнопку с папкой в панели ИИ.`,
   closePromptMessage: "В документе есть несохранённые изменения.",
   closePromptSave: "Сохранить",
   closePromptDiscard: "Не сохранять",

@@ -70,6 +70,20 @@
   flex-direction: column;
 }
 
+.chat-window-starter {
+  display: flex;
+  justify-content: center;
+  padding: 24px 16px 0;
+}
+
+.chat-window-starter .agent-panel-empty {
+  flex: 0 1 auto;
+  min-height: auto;
+  padding: 0;
+  overflow: visible;
+  container-type: normal;
+}
+
 /* ChatBody's message list is the flexible region here too, so the composer
    sits on the window's bottom edge at any window size. */
 .chat-window-body .inline-chat-messages {

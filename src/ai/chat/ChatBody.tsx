@@ -48,6 +48,7 @@ export function ChatBody({
   workspaceRoot,
   conversation,
   defaultMode,
+  emptyDocument = false,
   tourMode,
   defaultWebSearch,
   labels,
@@ -458,6 +459,7 @@ export function ChatBody({
         busy={busy}
         labels={labels}
         defaultMode={defaultMode}
+        freshDocument={emptyDocument}
         carryMode={variant !== "quick"}
         tourMode={tourMode}
         selectionChip={selectionChip}

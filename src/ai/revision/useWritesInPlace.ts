@@ -23,6 +23,7 @@ export function useWritesInPlace({
   previews,
   status,
   accept,
+  autoApplied,
 }: {
   /** Whether the document on screen holds no text. */
   documentIsEmpty: () => boolean;
@@ -31,6 +32,9 @@ export function useWritesInPlace({
   previews: PendingPreview[];
   status: (callId: string) => PendingStatus;
   accept: (callId: string) => boolean;
+  /** Call ids landing straight into the document: kept out of the review
+   *  bar while they settle. */
+  autoApplied: { current: Set<string> };
 }) {
   // Proposals waiting for the typewriter to finish, with the document they
   // were placed against.
@@ -51,15 +55,17 @@ export function useWritesInPlace({
         // The writer typed, or something else changed the document, while
         // the text was being written in: it stays a proposal.
         if (documentIsEmpty() && documentToken() === token) ready.push(callId);
+        autoApplied.current.delete(callId);
         marked.current.delete(callId);
       } else if (state !== "streaming" && state !== "expired") {
+        autoApplied.current.delete(callId);
         marked.current.delete(callId);
       }
     }
     // All were checked against the same document; accepting the first
     // changes it, which is why the rest are already in `ready`.
     for (const callId of ready) accept(callId);
-  }, [previews, status, accept, documentIsEmpty, documentToken]);
+  }, [previews, status, accept, documentIsEmpty, documentToken, autoApplied]);
 
   const arrive = useCallback(
     (
@@ -79,19 +85,25 @@ export function useWritesInPlace({
           !p.stopped &&
           !blocked.current.has(p.callId) &&
           writesInPlace(empty, p.proposal)
-        )
+        ) {
           marked.current.set(p.callId, token);
+          autoApplied.current.add(p.callId);
+        }
     },
-    [documentIsEmpty, documentToken],
+    [documentIsEmpty, documentToken, autoApplied],
   );
 
   /** A call the exchange stopped (or failed) must not land on its own. */
-  const unmark = useCallback((callIds: readonly string[]) => {
-    for (const callId of callIds) {
-      marked.current.delete(callId);
-      blocked.current.add(callId);
-    }
-  }, []);
+  const unmark = useCallback(
+    (callIds: readonly string[]) => {
+      for (const callId of callIds) {
+        marked.current.delete(callId);
+        autoApplied.current.delete(callId);
+        blocked.current.add(callId);
+      }
+    },
+    [autoApplied],
+  );
 
   return { arrive, unmark };
 }

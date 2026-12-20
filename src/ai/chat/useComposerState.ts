@@ -10,7 +10,12 @@ import type { ChatAttachment, ThinkingLevel } from "../types";
 import { ai } from "../../platform/ipc";
 import { useActiveProvider, useWebSearchStatus } from "../provider-catalog";
 import type { AgentMode, PanelMode } from "../../prefs/SettingsContext";
-import { initialMode, rememberMode } from "./last-mode";
+import {
+  conversationMode,
+  initialMode,
+  rememberConversationMode,
+  rememberMode,
+} from "./last-mode";
 import { deepThinkingOn, useCanThinkDeeper } from "./deep-thinking";
 import { useLatest } from "../../utils/hooks/useLatest";
 import type {
@@ -113,26 +118,61 @@ export function useComposerMode({
   tourMode,
   carryMode,
   defaultMode,
+  freshDocument = false,
+  conversationId,
   offered,
   onModeChange,
 }: {
   tourMode: AgentMode | null;
   carryMode: boolean;
   defaultMode: AgentMode;
+  /** The document has nothing in it: always start in the default (Write),
+   *  whatever mode was picked last time. */
+  freshDocument?: boolean;
+  /** The conversation this composer belongs to: its mode is kept by id. */
+  conversationId?: string;
   offered: readonly PanelMode[];
   onModeChange: ChatComposerProps["onModeChange"];
 }) {
   const allowed = (m: PanelMode) => (offered.includes(m) ? m : offered[0]);
-  const [mode, setModeState] = useState<PanelMode>(() =>
-    allowed(tourMode ?? (carryMode ? initialMode(defaultMode) : defaultMode)),
-  );
+  const opening = () =>
+    allowed(
+      tourMode ??
+        (freshDocument
+          ? defaultMode
+          : ((conversationId ? conversationMode(conversationId) : null) ??
+            (carryMode ? initialMode(defaultMode) : defaultMode))),
+    );
+  const [mode, setModeState] = useState<PanelMode>(() => opening());
+  // The mode was picked by the writer, not merely opened at a default: a
+  // late default (the editor becoming ready) must not change it.
+  const picked = useRef(false);
+  const modeConversation = useRef(conversationId);
   useEffect(() => {
     if (tourMode) setModeState(tourMode);
   }, [tourMode]);
+  useEffect(() => {
+    // A different conversation has its own opening mode. A pick belongs to
+    // the conversation it was made in, not to the next New Conversation.
+    if (modeConversation.current !== conversationId) {
+      modeConversation.current = conversationId;
+      picked.current = false;
+    }
+    if (!picked.current && !tourMode) {
+      const next = opening();
+      setModeState(next);
+    }
+    // `offered` is rebuilt per render; the default and the document's
+    // emptiness are what change the opening mode.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultMode, freshDocument, carryMode, tourMode, conversationId]);
   const onModeChangeRef = useLatest(onModeChange);
   useEffect(() => onModeChangeRef.current?.(mode), [mode, onModeChangeRef]);
   const setMode = (next: PanelMode) => {
+    picked.current = true;
     setModeState(next);
+    if (conversationId && next !== "research")
+      rememberConversationMode(conversationId, next);
     // A paper is one request; the next conversation starts in an agent mode.
     if (carryMode && next !== "research") rememberMode(next, defaultMode);
   };

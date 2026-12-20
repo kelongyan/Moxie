@@ -1,8 +1,16 @@
-import { useMemo } from "react";
-import { useSettings } from "../../../prefs/SettingsContext";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useSettings,
+  type AgentMode,
+  type PanelMode,
+} from "../../../prefs/SettingsContext";
 import type { EditProposal } from "../../types";
-import { effectiveAgentMode } from "../../effective-mode";
+import { documentIsEmpty, effectiveAgentMode } from "../../effective-mode";
 import { ChatBody } from "../ChatBody";
+import { WritingStarter } from "../WritingStarter";
+import { useProviderConnected } from "../use-provider-connected";
+import type { ChatComposerHandle } from "../composer-types";
+import { emitToThisWindow } from "../../../platform/menu-events";
 import { chatLabels } from "../chat-labels";
 import { CHAT_TO_EDITOR } from "./chat-bridge";
 import { useChatWindowHandoff } from "./useChatWindowHandoff";
@@ -31,6 +39,22 @@ export function ChatWindowApp() {
   const bridge = useChatWindowBridge({ handoff, pinned, t });
   const { docPath, requestDocPath, proposalDocs } = bridge;
   const { sendScoped, sendForProposal } = bridge;
+  // The mode this window opened with, kept once the handoff arrives: typing
+  // in the editor later must not change the conversation's mode.
+  const [opening, setOpening] = useState<{
+    mode: AgentMode;
+    empty: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (opening === null && context)
+      setOpening({
+        mode: effectiveAgentMode(context.document, settings.agentDefaultMode),
+        empty: documentIsEmpty(context.document),
+      });
+  }, [opening, context, settings.agentDefaultMode]);
+  const composer = useRef<ChatComposerHandle | null>(null);
+  const connected = useProviderConnected();
+  const [mode, setMode] = useState<PanelMode>("write");
 
   const labels = useMemo(
     () => chatLabels(t, settings.language),
@@ -86,17 +110,31 @@ export function ChatWindowApp() {
     <div className="chat-window">
       {header}
       <div className="chat-window-body">
+        {conversation.history.length === 0 &&
+          !conversation.busy &&
+          !conversation.error && (
+            <div className="chat-window-starter">
+              <WritingStarter
+                t={t}
+                mode={mode}
+                emptyDocument={opening?.empty ?? false}
+                connected={connected}
+                onDraft={(prompt) => composer.current?.restore(prompt)}
+                onOpenSettings={() => emitToThisWindow("menu-open-settings")}
+              />
+            </div>
+          )}
         <ChatBody
+          composerRef={composer}
+          onModeChange={setMode}
           document={context.document}
           selectedText={context.selectedText}
           selectionMarkdown={context.selectionMarkdown}
           docPath={context.docPath}
           workspaceRoot={settings.agentWorkspaceRoot || null}
           conversation={conversation}
-          defaultMode={effectiveAgentMode(
-            context.document,
-            settings.agentDefaultMode,
-          )}
+          defaultMode={opening?.mode ?? settings.agentDefaultMode}
+          emptyDocument={opening?.empty ?? false}
           defaultWebSearch={settings.enableWebSearch}
           labels={labels}
           proposalStatus={bridge.proposalStatus}

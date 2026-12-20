@@ -28,7 +28,7 @@ export function useChatWindowBridge({
   pinned: boolean;
   t: Strings;
 }) {
-  const { context, statuses, editorLabel, conversation, contextWaiter } =
+  const { context, statuses, editorLabel, conversation, contextWaiters } =
     handoff;
 
   // A request belongs to the document it was sent about, and each proposal
@@ -113,18 +113,19 @@ export function useChatWindowBridge({
     () =>
       new Promise<ChatContext | null>((resolve) => {
         if (!editorLabel.current) return resolve(null);
-        const timer = window.setTimeout(() => {
-          contextWaiter.current = null;
-          resolve(null);
-        }, CONTEXT_REQUEST_TIMEOUT_MS);
-        contextWaiter.current = (incoming) => {
+        const waiter = (incoming: ChatContext) => {
           window.clearTimeout(timer);
           requestDocPath.current = incoming.docPath;
           resolve(incoming);
         };
+        const timer = window.setTimeout(() => {
+          contextWaiters.current.delete(waiter);
+          resolve(null);
+        }, CONTEXT_REQUEST_TIMEOUT_MS);
+        contextWaiters.current.add(waiter);
         send(CHAT_TO_EDITOR.requestContext);
       }),
-    [send, editorLabel, contextWaiter],
+    [send, editorLabel, contextWaiters],
   );
 
   const proposalStatus = useCallback(

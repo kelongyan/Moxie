@@ -18,6 +18,9 @@ export type PendingStatus =
   | "pending"
   | "streaming"
   | "accepted"
+  // The AI's first writing into an empty document: it landed as it was
+  // written, without the writer deciding.
+  | "written"
   | "rejected"
   // A later proposal at the same spot took its place: not the user's verdict.
   | "replaced"
@@ -56,6 +59,9 @@ export interface PendingEditOptions {
   citationStyle?: () => CitationStyle;
   /** What a decision did, for a screen reader, wherever it was made. */
   onAnnounce?: (kind: "accepted" | "rejected", count: number) => void;
+  /** Calls landing straight into an empty document: kept out of the review
+   *  bar and its announcements while they settle. */
+  autoApplied?: { readonly current: ReadonlySet<string> };
 }
 
 export function usePendingEdits(
@@ -66,7 +72,17 @@ export function usePendingEdits(
   // Recorded statuses, kept after the preview leaves so a chat card never
   // reverts to "Pending".
   const [statuses, setStatuses] = useState<Record<string, RecordedStatus>>({});
-  const nav = useReviewNavigation(previews);
+  // An automatic landing is not something to review: it is not in the review
+  // bar (or its stops), so it neither flashes there nor announces a proposal.
+  const hidden = options.autoApplied;
+  const reviewed = useMemo(
+    () =>
+      hidden
+        ? previews.filter((preview) => !hidden.current.has(preview.callId))
+        : previews,
+    [previews, hidden],
+  );
+  const nav = useReviewNavigation(reviewed);
   // A picture still being made in a pending proposal: Accept waits for it.
   const picturesPainting =
     usePicturesState(previews.map((p) => p.proposal.text ?? "").join("\n")) ===

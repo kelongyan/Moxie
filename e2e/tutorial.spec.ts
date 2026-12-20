@@ -20,7 +20,7 @@ const UI = {
     tutorialDoneTitle: "All done",
     tutorialWatchNote: "Connect an AI later in",
     tutorialDoneMemory:
-      "Moxie AI remembers your requirements and style over time; see Project, the folder button in the AI panel.",
+      "Moxie AI remembers your requirements and style over time; see Project & memory, the folder button in the AI panel.",
   },
   zh: {
     tutorialStart: "开始",
@@ -35,7 +35,7 @@ const UI = {
     tutorialDoneTitle: "完成",
     tutorialWatchNote: "之后在",
     tutorialDoneMemory:
-      "Moxie AI 会慢慢记住你的要求和风格，可以在 AI 面板的“项目”里查看。",
+      "Moxie AI 会慢慢记住你的要求和风格，可以在 AI 面板的“项目与记忆”里查看。",
   },
 };
 

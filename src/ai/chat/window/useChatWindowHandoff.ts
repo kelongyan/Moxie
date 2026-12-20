@@ -95,18 +95,19 @@ export function useChatWindowHandoff(settings: Settings) {
     [],
   );
 
-  // A send parked waiting for a fresh context. At most one: `send` refuses to
-  // start while another is in flight.
-  const contextWaiter = useRef<((context: ChatContext) => void) | null>(null);
+  // Sends parked waiting for a fresh context. A retry or a queued send can
+  // overlap the first request's timeout window, so every caller gets the
+  // next context rather than overwriting the one before it.
+  const contextWaiters = useRef(new Set<(context: ChatContext) => void>());
 
   const applyContext = useCallback((incoming: ChatContext) => {
     // The push doubles as "this editor is the one talking now", so the reply
     // address moves with the document.
     if (incoming.editorLabel) editorLabel.current = incoming.editorLabel;
     setContext(incoming);
-    const waiter = contextWaiter.current;
-    contextWaiter.current = null;
-    waiter?.(incoming);
+    const waiters = [...contextWaiters.current];
+    contextWaiters.current.clear();
+    for (const waiter of waiters) waiter(incoming);
   }, []);
 
   // The editor pushes a fresh document/selection whenever either changes, so
@@ -131,7 +132,7 @@ export function useChatWindowHandoff(settings: Settings) {
     claimed,
     editorLabel,
     conversation,
-    contextWaiter,
+    contextWaiters,
   };
 }
 

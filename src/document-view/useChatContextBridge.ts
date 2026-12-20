@@ -130,7 +130,7 @@ export function useChatContextBridge({
         docPath !== null
           ? docPath === filePathRef.current
           : isActiveRef.current;
-      if (mine && turns.length > 0) conversation.restore(conversationId, turns);
+      if (mine && turns.length > 0) conversation.reembed(conversationId, turns);
     },
   });
 
@@ -195,13 +195,14 @@ export function useChatContextBridge({
   const forcePushLiveContextRef = useLatest(forcePushLiveContext);
 
   function handleDetachChat() {
+    if (conversation.busy) return;
     // The window opens against the live document, not Quick Ask's snapshot.
     const live = readChatContext(run, filePath, docTitle, thisWindow().label);
     if (!live) return;
     sentSelection.current = live.selection;
     void (async () => {
       try {
-        await detachedChat.detach(
+        const label = await detachedChat.detach(
           {
             context: live.context,
             conversationId: conversation.conversationId,
@@ -211,6 +212,18 @@ export function useChatContextBridge({
           t.chatWindowTitle,
           settings.pinAgentWindow,
         );
+        // The window can ask for context before this hook re-renders with its
+        // new label. Push once directly to that label, using the document as
+        // it reads after the window was created.
+        const current =
+          readChatContext(
+            run,
+            filePathRef.current,
+            docTitleRef.current,
+            thisWindow().label,
+          ) ?? live;
+        sentSelection.current = current.selection;
+        detachedChat.pushContext(current.context, label);
       } catch {
         // The window never opened: keep the bar, or pending edits would have
         // no accept/reject surface.

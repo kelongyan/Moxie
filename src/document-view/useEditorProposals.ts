@@ -81,7 +81,11 @@ export function useEditorProposals({
           resolveStrings(settingsRef.current.language).imageSaveFailed,
       },
     );
+  // Calls landing straight into an empty document: hidden from the review
+  // bar while they settle (a flash of Accept, then gone, is not a review).
+  const autoApplied = useRef(new Set<string>());
   const pendingEdits = usePendingEdits(run, {
+    autoApplied,
     onDecided,
     storeImage: storePicture,
     onImageError: (err) => {
@@ -135,6 +139,7 @@ export function useEditorProposals({
     previews: pendingEdits.previews,
     status: pendingEdits.status,
     accept: pendingEdits.acceptWrittenInPlace,
+    autoApplied,
   });
   useOpenDocument(run, filePath);
   useEffect(() => {

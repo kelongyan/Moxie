@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import {
   afterEach,
@@ -70,6 +71,7 @@ const labels = {
   selectedChars: (n: number) => `${n} chars selected`,
   selectedPicture: "Picture selected",
   attachmentTruncated: "(shortened)",
+  attachmentRemove: "Remove {name}",
   attachmentNoVision: "This provider can't read images.",
   researchPlaceholder: "What the paper is about",
   modes: {
@@ -282,6 +284,60 @@ describe("ChatComposer selection chip", () => {
     expect(picker.querySelector("svg")).toBeNull();
   });
 
+  it("opens a different conversation with that conversation's mode", () => {
+    localStorage.setItem("moxie-agent-mode:c1", JSON.stringify("review"));
+    localStorage.setItem("moxie-agent-mode:c2", JSON.stringify("review"));
+    const props = {
+      docPath: null,
+      workspaceRoot: null,
+      conversation: "c1",
+      selectedText: null,
+      busy: false,
+      labels,
+      defaultMode: "review" as const,
+      defaultWebSearch: false,
+      onSend: () => {},
+      onStop: () => {},
+      onEscape: () => {},
+    };
+    const { rerender } = render(<ChatComposer {...props} />);
+    const picker = screen.getByRole("combobox", { name: "Mode" });
+    expect(picker).toHaveTextContent("Review");
+    fireEvent.click(picker);
+    fireEvent.click(screen.getByRole("option", { name: "Write" }));
+    expect(screen.getByRole("combobox", { name: "Mode" })).toHaveTextContent(
+      "Write",
+    );
+
+    rerender(<ChatComposer {...props} conversation="c2" />);
+    expect(screen.getByRole("combobox", { name: "Mode" })).toHaveTextContent(
+      "Review",
+    );
+  });
+
+  it("starts an empty document in Write over a saved conversation mode", () => {
+    localStorage.setItem("moxie-agent-mode:c1", JSON.stringify("review"));
+    render(
+      <ChatComposer
+        docPath={null}
+        workspaceRoot={null}
+        conversation="c1"
+        selectedText={null}
+        busy={false}
+        labels={labels}
+        defaultMode="write"
+        freshDocument
+        defaultWebSearch={false}
+        onSend={() => {}}
+        onStop={() => {}}
+        onEscape={() => {}}
+      />,
+    );
+    expect(screen.getByRole("combobox", { name: "Mode" })).toHaveTextContent(
+      "Write",
+    );
+  });
+
   it("sends the selected interaction mode and web-search choice", () => {
     const { onSend } = renderComposer();
     fireEvent.click(screen.getByRole("combobox", { name: "Mode" }));
@@ -396,7 +452,10 @@ describe("ChatComposer selection chip", () => {
     const box = screen.getByPlaceholderText("What the paper is about");
     fireEvent.change(box, { target: { value: "/rep" } });
     // Only the kind that matches; Enter picks it.
-    expect(await screen.findAllByRole("option")).toHaveLength(1);
+    const menu = await screen.findByRole("listbox", {
+      name: "Ask anything",
+    });
+    expect(within(menu).getAllByRole("option")).toHaveLength(1);
     fireEvent.keyDown(box, { key: "Enter" });
     expect(pick).toHaveBeenCalled();
     expect(box).toHaveValue("");
@@ -421,13 +480,17 @@ describe("ChatComposer selection chip", () => {
       defaultWebSearch: false,
       onSend: () => {},
       onResearch: () => {},
+      kinds: [{ key: "auto", label: "Choose for me", pick: () => {} }],
       onStop: () => {},
       onEscape: () => {},
     };
     const { rerender } = render(<ChatComposer {...props} kind={null} />);
     fireEvent.click(screen.getByRole("combobox", { name: "Mode" }));
     fireEvent.click(screen.getByRole("option", { name: "Research" }));
-    // The model's choice: nothing in the toolbar for it.
+    // The model's choice is visible as a picker, rather than hidden behind /.
+    expect(screen.getByRole("combobox", { name: "Paper type" })).toHaveValue(
+      "auto",
+    );
     expect(screen.queryByLabelText("Choose for me")).toBeNull();
     rerender(
       <ChatComposer
@@ -604,6 +667,9 @@ describe("ChatComposer attachments", () => {
 
     fireEvent.click(screen.getByLabelText("Attach a file"));
     await screen.findByText("chart.png");
+    expect(
+      screen.getByRole("button", { name: "Remove chart.png" }),
+    ).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText("Ask anything"), {
       target: { value: "what is this?" },
     });

@@ -312,6 +312,7 @@ export function placeProposals(
   const blocks = serializeBlocks(ctx, state.doc);
   const placed: PendingPreview[] = [];
   const invalidIds: string[] = [];
+  let replacesEmptyParagraph = false;
   // The same completed call reaches `addPreviews` twice (as it streams, then
   // when the send returns): an edit already accepted and not undone stays
   // applied instead of being offered again.
@@ -334,7 +335,20 @@ export function placeProposals(
     let lead = "";
 
     if (proposal.action === "append") {
-      range = { from: docSize, to: docSize };
+      const first = state.doc.firstChild;
+      const empty =
+        state.doc.childCount === 1 &&
+        first?.isTextblock &&
+        first.content.size === 0;
+      // The new document's placeholder paragraph is not content. Replace it
+      // once rather than appending after it and leaving a blank line above.
+      // A later append in the same reply still goes after that first block.
+      if (empty && !replacesEmptyParagraph) {
+        range = { from: 0, to: docSize };
+        replacesEmptyParagraph = true;
+      } else {
+        range = { from: docSize, to: docSize };
+      }
     } else if (proposal.action === "insert_at_cursor") {
       const at = chatInfo?.cursor;
       if (typeof at === "number" && at <= docSize) range = { from: at, to: at };

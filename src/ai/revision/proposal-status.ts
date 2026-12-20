@@ -47,6 +47,8 @@ const STATUS_NOTES: Record<PendingStatus, string> = {
     "Status: the user has NOT yet accepted or rejected this proposed edit. It is shown to them as a preview and is NOT in the document text in this request - do not assume it was applied. To change it or go on from it, anchor in its text: the edit goes into this proposal.",
   accepted:
     "Status: the user accepted this proposed edit - the document text in this request includes it.",
+  written:
+    "Status: this edit was written straight into an empty document as it was written - the document text in this request includes it.",
   rejected:
     "Status: the user rejected this proposed edit - it was not applied. Don't propose it again unless asked.",
   replaced:

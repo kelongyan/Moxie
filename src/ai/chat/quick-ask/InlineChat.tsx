@@ -128,6 +128,7 @@ export function InlineChat({
         <IconButton
           className="inline-chat-header-button"
           label={labels.newConversation}
+          disabled={conversation.busy}
           onClick={onNewConversation}
         >
           <PlusIcon />
@@ -136,6 +137,7 @@ export function InlineChat({
       <IconButton
         className="inline-chat-header-button"
         label={labels.continueInPanel}
+        disabled={conversation.busy}
         onClick={onDetach}
       >
         <DetachIcon />

@@ -15,6 +15,7 @@ import { ChatItem, ChatItems, type ChatItemsContext } from "./ChatItem";
 /** The statuses a card reaches by being decided, which collapse it. */
 const DECIDED: ReadonlySet<PendingStatus> = new Set([
   "accepted",
+  "written",
   "rejected",
   "invalid",
 ]);

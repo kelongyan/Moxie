@@ -7,7 +7,7 @@ Moxie bringt eine eingebaute KI fürs Schreiben mit, Moxie AI: Vervollständigun
 1. Öffne **Einstellungen > Moxie AI** und wähle unter **Verbindung > Anbieter** den gewünschten Dienst.
 2. Klappe **Anmeldung & Zugangsdaten** auf und melde dich mit deinem Konto an oder gib einen API-Schlüssel ein – je nachdem, was der Dienst unterstützt.
 3. Wählst du **Eigener Endpunkt** (jeder OpenAI-kompatible Server: lokale Modelle, Proxys), gib die Basis-URL, bei Bedarf einen Schlüssel und den Modellnamen ein und speichere.
-4. Wähle unter **Schreibassistenz** das **Assistenzmodell** und unter **Chat mit Moxie AI** das **Chat-Modell**.
+4. Wähle unter **Schreibprofil** das **Assistenzmodell** und unter **Chat & Recherche** das **Chat-Modell**.
 
 Die Anmeldung läuft in deinem Browser. Ob Bilder, Websuche und Änderungen am Dokument verfügbar sind, hängt vom gewählten Dienst und Modell ab.
 
@@ -25,7 +25,7 @@ Während du tippst, erscheint am Cursor eine graue Fortsetzung – mit <kbd>Tab<
 
 Gezielt anfordern kannst du eine mit <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> oder über das Kontextmenü (der Cursor muss am Ende eines Absatzes stehen): Dann bekommst du eine längere Fortsetzung mit bis zu drei Alternativen – mit <kbd>Option</kbd>+<kbd>[</kbd> / <kbd>Option</kbd>+<kbd>]</kbd> blätterst du durch sie.
 
-Unter **Einstellungen > Moxie AI > Schreibassistenz** kannst du den **Tonfall der Vervollständigung** wählen (Passend zum Dokument / Förmlich / Locker / Wissenschaftlich / Knapp). Gehört das Dokument zu einem Projekt mit Stilprofil oder Lexikon (siehe **Moxie AI an dich anpassen** weiter unten), richtet sich die Vervollständigung auch danach.
+Unter **Einstellungen > Moxie AI > Schreibprofil** kannst du den **Tonfall der Vervollständigung** wählen (Passend zum Dokument / Förmlich / Locker / Wissenschaftlich / Knapp). Gehört das Dokument zu einem Projekt mit Stilprofil oder Lexikon (siehe **Moxie AI an dich anpassen** weiter unten), richtet sich die Vervollständigung auch danach.
 
 ### 2. Grammatikprüfung
 
@@ -36,7 +36,7 @@ Mögliche Fehler werden unterstrichen. Bewege den Zeiger auf eine Unterstreichun
 Die vollständige Unterhaltung findet in einem Bereich rechts neben dem Editor statt. Du öffnest und schließt ihn mit der Schaltfläche **Moxie AI** (der Feder) am rechten Ende der Titelleiste oder mit <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.
 
 - **Eine Unterhaltung pro Dokument**: Jeder Tab hat seine eigene Unterhaltung, und wenn du den Tab wechselst, wechselt der Bereich mit. **Neue Unterhaltung** im Kopf des Bereichs fängt von vorn an (sind noch Änderungen offen, wird vorher nachgefragt).
-- **Modi**: Das Eingabefeld bietet zwei. **Schreiben** arbeitet am Dokument: Es entwirft neuen Text (eine Fortsetzung, einen neuen Absatz oder Abschnitt) und ändert den vorhandenen (umschreiben, übersetzen, kürzen). Ist Text ausgewählt, ersetzt eine Änderung daran die Auswahl, und neuer Text kommt dahinter. **Prüfen** beantwortet Fragen, bespricht und kommentiert, ohne etwas zu ändern. Jede Änderung aus Schreiben ist ein Vorschlag, den du annimmst oder ablehnst. Der Bereich startet in dem Modus, der unter **Einstellungen > Moxie AI > Chat mit Moxie AI > Standardmodus** eingestellt ist.
+- **Modi**: Das Eingabefeld bietet zwei. **Schreiben** arbeitet am Dokument: Es entwirft neuen Text (eine Fortsetzung, einen neuen Absatz oder Abschnitt) und ändert den vorhandenen (umschreiben, übersetzen, kürzen). Ist Text ausgewählt, ersetzt eine Änderung daran die Auswahl, und neuer Text kommt dahinter. **Prüfen** beantwortet Fragen, bespricht und kommentiert, ohne etwas zu ändern. Jede Änderung aus Schreiben ist ein Vorschlag, den du annimmst oder ablehnst - außer dem ersten Text in einem leeren Dokument: Der landet sofort, und der Bereich startet dort im Modus Schreiben. Der Bereich startet in dem Modus, der unter **Einstellungen > Moxie AI > Chat & Recherche > Standardmodus** eingestellt ist.
 - **@-Erwähnungen**: Tippe `@` ins Eingabefeld, um eine Textdatei aus dem Projektordner auszuwählen; sie wird an die Nachricht angehängt.
 - **Dateien anhängen**: Die Schaltfläche **+** links neben dem Eingabefeld hängt eine oder mehrere Dateien an die Nachricht an: ein PDF, ein Word-Dokument, eine PowerPoint-Präsentation, eine Tabelle, ein EPUB-E-Book, eine RTF- oder HTML-Datei, eine beliebige Text- oder Code-Datei, ein Zip-Archiv oder ein Bild (PNG, JPEG, GIF, WebP, BMP, TIFF und auf dem Mac HEIC und AVIF). Jede Datei wird in den eigenen temporären Ordner der Unterhaltung kopiert, nie in deine Ordner, und Moxie AI kann sie dort noch einmal vollständig lesen. Dokumente werden lokal in Text umgewandelt und mit der Nachricht verschickt; von einem langen wird nur ein Teil gesendet, der Chip zeigt „(gekürzt)“, und den Rest liest Moxie AI, wenn es ihn braucht. Ein Zip-Archiv wird dort entpackt und seine Dateien werden aufgelistet. Bilder werden in ein Format umgewandelt, das jeder Dienst liest, bei sehr großen verkleinert und als echte Bilder an Anbieter gesendet, die sie lesen können (die anderen sagen das vorher, statt sie stillschweigend wegzulassen).
 - **Modell**: Die Schaltfläche bei den Bedienelementen des Eingabefelds nennt das Modell, an das deine nächste Nachricht geht; klick darauf, um zu einem anderen Modell eines beliebigen Dienstes zu wechseln, den du unter **Einstellungen > Moxie AI** eingerichtet hast. Ist nur ein Modell eingerichtet, zeigt sie einfach dessen Namen.
@@ -53,11 +53,11 @@ Die vollständige Unterhaltung findet in einem Bereich rechts neben dem Editor s
 Mit <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> (oder Rechtsklick > KI fragen…) öffnest du direkt unter dem aktuellen Absatz eine kleine Chatleiste. Sie sitzt im Dokument und schiebt den Text darunter nach unten, statt ihn zu verdecken. War beim Öffnen Text ausgewählt, wird die Auswahl mitgeschickt. Die Schnellfrage öffnet sich im Modus **Schreiben**, weil man sie meist an einer Textstelle öffnet, die sich ändern soll („kürze das“); **Prüfen** ist in der Modusauswahl nur einen Klick entfernt.
 
 - **Das Tastenkürzel noch einmal**: Drückst du <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> bei geöffneter Leiste, springt der Cursor in ihr Eingabefeld; drückst du es dort noch einmal, schließt sie sich. Auch <kbd>Esc</kbd> schließt sie von überall in der Leiste, und der Cursor kehrt ins Dokument zurück. Sind noch Änderungen offen, wird vor dem Schließen (oder vor einer neuen Unterhaltung) nachgefragt.
-- Die Schnellfrage führt ihre eigene kurze Unterhaltung, getrennt von der des KI-Bereichs und ohne Eintrag im Verlauf. Sie öffnet sich auch, wenn der KI-Bereich offen ist. **In der vollständigen Unterhaltung fortsetzen** (die Schaltfläche in ihrer Ecke) übergibt den Austausch an den KI-Bereich, wo er weitergeht und gespeichert wird. Schalte **Einstellungen > Moxie AI > Erweitert > Vollständige Unterhaltungen in einem eigenen Fenster öffnen** ein, um ihn stattdessen in ein eigenes Fenster zu schicken.
+- Die Schnellfrage führt ihre eigene kurze Unterhaltung, getrennt von der des KI-Bereichs und ohne Eintrag im Verlauf. Sie öffnet sich auch, wenn der KI-Bereich offen ist. **In der vollständigen Unterhaltung fortsetzen** (die Schaltfläche in ihrer Ecke) übergibt den Austausch an den KI-Bereich, wo er weitergeht und gespeichert wird. Schalte **Einstellungen > Moxie AI > Chat & Recherche > Vollständige Unterhaltungen in einem eigenen Fenster öffnen** ein, um ihn stattdessen in ein eigenes Fenster zu schicken.
 
 ### 5. Änderungen im Dokument
 
-Der Chat schreibt nie direkt in dein Dokument. Bittest du einen Anbieter, der Tool Calling unterstützt, das Dokument zu ändern, wird jede Änderung als Vorschlag genau dort angezeigt, wo sie landen würde: Entfernter Text ist durchgestrichen, neuer Text erscheint grün eingefügt. Am Dokument ändert sich nichts, bis du annimmst, und <kbd>Cmd</kbd>+<kbd>Z</kbd> macht eine angenommene Änderung in einem Schritt rückgängig.
+Der Chat schreibt nie direkt in dein Dokument. Einzige Ausnahme ist der erste Text in einem leeren Dokument: Er landet so, wie er geschrieben wird (Rückgängig macht daraus wieder einen Vorschlag). Bittest du einen Anbieter, der Tool Calling unterstützt, das Dokument zu ändern, wird jede Änderung als Vorschlag genau dort angezeigt, wo sie landen würde: Entfernter Text ist durchgestrichen, neuer Text erscheint grün eingefügt. Sonst ändert sich am Dokument nichts, bis du annimmst, und <kbd>Cmd</kbd>+<kbd>Z</kbd> macht eine angenommene Änderung in einem Schritt rückgängig.
 
 - **Annehmen / Ablehnen**: über die schwebende Leiste neben der Änderung, die Karte des Vorschlags im KI-Bereich oder die Tastatur – <kbd>Cmd</kbd>+<kbd>Return</kbd> nimmt an, <kbd>Cmd</kbd>+<kbd>Delete</kbd> lehnt ab, wenn der Cursor auf der Änderung steht. Mehrere Vorschläge in einer Antwort erscheinen gleichzeitig als Vorschau; mit ‹› wechselst du zwischen ihnen, und mit Alle annehmen / Alle ablehnen entscheidest du über alle auf einmal.
 - **Begründungen**: Jede Vorschlagskarte sagt, warum Moxie AI die Änderung vorgenommen hat.
@@ -69,7 +69,7 @@ Der Chat schreibt nie direkt in dein Dokument. Bittest du einen Anbieter, der To
 
 ### 6. Bilder
 
-Moxie AI kann ein Bild für dein Dokument erstellen, sobald du unter **Einstellungen > Moxie AI** ein **Bildmodell** wählst. Bis dahin steht es auf **Keins**, weil jedes Bild beim Dienst ein wenig kostet. Wähle einen Dienst und ein Modell: OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow oder einen OpenAI-kompatiblen Endpunkt. Nutzt du den Dienst schon für den Chat, wird sein Schlüssel verwendet; sonst fragen die Einstellungen nach einem.
+Moxie AI kann ein Bild für dein Dokument erstellen, sobald du unter **Einstellungen > Moxie AI > Bilder** ein **Bildmodell** wählst. Bis dahin steht es auf **Keins**, weil jedes Bild beim Dienst ein wenig kostet. Wähle einen Dienst und ein Modell: OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow oder einen OpenAI-kompatiblen Endpunkt. Nutzt du den Dienst schon für den Chat, wird sein Schlüssel verwendet; sonst fragen die Einstellungen nach einem.
 
 - Bitte im Modus Schreiben darum („füge nach dem ersten Absatz ein Bild vom Hafen ein“) oder klicke mit rechts auf einen Absatz und wähle **Diesen Absatz bebildern**.
 - Das Bild erscheint wie jede Einfügung als Vorschlag an seiner Stelle. Gespeichert wird erst, wenn du annimmst: dann so, wie **Einstellungen > Bilder** es für ein eingefügtes Bild vorsieht, und als Markdown-Bild eingesetzt. Ablehnen hinterlässt nichts.
@@ -78,7 +78,7 @@ Moxie AI kann ein Bild für dein Dokument erstellen, sobald du unter **Einstellu
 
 ### 7. Websuche
 
-Schalte die Schaltfläche **Websuche** neben dem Eingabefeld ein (oder **Einstellungen > Moxie AI > Chat mit Moxie AI > Websuche**, damit sie von Anfang an an ist), und Moxie AI schlägt im Web nach, wenn eine Anfrage aktuelle Fakten braucht oder solche, bei denen es unsicher ist. Es kann auch eine Seite lesen, deren Adresse du einfügst.
+Schalte die Schaltfläche **Websuche** neben dem Eingabefeld ein (oder **Einstellungen > Moxie AI > Chat & Recherche > Websuche**, damit sie von Anfang an an ist), und Moxie AI schlägt im Web nach, wenn eine Anfrage aktuelle Fakten braucht oder solche, bei denen es unsicher ist. Es kann auch eine Seite lesen, deren Adresse du einfügst.
 
 - **Wer sucht**: Modelle, die selbst suchen – OpenAI, Claude, Grok, OpenRouter, Groq, Qwen und Zhipu GLM –, nutzen ihre eigene Suche. Bei jedem anderen Modell (DeepSeek, Gemini, Mistral, Kimi, lokale Modelle, eigene Endpunkte) sucht Moxie, mit dem **Suchdienst**, der in den Einstellungen unter Websuche gewählt ist: **Automatisch** nimmt einen DeepSeek-, Zhipu- oder Kimi-Schlüssel, den du schon für den Chat gespeichert hast; oder wähle Bocha, Tavily, Brave Search oder Exa und füge dessen Schlüssel ein, oder SearXNG und gib die Adresse deines eigenen Servers an. Die Zeile sagt, wohin deine Suchanfragen gehen. Ist nichts zum Suchen eingerichtet, zeigt die Schaltfläche einen roten Punkt.
 - **Quellen**: Die Antwort zitiert, was sie gefunden hat, als [1], [2] und listet diese Seiten darunter auf; ein Klick öffnet eine im Browser. Die Nummern bleiben im ganzen Gespräch gleich.
@@ -123,7 +123,7 @@ Das Projektmenü legt `.moxie/` und die Dateien darin an, sobald du sie zum erst
 - Tippst du `@` ins Eingabefeld des Chats, hängst du eine seiner Dateien an deine Nachricht an.
 - Sein Ordner `.moxie/` enthält Stilprofil, Lexikon und Schreibanweisungen des Projekts.
 
-Die Leiste unter dem Kopf des KI-Bereichs zeigt den Namen des Projektordners; ein Klick darauf öffnet das **Projektmenü**. Liegt dein Material nicht neben dem Entwurf, klicke dort auf **Projektordner wählen…** (oder **Einstellungen > Moxie AI > Projektordner**). Der gewählte Ordner gilt für jedes Dokument – auch für ungespeicherte Entwürfe –, bis du **Keinen Projektordner verwenden** wählst.
+Die Leiste unter dem Kopf des KI-Bereichs zeigt den Namen des Projektordners; ein Klick darauf öffnet das **Projektmenü**. Liegt dein Material nicht neben dem Entwurf, klicke dort auf **Projektordner wählen…** (oder **Einstellungen > Moxie AI > Schreibprofil > Projektordner**). Der gewählte Ordner gilt für jedes Dokument – auch für ungespeicherte Entwürfe –, bis du **Keinen Projektordner verwenden** wählst.
 
 > [!TIP]
 > Dein Entwurf liegt in `masterarbeit/entwürfe/` und deine Interviewnotizen in `masterarbeit/recherche/`? Wähle `masterarbeit/` als Projektordner, dann kann Moxie AI `recherche/interviews.md` lesen, während du an `entwürfe/kapitel-2.md` arbeitest.
@@ -175,7 +175,7 @@ Einträge hängst du nicht selbst an. Ein Eintrag mit `include: detected` (der S
 
 **Schreibanweisungen sind feste Regeln, die mit jeder Unterhaltung gesendet werden**: worum es im Projekt geht, in welcher Sprache geantwortet wird, Schreibweisen und Begriffe, was Moxie AI immer oder nie tun soll. Sie stehen in Dateien namens `agent.md`, auf zwei Ebenen:
 
-- **Global**, für jedes Dokument: **Einstellungen > Moxie AI > Schreibanweisungen (agent.md) > agent.md bearbeiten**.
+- **Global**, für jedes Dokument: **Einstellungen > Moxie AI > Schreibprofil > Schreibanweisungen (agent.md) > agent.md bearbeiten**.
 - **Projekt**, für die Dokumente eines Projekts: `.moxie/agent.md`, zu öffnen mit **Projekt-Schreibanweisungen bearbeiten** im Projektmenü.
 
 Beide öffnen sich in einem Tab und beginnen mit einer kurzen Anleitung in Kommentaren. Gibt es beide, bekommt Moxie AI beide – zuerst die globalen Anweisungen, dann die des Projekts –, und wo sie sich widersprechen, gelten die des Projekts.
@@ -195,13 +195,13 @@ Schreibanweisungen gelten nur für Unterhaltungen. Die Vervollständigung liest 
 - **Dieses Projekt**: was dieses Werk betrifft, in `projects/<Projekt>/memory/` im globalen Konfigurationsordner (Moxie verwahrt es dort, nicht in deinem Ordner); Fakten zu Personen, Orten und Begriffen kommen ins Lexikon.
 - **Für alle Projekte**: deine allgemeinen Gewohnheiten, in `memory/` im globalen Konfigurationsordner. Ohne Projektordner landet alles hier.
 
-Der Tab **Projekt** im KI-Bereich listet alles unter **Gedächtnis** auf, jeweils mit Zeitpunkt und Unterhaltung: **Bearbeiten** öffnet einen Eintrag, **Löschen** entfernt ihn. Ab und zu räumt Moxie AI sein Gedächtnis auf, führt Erinnerungen zusammen, die dasselbe sagen, und verwirft eine Regel, die eine neuere aufgehoben hat; was es verworfen hat, steht unter **Kürzlich vergessen** und lässt sich zurückholen. Bei einem Widerspruch gelten deine eigenen Schreibanweisungen, und Moxie AI ändert nie deine `agent.md` oder dein Stilprofil. Gibt es zu viele Erinnerungen zum Senden, bleiben die ältesten außen vor, und der Tab Projekt weist darauf hin. **Einstellungen > Moxie AI > Automatisch merken** schaltet die Funktion aus.
+Die Schaltfläche **Projekt & Erinnerung** im KI-Bereich listet alles unter **Gedächtnis** auf, jeweils mit Zeitpunkt und Unterhaltung: **Bearbeiten** öffnet einen Eintrag, **Löschen** entfernt ihn. Ab und zu räumt Moxie AI sein Gedächtnis auf, führt Erinnerungen zusammen, die dasselbe sagen, und verwirft eine Regel, die eine neuere aufgehoben hat; was es verworfen hat, steht unter **Kürzlich vergessen** und lässt sich zurückholen. Bei einem Widerspruch gelten deine eigenen Schreibanweisungen, und Moxie AI ändert nie deine `agent.md` oder dein Stilprofil. Gibt es zu viele Erinnerungen zum Senden, bleiben die ältesten außen vor, und die Ansicht Projekt & Erinnerung weist darauf hin. **Einstellungen > Moxie AI > Chat & Recherche > Automatisch merken** schaltet die Funktion aus.
 
 **Es lernt auch aus deinen Überarbeitungsentscheidungen.** Wenn du dieselbe Art von Änderung mehrmals ablehnst – 「」 zu “” gemacht, ein Wort gegen ein anderes getauscht, Sätze geteilt, ein Oxford-Komma eingefügt –, bietet Moxie AI nach der Durchsicht an, sie als Vorgabe zu merken: **Merken** speichert sie unter **Gedächtnis**, **Jetzt nicht** wartet auf mehr, und **Nicht mehr fragen** fragt nach dieser Art nicht mehr. Es fragt höchstens einmal am Tag, und gespeichert wird nur auf deinen Klick, auch wenn Automatisch merken aus ist. Gezählt wird nur eine kurze Notiz, welche Arten von Änderungen du angenommen oder abgelehnt hast – auf diesem Computer neben deinen Erinnerungen gespeichert und nie gesendet.
 
 ### Schreibkonventionen
 
-**Einstellungen > Moxie AI > Schreibassistenz > Schreibkonventionen** legt fest, welchen Regeln für Zeichensetzung, Leerzeichen und Zahlen Moxie AI und die Grammatikprüfung folgen. **Automatisch** wendet die nationale Norm an, wo eine Sprache eine hat (etwa GB/T für vereinfachtes Chinesisch oder JTF für Japanisch); sonst folgt es dem, was dein Dokument schon überwiegend tut, und weist nur auf Uneinheitliches hin. Wählst du ein Profil, zum Beispiel **Deutschland · DIN 5008** oder **Schweiz**, werden Dokumente in dieser Sprache danach geprüft.
+**Einstellungen > Moxie AI > Schreibprofil > Schreibkonventionen** legt fest, welchen Regeln für Zeichensetzung, Leerzeichen und Zahlen Moxie AI und die Grammatikprüfung folgen. **Automatisch** wendet die nationale Norm an, wo eine Sprache eine hat (etwa GB/T für vereinfachtes Chinesisch oder JTF für Japanisch); sonst folgt es dem, was dein Dokument schon überwiegend tut, und weist nur auf Uneinheitliches hin. Wählst du ein Profil, zum Beispiel **Deutschland · DIN 5008** oder **Schweiz**, werden Dokumente in dieser Sprache danach geprüft.
 
 Ein Projekt kann ein eigenes festlegen: Füg im Stilprofil (`.moxie/style.md`) zwischen den beiden `---`-Zeilen am Anfang eine Zeile `conventions:` ein. Für die Dokumente dieses Projekts hat sie Vorrang vor der Einstellung.
 
@@ -213,7 +213,7 @@ conventions: zh-Hans-CN/fiction, en-GB/govuk
 
 ### Der globale Konfigurationsordner
 
-**Der globale Konfigurationsordner enthält, was für jedes Dokument gilt**: deine globale `agent.md`. Er gehört zur App, nicht zu einem Projekt; **Einstellungen > Moxie AI > Globaler Konfigurationsordner > Anzeigen** zeigt ihn.
+**Der globale Konfigurationsordner enthält, was für jedes Dokument gilt**: deine globale `agent.md`. Er gehört zur App, nicht zu einem Projekt; **Einstellungen > Moxie AI > Erweitert > Globaler Konfigurationsordner > Anzeigen** zeigt ihn.
 
 ```
 agent/                ← der globale Konfigurationsordner

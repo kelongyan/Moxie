@@ -7,7 +7,7 @@ Moxie intègre une IA conçue pour l'écriture, Moxie AI : complétion, vérifi
 1. Ouvrez **Réglages > Moxie AI** et choisissez le service voulu sous **Connexion > Fournisseur**.
 2. Développez **Authentification**, puis connectez-vous à votre compte ou saisissez une clé API, selon ce que ce service propose.
 3. Pour un **Serveur personnalisé** (tout serveur compatible avec OpenAI : modèles locaux, proxys), saisissez l'URL de base, une clé si le serveur en demande une et le nom du modèle, puis enregistrez.
-4. Choisissez le modèle d'écriture avec **Modèle d'assistance**, sous **Aide à l'écriture**, et le modèle de discussion avec **Modèle de discussion**, sous **Discussion avec Moxie AI**.
+4. Choisissez le modèle d'écriture avec **Modèle d'assistance**, sous **Profil d’écriture**, et le modèle de discussion avec **Modèle de discussion**, sous **Discussion et recherche**.
 
 La connexion à un compte se fait dans votre navigateur. La prise en charge des images, de la recherche web et des modifications du document dépend du service et du modèle choisis.
 
@@ -25,7 +25,7 @@ Pendant que vous tapez, une suite grisée apparaît au curseur : appuyez sur <k
 
 Pour en demander une explicitement, utilisez <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> ou le menu contextuel (le curseur doit se trouver à la fin d'un paragraphe) : vous obtenez une suite plus longue, avec jusqu'à trois variantes, que <kbd>Option</kbd>+<kbd>[</kbd> / <kbd>Option</kbd>+<kbd>]</kbd> font défiler.
 
-Sous **Réglages > Moxie AI > Aide à l'écriture**, vous pouvez régler le **Ton de la complétion** (Adapté au document / Soutenu / Décontracté / Académique / Concis). Lorsque le document appartient à un projet doté d'un profil de style ou d'une bibliothèque (voir **Personnaliser Moxie AI** plus bas), la complétion en tient compte aussi.
+Sous **Réglages > Moxie AI > Profil d’écriture**, vous pouvez régler le **Ton de la complétion** (Adapté au document / Soutenu / Décontracté / Académique / Concis). Lorsque le document appartient à un projet doté d'un profil de style ou d'une bibliothèque (voir **Personnaliser Moxie AI** plus bas), la complétion en tient compte aussi.
 
 ### 2. Vérification grammaticale
 
@@ -36,7 +36,7 @@ Les problèmes possibles sont soulignés. Survolez-en un, ou placez le curseur d
 La conversation complète se trouve dans un panneau à droite de l'éditeur. Ouvrez-le ou fermez-le avec le bouton **Moxie AI** (la plume) à l'extrémité droite de la barre de la fenêtre, ou avec <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.
 
 - **Une conversation par document** : chaque onglet a sa propre conversation, et changer d'onglet change aussi celle du panneau. **Nouvelle conversation**, dans l'en-tête du panneau, repart de zéro (s'il reste des modifications en attente, une confirmation est d'abord demandée).
-- **Modes** : la zone de saisie en propose deux. **Écrire** travaille sur le document : il rédige du texte nouveau (une suite, un paragraphe ou une section) et modifie le texte existant (réécrire, traduire, couper). Avec du texte sélectionné, un changement de ce texte le remplace, et du texte nouveau va après lui. **Relire** répond, discute et laisse des commentaires sans rien modifier. Chaque changement d'Écrire est une proposition que vous acceptez ou refusez. Le panneau s'ouvre dans le mode choisi sous **Réglages > Moxie AI > Discussion avec Moxie AI > Mode par défaut**.
+- **Modes** : la zone de saisie en propose deux. **Écrire** travaille sur le document : il rédige du texte nouveau (une suite, un paragraphe ou une section) et modifie le texte existant (réécrire, traduire, couper). Avec du texte sélectionné, un changement de ce texte le remplace, et du texte nouveau va après lui. **Relire** répond, discute et laisse des commentaires sans rien modifier. Chaque changement d'Écrire est une proposition que vous acceptez ou refusez, sauf le premier texte d'un document vide, qui arrive aussitôt ; un document sans texte s'ouvre aussi en Écrire. Le panneau s'ouvre dans le mode choisi sous **Réglages > Moxie AI > Discussion et recherche > Mode par défaut**.
 - **Mentions @** : tapez `@` dans la zone de saisie pour choisir un fichier texte du dossier du projet ; il est joint au message.
 - **Pièces jointes** : le bouton **+**, à gauche de la zone de saisie, joint au message un ou plusieurs fichiers : un PDF, un document Word, une présentation PowerPoint, une feuille de calcul, un livre EPUB, un fichier RTF ou HTML, n'importe quel fichier texte ou de code, une archive zip ou une image (PNG, JPEG, GIF, WebP, BMP, TIFF et, sur Mac, HEIC et AVIF). Chaque fichier est copié dans le dossier temporaire propre à la conversation, jamais dans vos dossiers, où Moxie AI peut le relire en entier. Les documents sont convertis en texte sur votre appareil et voyagent dans le message ; un long document n'est envoyé qu'en partie, sa pastille affiche « (tronqué) » et Moxie AI lit le reste quand il en a besoin. Une archive zip y est décompressée et ses fichiers sont listés. Les images sont converties dans un format que tout service sait lire, réduites quand elles sont très grandes, puis envoyées telles quelles aux fournisseurs capables de les voir (les autres le signalent d'emblée au lieu de les ignorer en silence).
 - **Modèle** : le bouton parmi les commandes de la zone de saisie indique le modèle qui recevra votre prochain message ; cliquez dessus pour passer à un autre modèle de n'importe quel service configuré dans **Réglages > Moxie AI**. Avec un seul modèle configuré, il affiche simplement son nom.
@@ -53,11 +53,11 @@ La conversation complète se trouve dans un panneau à droite de l'éditeur. Ouv
 Appuyez sur <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> (ou faites un clic droit > Demander à l'IA…) pour ouvrir une petite barre de discussion juste sous le paragraphe où vous êtes. Elle s'insère dans le document et repousse le texte qui suit au lieu de le recouvrir. Si du texte était sélectionné à l'ouverture, la sélection est incluse. Question rapide s'ouvre en mode **Écrire**, car on l'ouvre le plus souvent sur un passage pour le changer (« raccourcis ce passage ») ; Relire est à un clic, dans le sélecteur de mode.
 
 - **Le raccourci, une deuxième fois** : appuyer sur <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> quand la barre est ouverte place le curseur dans sa zone de saisie ; appuyer encore une fois depuis la zone de saisie la ferme. <kbd>Esc</kbd>, n'importe où dans la barre, la ferme aussi, et le curseur revient dans le document. S'il reste des modifications en attente, la fermeture (ou une nouvelle conversation) demande d'abord confirmation.
-- Question rapide garde sa propre conversation, courte, distincte de celle du panneau et non enregistrée dans l'historique. Elle s'ouvre même quand le panneau est ouvert. **Continuer dans la conversation complète** (le bouton dans son coin) transmet l'échange au panneau IA, où il se poursuit et est enregistré. Activez **Réglages > Moxie AI > Avancé > Ouvrir les conversations complètes dans une fenêtre séparée** pour l'envoyer plutôt dans une fenêtre séparée.
+- Question rapide garde sa propre conversation, courte, distincte de celle du panneau et non enregistrée dans l'historique. Elle s'ouvre même quand le panneau est ouvert. **Continuer dans la conversation complète** (le bouton dans son coin) transmet l'échange au panneau IA, où il se poursuit et est enregistré. Activez **Réglages > Moxie AI > Discussion et recherche > Ouvrir les conversations complètes dans une fenêtre séparée** pour l'envoyer plutôt dans une fenêtre séparée.
 
 ### 5. Modifications dans le document
 
-La discussion n'écrit jamais directement dans votre document. Quand vous demandez à un fournisseur compatible avec les appels d'outils de modifier le document, chaque changement devient une proposition, affichée à l'endroit même où il s'appliquerait : le texte supprimé est barré, le nouveau texte apparaît en vert. Rien n'est appliqué au document tant que vous n'avez pas accepté, et <kbd>Cmd</kbd>+<kbd>Z</kbd> annule une modification acceptée en une seule fois.
+La discussion n'écrit jamais directement dans votre document. La seule exception est le premier texte écrit dans un document vide : il arrive au fil de l'écriture (Annuler en refait une proposition). Quand vous demandez à un fournisseur compatible avec les appels d'outils de modifier le document, chaque changement devient une proposition, affichée à l'endroit même où il s'appliquerait : le texte supprimé est barré, le nouveau texte apparaît en vert. Rien d'autre n'est appliqué au document tant que vous n'avez pas accepté, et <kbd>Cmd</kbd>+<kbd>Z</kbd> annule une modification acceptée en une seule fois.
 
 - **Accepter / Refuser** : depuis la barre flottante à côté de la modification, la carte de la proposition dans le panneau, ou au clavier (<kbd>Cmd</kbd>+<kbd>Return</kbd> accepte ; avec le curseur sur la modification, <kbd>Cmd</kbd>+<kbd>Delete</kbd> refuse). Les propositions d'une même réponse s'affichent toutes en aperçu ; passez de l'une à l'autre avec ‹› et utilisez Tout accepter / Tout refuser.
 - **Raisons** : chaque carte de proposition indique pourquoi Moxie AI a fait ce changement.
@@ -69,7 +69,7 @@ La discussion n'écrit jamais directement dans votre document. Quand vous demand
 
 ### 6. Images
 
-Moxie AI peut créer une image pour votre document dès que vous choisissez un **Modèle d'image** dans **Réglages > Moxie AI**. C'est **Aucun** jusque-là, car chaque image coûte un peu auprès du service. Choisissez un service et un modèle : OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow ou tout point d'accès compatible OpenAI. Si vous utilisez déjà ce service pour la conversation, sa clé est reprise ; sinon, les Réglages vous en demandent une.
+Moxie AI peut créer une image pour votre document dès que vous choisissez un **Modèle d'image** dans **Réglages > Moxie AI > Images**. C'est **Aucun** jusque-là, car chaque image coûte un peu auprès du service. Choisissez un service et un modèle : OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow ou tout point d'accès compatible OpenAI. Si vous utilisez déjà ce service pour la conversation, sa clé est reprise ; sinon, les Réglages vous en demandent une.
 
 - Demandez-la en mode Écrire (« ajoute une image du port après le premier paragraphe »), ou faites un clic droit sur un paragraphe et choisissez **Illustrer ce paragraphe**.
 - L'image arrive comme une proposition à sa place, comme toute insertion. Rien n'est enregistré avant que vous acceptiez : elle est alors enregistrée comme **Réglages > Images** le prévoit pour une image collée, et insérée comme image Markdown. Refuser ne laisse rien.
@@ -78,7 +78,7 @@ Moxie AI peut créer une image pour votre document dès que vous choisissez un *
 
 ### 7. Recherche web
 
-Activez le bouton **Recherche web** à côté du champ de saisie (ou **Réglages > Moxie AI > Discussion avec Moxie AI > Recherche web** pour qu'il soit actif dès le départ) : Moxie AI cherche alors sur le web quand une demande a besoin de faits récents ou dont il n'est pas sûr. Il peut aussi lire une page dont vous collez l'adresse.
+Activez le bouton **Recherche web** à côté du champ de saisie (ou **Réglages > Moxie AI > Discussion et recherche > Recherche web** pour qu'il soit actif dès le départ) : Moxie AI cherche alors sur le web quand une demande a besoin de faits récents ou dont il n'est pas sûr. Il peut aussi lire une page dont vous collez l'adresse.
 
 - **Qui cherche** : les modèles qui cherchent eux-mêmes — OpenAI, Claude, Grok, OpenRouter, Groq, Qwen et Zhipu GLM — utilisent leur propre recherche. Pour tout autre modèle (DeepSeek, Gemini, Mistral, Kimi, modèles locaux, points d'accès personnalisés), c'est Moxie qui cherche, avec le **Service de recherche** choisi sous Recherche web dans les réglages : **Automatique** utilise une clé DeepSeek, Zhipu ou Kimi déjà enregistrée pour la discussion ; vous pouvez aussi choisir Bocha, Tavily, Brave Search ou Exa et coller sa clé, ou SearXNG et saisir l'adresse de votre propre serveur. La ligne indique où partent vos recherches. Quand rien ne permet de chercher, le bouton affiche un point rouge.
 - **Sources** : la réponse cite ce qu'elle a trouvé avec [1], [2] et liste ces pages en dessous ; cliquez sur l'une pour l'ouvrir dans votre navigateur. Les numéros restent les mêmes pendant toute la conversation.
@@ -123,7 +123,7 @@ Le menu du projet crée `.moxie/` et ses fichiers pour vous la première fois qu
 - Taper `@` dans la zone de saisie de la discussion joint l'un de ses fichiers à votre message.
 - Son dossier `.moxie/` contient le profil de style, la bibliothèque et les instructions d'écriture du projet.
 
-La barre située sous l'en-tête du panneau IA affiche le nom du dossier du projet ; cliquez dessus pour ouvrir le **menu du projet**. Si votre documentation ne se trouve pas à côté du brouillon, utilisez **Choisir le dossier du projet…** dans ce menu (ou **Réglages > Moxie AI > Dossier du projet**). Le dossier choisi sert pour tous les documents, brouillons non enregistrés compris, jusqu'à ce que vous choisissiez **N'utiliser aucun dossier de projet**.
+La barre située sous l'en-tête du panneau IA affiche le nom du dossier du projet ; cliquez dessus pour ouvrir le **menu du projet**. Si votre documentation ne se trouve pas à côté du brouillon, utilisez **Choisir le dossier du projet…** dans ce menu (ou **Réglages > Moxie AI > Profil d’écriture > Dossier du projet**). Le dossier choisi sert pour tous les documents, brouillons non enregistrés compris, jusqu'à ce que vous choisissiez **N'utiliser aucun dossier de projet**.
 
 > [!TIP]
 > Votre brouillon est dans `thèse/brouillons/` et vos notes d'entretien dans `thèse/recherche/` ? Choisissez `thèse/` comme dossier du projet : Moxie AI pourra lire `recherche/entretiens.md` pendant que vous travaillez sur `brouillons/chapitre-2.md`.
@@ -175,7 +175,7 @@ Vous n'avez pas à joindre les fiches vous-même. Une fiche avec `include: detec
 
 **Les instructions d'écriture sont des règles permanentes envoyées avec chaque conversation** : ce qu'est le projet, dans quelle langue répondre, l'orthographe et les termes, ce que Moxie AI doit toujours faire ou ne jamais faire. Elles se trouvent dans des fichiers nommés `agent.md`, à deux niveaux :
 
-- **Global**, pour tous les documents : **Réglages > Moxie AI > Instructions d'écriture (agent.md) > Modifier agent.md**.
+- **Global**, pour tous les documents : **Réglages > Moxie AI > Profil d’écriture > Instructions d'écriture (agent.md) > Modifier agent.md**.
 - **Projet**, pour les documents d'un projet : `.moxie/agent.md`, que l'on ouvre avec **Modifier les instructions d'écriture du projet** dans le menu du projet.
 
 Les deux s'ouvrent dans un onglet et commencent par un court mode d'emploi en commentaires. Quand les deux existent, Moxie AI reçoit les deux (d'abord les instructions globales, puis celles du projet) et, en cas de contradiction, celles du projet l'emportent.
@@ -195,13 +195,13 @@ Les instructions d'écriture ne s'appliquent qu'aux conversations. La complétio
 - **Ce projet** : ce qui concerne cette œuvre, dans `projects/<projet>/memory/` du dossier de configuration globale (Moxie le garde là, pas dans votre dossier) ; les faits sur les personnes, les lieux et les termes vont dans la bibliothèque.
 - **Pour tous les projets** : vos habitudes générales, dans `memory/` du dossier de configuration globale. Sans dossier du projet, tout va ici.
 
-L'onglet **Projet** du panneau IA liste le tout sous **Mémoire**, avec le moment et la conversation où chaque élément a été retenu : **Modifier** l'ouvre, **Supprimer** l'efface. De temps en temps, Moxie AI range sa mémoire : il fusionne les souvenirs qui disent la même chose et abandonne une règle qu'une plus récente a rendue caduque ; ce qu'il a abandonné se trouve sous **Oublié récemment**, d'où vous pouvez le récupérer. Vos propres instructions d'écriture l'emportent en cas de désaccord, et Moxie AI ne modifie jamais votre `agent.md` ni votre profil de style. Quand il y a trop de souvenirs à envoyer, les plus anciens sont laissés de côté et l'onglet Projet le signale. **Réglages > Moxie AI > Retenir automatiquement** désactive cette fonction.
+Le bouton **Projet et mémoire** du panneau IA liste le tout sous **Mémoire**, avec le moment et la conversation où chaque élément a été retenu : **Modifier** l'ouvre, **Supprimer** l'efface. De temps en temps, Moxie AI range sa mémoire : il fusionne les souvenirs qui disent la même chose et abandonne une règle qu'une plus récente a rendue caduque ; ce qu'il a abandonné se trouve sous **Oublié récemment**, d'où vous pouvez le récupérer. Vos propres instructions d'écriture l'emportent en cas de désaccord, et Moxie AI ne modifie jamais votre `agent.md` ni votre profil de style. Quand il y a trop de souvenirs à envoyer, les plus anciens sont laissés de côté et la vue Projet et mémoire le signale. **Réglages > Moxie AI > Discussion et recherche > Retenir automatiquement** désactive cette fonction.
 
 **Il apprend aussi de vos choix de révision.** Quand vous refusez plusieurs fois le même genre de modification — des 「」 changés en “”, un mot remplacé par un autre, des phrases coupées, une virgule d'Oxford ajoutée —, Moxie AI propose, une fois la relecture terminée, de le retenir comme exigence : **Retenir** l'enregistre sous **Mémoire**, **Pas maintenant** attend d'en voir davantage et **Ne plus demander** cesse de poser la question pour ce genre. Il ne demande qu'une fois par jour au plus, et rien n'est enregistré sans votre clic, y compris quand Retenir automatiquement est désactivé. Ce qu'il compte n'est qu'une courte note des genres de modification acceptés ou refusés, gardée sur cet ordinateur à côté de vos souvenirs et jamais envoyée.
 
 ### Conventions d'écriture
 
-**Réglages > Moxie AI > Aide à l'écriture > Conventions d'écriture** détermine les règles de ponctuation, d'espacement et d'écriture des nombres que suivent Moxie AI et la vérification grammaticale. **Automatique** applique la norme nationale quand la langue en a une (GB/T pour le chinois simplifié, JTF pour le japonais, par exemple) ; sinon, il suit l'usage le plus fréquent dans votre document et ne signale que les incohérences. Choisissez un profil, par exemple **France** ou **Canada** pour le français, et les documents dans cette langue s'y conforment.
+**Réglages > Moxie AI > Profil d’écriture > Conventions d'écriture** détermine les règles de ponctuation, d'espacement et d'écriture des nombres que suivent Moxie AI et la vérification grammaticale. **Automatique** applique la norme nationale quand la langue en a une (GB/T pour le chinois simplifié, JTF pour le japonais, par exemple) ; sinon, il suit l'usage le plus fréquent dans votre document et ne signale que les incohérences. Choisissez un profil, par exemple **France** ou **Canada** pour le français, et les documents dans cette langue s'y conforment.
 
 Un projet peut choisir le sien : ajoutez une ligne `conventions:` entre les deux lignes `---` en tête de son profil de style (`.moxie/style.md`). Pour les documents de ce projet, elle l'emporte sur le réglage.
 
@@ -213,7 +213,7 @@ conventions: zh-Hans-CN/fiction, en-GB/govuk
 
 ### Le dossier de configuration globale
 
-**Le dossier de configuration globale contient ce qui s'applique à tous les documents** : votre `agent.md` global. Il appartient à l'application, pas à un projet ; **Réglages > Moxie AI > Dossier de configuration globale > Afficher** l'affiche.
+**Le dossier de configuration globale contient ce qui s'applique à tous les documents** : votre `agent.md` global. Il appartient à l'application, pas à un projet ; **Réglages > Moxie AI > Avancé > Dossier de configuration globale > Afficher** l'affiche.
 
 ```
 agent/                ← le dossier de configuration globale

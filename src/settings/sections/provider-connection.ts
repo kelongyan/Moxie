@@ -86,12 +86,19 @@ export function useConnectedProviders(
   }, [catalog, refreshConnected]);
 
   const activeConnected = connected[activeId];
+  const activeKnown = activeConnected !== undefined;
   const isConnected = !!(activeConnected?.oauth || activeConnected?.apiKey);
   useEffect(() => {
     onActiveConnectedChange?.(isConnected);
   }, [isConnected, onActiveConnectedChange]);
 
-  return { connected, refreshConnected, isConnected, customEndpoint };
+  return {
+    connected,
+    refreshConnected,
+    isConnected,
+    activeKnown,
+    customEndpoint,
+  };
 }
 
 /** The provider list's search: the query typed and the providers whose

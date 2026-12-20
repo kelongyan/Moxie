@@ -231,57 +231,57 @@
 
 目标：让「打开空白页 → 打开 AI 面板 → 让 AI 写 → 文字直接进正文」在所有入口都顺手、可预期。出口条件：验收场景 1–5 通过；十种语言与帮助/README 对齐。
 
-- [ ] **AI-50（P1）统一有效模式策略**
+- [x] **AI-50（P1）统一有效模式策略**
   - 证据：`EditorAgentPanel.tsx:92-100` 只读一次、`run` 未 ready 回落 Review；`ChatWindowApp.tsx:95` 不判空；`last-mode.ts:9-16` 的 `under` 与空文档默认冲突。
   - 修复：`effectiveAgentMode(documentSnapshot, settings)` 共用；空文档强制 Write 时跳过 last-mode；等编辑器 ready。
   - 验收：先打字后开面板、先开面板后打字、切标签重开、独立窗口四种顺序结果一致。
 
-- [ ] **AI-51（P1）空面板做成写作启动器**
+- [x] **AI-51（P1）空面板做成写作启动器**
   - 证据：`EditorAgentPanel.tsx:135` 只有图标与「Start writing」；detached 无空态；无示例请求或起步动作。
   - 修复：共享空态组件；写明「描述你想写什么，AI 会直接写进正文，可 Undo」；提供「拟提纲 / 写开头 / 续写 / 改写」起步动作；未连接服务时给连接 CTA。
   - 验收：e2e 检查空态文案与起步动作；文案进十个 locale。
 
-- [ ] **AI-52（P2）Write 的结构化写作 brief**
+- [x] **AI-52（P2）Write 的结构化写作 brief**
   - 现状：只有模式、模型、附件、联网、深度思考；没有目标读者、篇幅、语气、格式/模板、先提纲。
   - 修复：可折叠 Writing brief，一次使用或保存到 instructions/style；复用 Research 的提纲确认体验。
   - 验收：e2e 填写 brief 后请求携带对应指令；可清空。
 
-- [ ] **AI-53（P2）空白草稿的个人化入口断档**
+- [x] **AI-53（P2）空白草稿的个人化入口断档**
   - 证据：`ProjectBar.tsx:156,161`、`AgentPanelView.tsx:125`；未保存文档无项目时风格/资料库/项目要求不渲染。
   - 修复：无项目视图提供「选择项目文件夹」与个人写作设置/样本入口。
   - 验收：未保存草稿也能打开风格/写作要求入口。
 
-- [ ] **AI-54（P2）自动落地的反馈细节**
+- [x] **AI-54（P2）自动落地的反馈细节**
   - 证据：`pending-review.ts:22`、`useReviewBar.ts:52`、`useRevisionAnnouncements.ts:29`、`ProposalCard.tsx:360`。
   - 修复：自动落地不进 review bar、不播报「提出修改」；卡片显示「已写入 · 撤销/查看」，读屏只播报一次结果。
   - 验收：e2e 断言落地全程无 review bar；录屏确认无闪现。
 
-- [ ] **AI-55（P2）模式与会话连续性**
+- [x] **AI-55（P2）模式与会话连续性**
   - 证据：`useComposerState.ts:126-138`、`useEditorChat.ts:153`、`reopen-conversation.ts:35`。
   - 修复：按 tab/conversation 保存有效模式、Research kind、请求 options；New conversation 重置为 agent mode/auto；历史恢复保留原 options。
   - 验收：切标签/重开/恢复历史后模式与体裁符合预期。
 
-- [ ] **AI-56（P2）文案、帮助与文档对齐**
+- [x] **AI-56（P2）文案、帮助与文档对齐**
   - 证据：`AiPage.tsx:134`、`en.ts:761-767`、`zh.ts:701-707`、`help/agent-guide.*.md:39,60`、`README.md:31`、`ROADMAP.md:87`。
   - 修复：Default mode 说明空文档例外；Write/Review 提示改为「是否改文档、何时需确认」；帮助/README/教程/ROADMAP 与实现一致；十语言同步。
   - 验收：`npm run check` 文案校验通过；人工抽查 en/zh。
 
-- [ ] **AI-57（P2）生成中的会话操作缺少 busy guard**
+- [x] **AI-57（P2）生成中的会话操作缺少 busy guard**
   - 证据：`AgentPanelView.tsx:70`、`ChatWindowHeader.tsx:43`、`useChatWindowHandoff.ts:31`、`useQuickAskControls.ts:122`、`useChatContextBridge.ts:196`（400ms 窗口）。
   - 修复：生成中 New/History/Popout/Quick Ask 转大对话禁用或确认；弹出时等待完成或转交 live request；reembed 按 turn id 合并。
   - 验收：e2e 生成中执行这些操作不丢回复、不覆盖历史。
 
-- [ ] **AI-58（P2）Project / Memory 与 Settings 信息架构**
+- [x] **AI-58（P2）Project / Memory 与 Settings 信息架构**
   - 证据：`AgentPanelView.tsx:49,59,94`、`AiPage.tsx:184,205,230`、`help/agent-guide.en.md:14,206`。
   - 修复：面板按钮改「Project & memory」或显式双标签；Settings 重组为 Connection / Writing profile / Chat & research / Images / Advanced；帮助路径同步。
   - 验收：按帮助路径能找到对应设置；截图评审。
 
-- [ ] **AI-59（P2）无障碍与反馈**
+- [x] **AI-59（P2）无障碍与反馈**
   - 证据：`ChatHistoryMenu.tsx:142,199`（div onClick）、`ChatComposer.tsx:344`（附件移除无名称）、`CloseConfirm.tsx:24`、`useAgentConversation.ts:111,239`（Stop 仍播报完成、原始错误）。
   - 修复：历史条目改 button/roving tabindex；补 aria-label；CloseConfirm 聚焦并播报；区分 stopped/error/done；错误用 `aiErrors` 解释；补键盘与 axe 用例。
   - 验收：键盘可完成历史/附件/停止操作；axe 无 serious/critical。
 
-- [ ] **AI-60（P2）入口细节**
+- [x] **AI-60（P2）入口细节**
   - 现状：Research 体裁只能靠输入 `/`；手机 Quick Ask 仍提示「建议 (Tab)」；空文档手动切 Review 的空态文案不合适。
   - 修复：可见体裁按钮/标签；手机文案改「点按」；空文档 Review 空态改为「提问或切换到 Write」。
   - 验收：e2e 手机/桌面文案与入口可见。
@@ -380,3 +380,4 @@
 | 2026-12-20 | Phase 0 完成 | 见提交 | AI-01…AI-09 全部勾选；单测 29 项 + 新 e2e 7 项 + 回归 e2e 通过；Rust `ai::` 544 通过（1 项并行 flake，单独复跑通过）                                                                        |
 | 2026-12-20 | Phase 1 完成 | 见提交 | AI-10…AI-31 全部勾选；`cargo test -p aicompat` 143、`cargo test --lib -- ai::` 555 通过；前端单测 230、相关 e2e 83 通过；`cargo clippy -D warnings` 通过                                    |
 | 2026-12-20 | Phase 2 完成 | 见提交 | AI-40…AI-44 全部勾选；`aicompat` 145、`atomic::` 7、`auth::` 8、`ai::web::fetch::` 11、`ai::project::` 27、`ai::agent::tests::` 31、`ai::images::` 30 通过；`cargo clippy -D warnings` 通过 |
+| 2026-12-20 | Phase 3 完成 | 见提交 | AI-50…AI-60 全部勾选；前端定向单测 472 项、e2e 53 项通过；Rust `ai::agent::tests::` 31 项通过（含提示词与十语言名称校验）                                                                   |

@@ -2,7 +2,16 @@
 
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { installTestLocalStorage } from "../dev/test-local-storage";
 
 // An iPhone at phone width: the composer takes its phone form.
 vi.mock("../platform/capabilities", async (importOriginal) => ({
@@ -18,12 +27,14 @@ vi.mock("../ai/chat/deep-thinking", async (importOriginal) => ({
   useCanThinkDeeper: () => false,
 }));
 beforeAll(() => {
+  installTestLocalStorage();
   window.matchMedia = ((query: string) => ({
     matches: query.includes("max-width"),
     addEventListener() {},
     removeEventListener() {},
   })) as unknown as typeof window.matchMedia;
 });
+beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 const { ChatComposer } = await import("../ai/chat/ChatComposer");
@@ -35,6 +46,7 @@ const labels = {
   atCursor: "At the cursor",
   placeholder: "Ask anything",
   suggestionTab: "Tab",
+  suggestionTap: "Tap",
   followUps: "Suggested next messages",
   send: "Send",
   stop: "Stop",
@@ -42,6 +54,7 @@ const labels = {
   selectedChars: (n: number) => `${n} chars selected`,
   selectedPicture: "Picture selected",
   attachmentTruncated: "(shortened)",
+  attachmentRemove: "Remove {name}",
   attachmentNoVision: "No images",
   researchPlaceholder: "What the paper is about",
   modes: {
@@ -71,7 +84,7 @@ function renderComposer(
     <ChatComposer
       docPath={null}
       workspaceRoot={null}
-      conversation="c1"
+      conversation="phone-composer-test"
       selectedText={null}
       busy={false}
       labels={labels}
@@ -134,6 +147,13 @@ describe("the composer on a phone", () => {
       { mode: "write", webSearch: false, thinking: "auto" },
       "Add a summary",
     );
+  });
+
+  it("says Tap rather than Tab in a suggested message", () => {
+    renderComposer({ suggestions: ["Shorten this section"] });
+    expect(
+      screen.getByPlaceholderText(/Shorten this section.*\(Tap\)/),
+    ).toBeInTheDocument();
   });
 
   it("docked, quotes the selection and falls back to the cursor", () => {

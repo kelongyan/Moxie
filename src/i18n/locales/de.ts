@@ -31,8 +31,31 @@ export default {
   menuToggleAgentPanel: "KI-Bereich",
   agentPanelEmptyWrite: "Fang an zu schreiben",
   agentPanelEmptyReview: "Mehr Vorschläge erhalten",
+  agentPanelEmptyReviewBlank:
+    "Stellen Sie eine Frage oder wechseln Sie zu Schreiben, um das Dokument zu beginnen.",
   agentPanelEmptyResearch:
     "Ein Thema recherchieren und aufschreiben: Hintergrundbericht, Artikel, Thread, Kurzmeldung oder Fachaufsatz",
+  writingBrief: "Schreibauftrag",
+  writingBriefAudience: "Leserschaft",
+  writingBriefLength: "Länge",
+  writingBriefTone: "Ton",
+  writingBriefFormat: "Format oder Vorlage",
+  writingBriefOutline: "Zuerst Gliederung",
+  writingBriefOutlineHint:
+    "Erhalte zuerst eine kurze Gliederung zur Freigabe, bevor der ganze Text geschrieben wird.",
+  writingBriefHint:
+    "Wird mit jeder Schreibnachricht gesendet, bis du sie leerst.",
+  writingBriefClear: "Leeren",
+  writingBriefDone: "Fertig",
+  writingStarterHint:
+    "Beschreibe, was du schreiben willst, und Moxie AI schreibt es direkt ins Dokument. Der erste Entwurf landet beim Schreiben; Rückgängig nimmt ihn zurück.",
+  writingStarterOutline: "Einen Entwurf gliedern",
+  writingStarterOpening: "Einen Einstieg schreiben",
+  writingStarterContinue: "Einen Entwurf fortsetzen",
+  writingStarterRewrite: "Eine Passage umschreiben",
+  writingStarterConnect:
+    "Verbinde in den Einstellungen einen KI-Anbieter, um loszulegen.",
+  writingStarterConnectAction: "KI-Einstellungen öffnen",
   aiWorkingCompletion: "Fortsetzung wird geschrieben…",
   aiWorkingGrammar: "Absatz wird geprüft…",
   noticeCompletionNeedsCaret:
@@ -100,6 +123,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   projectStyleChip: "Stil",
   projectLibraryChip: "Lexikon {n}",
   projectPickFolder: "Projektordner wählen…",
+  projectOpenGlobalInstructions: "Globale Schreibanweisungen bearbeiten",
   projectNoFolder: "Keinen Projektordner verwenden",
   projectReveal: "Im Dateimanager anzeigen",
   projectLearnStyle: "Meinen Stil aus Textproben lernen…",
@@ -135,6 +159,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   codeBlockLanguageSearch: "Sprache suchen",
   announceAiWriting: `${AI_NAME} schreibt…`,
   announceAiDone: `${AI_NAME} ist fertig.`,
+  announceAiStopped: `${AI_NAME} wurde gestoppt.`,
   announceChangesProposed: {
     one: "{n} Änderung vorgeschlagen.",
     other: "{n} Änderungen vorgeschlagen.",
@@ -196,7 +221,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   reviewNotesPicked: "{n} ausgewählt",
   reviewNotesAskPrefix: "Zu diesen Notizen:\n{notes}\n",
   reviewNoteAskPrefix: "Zu deiner Anmerkung „{comment}“: ",
-  agentTabProject: "Projekt",
+  agentTabProject: "Projekt & Erinnerung",
   memoryStyle: "Schreibstil",
   memoryLibrary: "Lexikon",
   memoryInstructions: "Schreibanweisungen",
@@ -253,7 +278,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   memoryChipForgot: "Vergessen: {text} ({scope})",
   memoryChipRestored: "Rückgängig gemacht. Wieder gemerkt.",
   memoryActionFailed:
-    "Das hat nicht geklappt. Versuch es im Tab Projekt noch einmal.",
+    "Das hat nicht geklappt. Versuch es in Projekt & Erinnerung noch einmal.",
   learnSuggestion: "Du hast {what} mehrmals abgelehnt. Merken? {rule}",
   learnQuoted: "„{text}“",
   learnSwap: "das Ändern von {from} in {to}",
@@ -290,12 +315,13 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   learnNotNow: "Jetzt nicht",
   learnNever: "Nicht mehr fragen",
   learnSaved:
-    "Gemerkt. Unter Projekt im KI-Bereich kannst du es ansehen oder löschen.",
+    "Gemerkt. Unter Projekt & Erinnerung im KI-Bereich kannst du es ansehen oder löschen.",
   learnLabel: "Aus deinen Überarbeitungen gelernt",
   suggestNextMessageLabel: "Nächste Nachricht vorschlagen",
   suggestNextMessageHint:
     "Nach jeder Antwort stehen bis zu drei Dinge, die du wahrscheinlich als Nächstes schreibst, als Schaltflächen über dem Eingabefeld, das wahrscheinlichste auch grau darin; ein Klick sendet es, Tab übernimmt das graue. Kostet eine weitere kurze Anfrage.",
   composerSuggestionTab: "Tab",
+  composerSuggestionTap: "Tippen",
   composerFollowUps: "Vorgeschlagene nächste Nachrichten",
   researchSubHelpersLabel: "Recherche: Teilfragen an Helfer abgeben",
   researchSubHelpersHint:
@@ -304,7 +330,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   researchCheckClaimsHint:
     "Bevor die Recherche ihren Entwurf überarbeitet, wird jeder Satz mit Quelle mit den Notizen zu dieser Quelle verglichen, und einer, der mehr sagt als sie, wird neu geschrieben. Sorgfältiger, mit einem Modellaufruf mehr pro Abschnitt.",
   rememberAutomaticallyLabel: "Automatisch merken",
-  rememberAutomaticallyHint: `${AI_NAME} merkt sich, was du dir wünschst und wie du schreibst, für spätere Gespräche. Unter Projekt im KI-Bereich kannst du es ansehen, ändern oder rückgängig machen. Nach jeder Antwort fragt es dasselbe Modell kurz ein weiteres Mal, was es behalten soll.`,
+  rememberAutomaticallyHint: `${AI_NAME} merkt sich, was du dir wünschst und wie du schreibst, für spätere Gespräche. Unter Projekt & Erinnerung im KI-Bereich kannst du es ansehen, ändern oder rückgängig machen. Nach jeder Antwort fragt es dasselbe Modell kurz ein weiteres Mal, was es behalten soll.`,
   toolRemember: "Merkt sich das",
   agentGeneratingImage: "Bild wird erstellt…",
   toolGenerateImage: "Bild wird erstellt",
@@ -317,7 +343,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
     "Kein Bild erstellt: Es ist kein Bildmodell eingerichtet. Wähle eines in den Einstellungen unter „{setting}“.",
   imageSaveFailed: "Das Bild konnte nicht gespeichert werden.",
   imageServiceLabel: "Bilddienst",
-  imageGenerationGroupLabel: "Bilder erzeugen",
+  imageGenerationGroupLabel: "Bilder",
   imageServiceFollowChat: "Wie der Chat ({name})",
   imageServiceFollowChatBare: "Wie der Chat",
   imageServiceFollowNoPictures:
@@ -394,6 +420,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   paperOutlineApproving: "Schreiben beginnt…",
   paperTopicPlaceholder: "Thema und Leser… (@ Datei, / Textart wählen)",
   paperGenreAuto: "Automatisch wählen",
+  researchKindLabel: "Textart",
   paperGenrePaper: "Fachaufsatz",
   paperGenreReview: "Literaturüberblick",
   paperGenreReport: "Hintergrundbericht",
@@ -716,9 +743,10 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   agentAttachFile:
     "Dateien anhängen: Dokumente, PDFs, Bilder, Code, ein Zip – jede Datei",
   chatAttachmentTruncated: "(gekürzt)",
+  chatAttachmentRemove: "{name} entfernen",
   chatAttachmentNoVision: `Dieser Anbieter kann keine Bilder lesen. Wechsle den Anbieter unter Einstellungen > ${AI_NAME} oder hänge stattdessen ein Dokument an.`,
   aiGrammarLabel: "Grammatikprüfung aktivieren",
-  aiAskLabel: `Chat mit ${AI_NAME}`,
+  aiAskLabel: "Chat & Recherche",
   aiAskToggleLabel: `Chat mit ${AI_NAME} aktivieren`,
   accountLabelTemplate: "{name}-Konto",
   accountNotConnected: "Nicht verbunden",
@@ -780,15 +808,19 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   chatModeLabel: "Modus",
   chatModelLabel: "Modell",
   chatModeModelLabel: "Modus und Modell",
-  agentModeWriteHint: "Alltägliches Schreiben und Ändern, sofort",
-  agentModeReviewHint: "Prüft das Dokument und schlägt Änderungen vor",
+  agentDefaultModeHint:
+    "Standard ist Prüfen; ein Dokument ohne Text startet mit Schreiben, da es noch nichts zu prüfen gibt.",
+  agentModeWriteHint:
+    "Schreibt ins Dokument: Der erste Text in einem leeren Dokument landet sofort, alle weiteren Änderungen warten auf deine Freigabe",
+  agentModeReviewHint:
+    "Liest und kommentiert nur; es ändert das Dokument nicht",
   agentModeResearch: "Recherche",
   agentModeResearchHint:
     "Recherchiert ein Thema gründlich und schreibt es dann",
   agentPersonalizationGroupLabel: "Schreibanweisungen",
   agentAdvancedGroupLabel: "Erweitert",
   writingModelLabel: "Assistenzmodell",
-  writingFeaturesLabel: "Schreibassistenz",
+  writingFeaturesLabel: "Schreibprofil",
   modelDefault: "Standard",
   aiAccountLabel: "Verbindung",
   customBaseUrlLabel: "Basis-URL",
@@ -1134,6 +1166,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   proposalReject: "Ablehnen",
   proposalStatusStreaming: "Wird geschrieben…",
   proposalStatusAccepted: "Übernommen",
+  proposalStatusWritten: "Ins Dokument geschrieben · Rückgängig zum Prüfen",
   proposalStatusRejected: "Abgelehnt",
   proposalStatusReplaced: "Durch einen neueren Vorschlag ersetzt",
   proposalStatusExpired: "Nicht mehr anwendbar",
@@ -1299,7 +1332,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   tutorialDoneTitle: "Fertig",
   tutorialDoneBody:
     "Jetzt schreib dein Eigenes; Tabellen, Formeln, Themes, Überarbeiten und der Rest sind in den Online-Tutorials.",
-  tutorialDoneMemory: `${AI_NAME} merkt sich mit der Zeit deine Wünsche und deinen Stil; sieh im KI-Bereich unter Projekt nach.`,
+  tutorialDoneMemory: `${AI_NAME} merkt sich mit der Zeit deine Wünsche und deinen Stil; sieh im KI-Bereich unter Projekt & Erinnerung nach.`,
   closePromptMessage: "Dieses Dokument hat nicht gespeicherte Änderungen.",
   closePromptSave: "Speichern",
   closePromptDiscard: "Nicht speichern",

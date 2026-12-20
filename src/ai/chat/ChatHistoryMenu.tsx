@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type KeyboardEvent } from "react";
 import { useSettings } from "../../prefs/SettingsContext";
 import { localeOf } from "../../i18n/strings";
 import {
@@ -14,6 +14,33 @@ import type { ChatSummary } from "./chat-history";
 import { useHistorySearch, type HistoryHit } from "./useHistorySearch";
 import { Tooltip } from "../../ui/Tooltip";
 import "./chat-history-menu.css";
+
+function moveHistoryFocus(event: KeyboardEvent<HTMLButtonElement>) {
+  if (
+    event.key !== "ArrowDown" &&
+    event.key !== "ArrowUp" &&
+    event.key !== "Home" &&
+    event.key !== "End"
+  )
+    return;
+  const list = event.currentTarget.closest(".chat-history");
+  const buttons = list
+    ? Array.from(
+        list.querySelectorAll<HTMLButtonElement>(".chat-history-entry-main"),
+      )
+    : [];
+  const current = buttons.indexOf(event.currentTarget);
+  if (current < 0 || buttons.length === 0) return;
+  event.preventDefault();
+  const next =
+    event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? buttons.length - 1
+        : (current + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) %
+          buttons.length;
+  buttons[next].focus();
+}
 
 /** Conversations by the folder their document lives in - the project they
  *  belong to - most recently active group first. Unsaved drafts form one
@@ -93,6 +120,7 @@ function ChatHistoryList({
   const locale = localeOf(settings.language);
   const [query, setQuery] = useState("");
   const hits = useHistorySearch(query);
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   if (entries.length === 0) {
     return <div className="chat-history-empty">{t.chatHistoryEmpty}</div>;
@@ -125,6 +153,10 @@ function ChatHistoryList({
       </div>
     );
 
+  const currentId = entries.some((entry) => entry.id === activeId)
+    ? activeId
+    : entries[0].id;
+
   return (
     <div className="chat-history">
       {search}
@@ -139,17 +171,20 @@ function ChatHistoryList({
               : t.chatHistoryUnsaved}
           </div>
           {group.entries.map((entry) => (
-            <div
-              key={entry.id}
-              className="chat-history-entry"
-              title={
-                entry.docPath
-                  ? t.chatHistoryRestoreHint
-                  : t.chatHistoryRestoreHereHint
-              }
-              onClick={() => onReopen(entry)}
-            >
-              <div className="chat-history-entry-main">
+            <div key={entry.id} className="chat-history-entry">
+              <button
+                type="button"
+                className="chat-history-entry-main"
+                title={
+                  entry.docPath
+                    ? t.chatHistoryRestoreHint
+                    : t.chatHistoryRestoreHereHint
+                }
+                tabIndex={entry.id === currentId ? 0 : -1}
+                onFocus={() => setActiveId(entry.id)}
+                onKeyDown={moveHistoryFocus}
+                onClick={() => onReopen(entry)}
+              >
                 <span className="chat-history-entry-title">
                   {entry.title || "…"}
                 </span>
@@ -157,9 +192,10 @@ function ChatHistoryList({
                   {new Date(entry.updatedAt).toLocaleString(locale)}
                   {entry.docPath ? ` · ${basename(entry.docPath)}` : ""}
                 </span>
-              </div>
+              </button>
               <Tooltip text={t.chatHistoryDelete}>
                 <button
+                  type="button"
                   className="chat-history-entry-delete"
                   aria-label={t.chatHistoryDelete}
                   onClick={(e) => {
@@ -190,18 +226,25 @@ function SearchHits({
   onReopen: (hit: HistoryHit) => void;
 }) {
   const { t } = useSettings();
+  const [activeId, setActiveId] = useState<string | null>(null);
   if (hits === null) return null;
   if (hits.length === 0)
     return <div className="chat-history-empty">{t.chatHistorySearchNone}</div>;
+  const currentId = hits.some((hit) => hit.id === activeId)
+    ? activeId
+    : hits[0].id;
   return (
     <section className="chat-history-group">
       {hits.map((hit) => (
-        <div
-          key={hit.id}
-          className="chat-history-entry"
-          onClick={() => onReopen(hit)}
-        >
-          <div className="chat-history-entry-main">
+        <div key={hit.id} className="chat-history-entry">
+          <button
+            type="button"
+            className="chat-history-entry-main"
+            tabIndex={hit.id === currentId ? 0 : -1}
+            onFocus={() => setActiveId(hit.id)}
+            onKeyDown={moveHistoryFocus}
+            onClick={() => onReopen(hit)}
+          >
             <span className="chat-history-entry-title">{hit.title || "…"}</span>
             <span className="chat-history-hit">
               {hit.role === "user" ? t.chatHistoryByYou : t.chatHistoryByAi}:{" "}
@@ -211,7 +254,7 @@ function SearchHits({
               {new Date(hit.updatedAt).toLocaleString(locale)}
               {hit.docPath ? ` · ${basename(hit.docPath)}` : ""}
             </span>
-          </div>
+          </button>
         </div>
       ))}
     </section>

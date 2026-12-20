@@ -17,7 +17,7 @@ Textus AI 能做的更多，编辑器更顺手，也修了很多问题。现在�
 
 - **在侧边栏打开整个文件夹**，并用 `Ctrl/⌘ + Shift + O` 搜索里面的文件名。[#152](https://github.com/CatVinci-Studio/Textus/issues/152)、[#79](https://github.com/CatVinci-Studio/Textus/issues/79)
 - **保存时只改你编辑过的地方。** 没动过的段落按原样写回，和 Git 一起用时改动一目了然。双链（`[[笔记]]`、`[[笔记#标题]]`）可以点开，双链和 `#标签` 都原样保存。[#234](https://github.com/CatVinci-Studio/Textus/pull/234)
-- **修订边生成边一处一处出现。** 每一句改动直接出现在原来的位置，边注卡片同时出现，修订条上的处数跟着增加。[#243](https://github.com/CatVinci-Studio/Textus/pull/243)
+- **写作改动边生成边一处一处出现。** 每一句改动直接出现在原来的位置，边注卡片同时出现，修订条上的处数跟着增加。[#243](https://github.com/CatVinci-Studio/Textus/pull/243)
 - **Textus AI 画的图边写边画出来**，采纳前就能看到。[#254](https://github.com/CatVinci-Studio/Textus/pull/254)
 - **Textus AI 能读更多项目文件夹里的东西**：长文件分段读，Word、PDF、幻灯片和表格，模型能看图时还能看图片；能按文件名找文件，跳过 `.gitignore` 里写的文件。
 - **Textus AI 联网搜索**，所有 AI 服务都能用，来源编号列出、可以查证，也可以变成脚注。
@@ -39,7 +39,7 @@ Textus AI 能做的更多，编辑器更顺手，也修了很多问题。现在�
 
 ## 最近完成
 
-- **Textus 1.1.0**：Textus AI 的三种模式：写作、审阅、修订（[#179](https://github.com/CatVinci-Studio/Textus/pull/179)），会记住你要求的 Textus AI（[#180](https://github.com/CatVinci-Studio/Textus/pull/180)），在对话里做主题，全新的新手教程（[#90](https://github.com/CatVinci-Studio/Textus/issues/90)），Windows 和 Linux 的原生 ARM64 安装包，设为默认 Markdown 编辑器（[#183](https://github.com/CatVinci-Studio/Textus/issues/183)），文档里支持更多 HTML，测试版通道，自动保存（[#133](https://github.com/CatVinci-Studio/Textus/issues/133)），在 App 里使用主题分享平台（[#89](https://github.com/CatVinci-Studio/Textus/issues/89)），`![[image.png]]` 形式的图片嵌入（[#135](https://github.com/CatVinci-Studio/Textus/issues/135)），以及自选图片文件夹或图床（[#147](https://github.com/CatVinci-Studio/Textus/issues/147)）。
+- **Textus 1.1.0**：Textus AI 的两种模式：写作、审阅（修订后来并入写作，[#179](https://github.com/CatVinci-Studio/Textus/pull/179)），会记住你要求的 Textus AI（[#180](https://github.com/CatVinci-Studio/Textus/pull/180)），在对话里做主题，全新的新手教程（[#90](https://github.com/CatVinci-Studio/Textus/issues/90)），Windows 和 Linux 的原生 ARM64 安装包，设为默认 Markdown 编辑器（[#183](https://github.com/CatVinci-Studio/Textus/issues/183)），文档里支持更多 HTML，测试版通道，自动保存（[#133](https://github.com/CatVinci-Studio/Textus/issues/133)），在 App 里使用主题分享平台（[#89](https://github.com/CatVinci-Studio/Textus/issues/89)），`![[image.png]]` 形式的图片嵌入（[#135](https://github.com/CatVinci-Studio/Textus/issues/135)），以及自选图片文件夹或图床（[#147](https://github.com/CatVinci-Studio/Textus/issues/147)）。
 - **Textus 1.1.1**：修订的高亮更柔和；加载不了的图片显示一张说明卡片；图片右键可以**在文件夹中显示**；图片宽度改用其他应用也认的写法；修好了输入的链接和图片（[#189](https://github.com/CatVinci-Studio/Textus/issues/189)）、打字机模式下的点击（[#217](https://github.com/CatVinci-Studio/Textus/issues/217)）和最近打开（[#201](https://github.com/CatVinci-Studio/Textus/issues/201)）。
 - **Playground 已上线**：[textus.md/playground](https://textus.md/playground/)，不用安装就能在浏览器里试试编辑器。[#88](https://github.com/CatVinci-Studio/Textus/issues/88)
 - **主题分享已开放**：在置顶的 issue 里发一条评论，我们看过之后，你的主题就会出现在 [textus.md/themes](https://textus.md/themes/) 上，大家都能免费下载。[#89](https://github.com/CatVinci-Studio/Textus/issues/89)

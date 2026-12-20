@@ -207,6 +207,28 @@
   min-width: 72px;
 }
 
+/* Research's paper type is visible without knowing the `/` shortcut. It
+   stays a compact native select, so keyboard and screen-reader behaviour
+   match every other picker on the platform. */
+.inline-chat-kind {
+  min-width: 0;
+  max-width: 132px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--shape-control);
+  corner-shape: round;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--text-caption);
+}
+
+.inline-chat-kind:focus-visible {
+  outline: none;
+  border-color: var(--ui-accent);
+}
+
 /* How much text rides along as context, and a way to drop it. Tinted like
    the passage it stands for, highlighted in the document, so the two read
    as one. */
@@ -294,6 +316,84 @@
   border-radius: 50%;
   corner-shape: round;
   background: var(--ui-danger);
+}
+
+.inline-chat-brief[data-set] {
+  position: relative;
+}
+
+.inline-chat-brief[data-set]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--ui-accent);
+}
+
+.writing-brief {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.writing-brief-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+
+.writing-brief-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-caption);
+  color: var(--ui-muted);
+}
+
+.writing-brief-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--shape-control);
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--text-caption);
+}
+
+.writing-brief-outline {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--text-caption);
+  color: var(--ui-text);
+}
+
+.writing-brief-outline small {
+  display: block;
+  color: var(--ui-muted);
+  font-size: var(--text-caption);
+}
+
+.writing-brief-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.writing-brief-hint {
+  flex: 1;
+  min-width: 0;
+  color: var(--ui-muted);
+  font-size: var(--text-caption);
 }
 
 .inline-chat-attachments {
