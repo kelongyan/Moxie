@@ -599,7 +599,7 @@ export default {
   navGuides: "使用指南",
   aboutMoxie: "关于 Moxie",
   aboutVersion: "版本 {version}",
-  aboutMadeBy: "由 CatVinci Studio 制作",
+  aboutMadeBy: "作者：Zhaxideler",
   aboutQq: "QQ 群",
   aboutUpdatesLabel: "更新",
   aboutLinksLabel: "链接",

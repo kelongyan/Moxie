@@ -6,6 +6,7 @@ import { EditorPage } from "./pages/EditorPage";
 import { GeneralPage } from "./pages/GeneralPage";
 import { ShortcutsPage } from "./pages/ShortcutsPage";
 import type { SettingsPageProps } from "./pages/types";
+import { AboutSection } from "./sections/about";
 import { PrivacySection } from "./sections/privacy";
 
 /** A Settings page: its id, its name in the navigation, whether this
@@ -37,8 +38,13 @@ const BUILT_IN: SettingsPageDef[] = [
   {
     id: "privacy",
     label: (t) => t.navPrivacy,
-    Page: ({ t, setSubpage }) => (
-      <PrivacySection t={t} setSubpage={setSubpage} />
+    Page: ({ t }) => <PrivacySection t={t} />,
+  },
+  {
+    id: "about",
+    label: (t) => t.navAbout,
+    Page: ({ t, checkNow, indexing }) => (
+      <AboutSection t={t} checkNow={!indexing && checkNow} />
     ),
   },
 ];

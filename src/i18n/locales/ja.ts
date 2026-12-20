@@ -641,7 +641,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   navGuides: "使い方ガイド",
   aboutMoxie: "Moxie について",
   aboutVersion: "バージョン {version}",
-  aboutMadeBy: "CatVinci Studio 制作",
+  aboutMadeBy: "作者：Zhaxideler",
   aboutQq: "QQ グループ",
   aboutUpdatesLabel: "アップデート",
   aboutLinksLabel: "リンク",

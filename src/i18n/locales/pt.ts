@@ -668,7 +668,7 @@ Os dois são enviados; quando divergem, vale o do projeto.
   navGuides: "Guias",
   aboutMoxie: "Sobre o Moxie",
   aboutVersion: "Versão {version}",
-  aboutMadeBy: "Feito pela CatVinci Studio",
+  aboutMadeBy: "Autor: Zhaxideler",
   aboutQq: "Grupo do QQ",
   aboutUpdatesLabel: "Atualizações",
   aboutLinksLabel: "Links",

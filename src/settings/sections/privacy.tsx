@@ -6,19 +6,8 @@ import { showConfirm } from "../../ui/app-dialog";
 import { CheckIcon } from "../../ui/icons";
 import { clearAllConversations } from "../../ai/chat/chat-history";
 import { drafts } from "../../platform/ipc";
-import {
-  canAutoUpdate,
-  hasMoxieAi,
-  isDesktopApp,
-} from "../../platform/capabilities";
+import { hasMoxieAi, isDesktopApp } from "../../platform/capabilities";
 import { SettingsFileSection } from "./settings-file";
-import { LinkRow } from "./controls";
-import { SettingsGroup } from "../pages/SettingsGroup";
-import {
-  UpdateButton,
-  UpdateChannelRow,
-  UpdateSourceRow,
-} from "./update-controls";
 
 // Settings > Privacy: a switch per kind of local history, plus a clear. A
 // switch off only stops new writes; a clear can't be undone, so it asks first.
@@ -64,13 +53,7 @@ function ClearRow({
   );
 }
 
-export function PrivacySection({
-  t,
-  setSubpage,
-}: {
-  t: Strings;
-  setSubpage?: (subpage: "about") => void;
-}) {
+export function PrivacySection({ t }: { t: Strings }) {
   const { settings, setSettings } = useSettings();
 
   return (
@@ -128,20 +111,6 @@ export function PrivacySection({
           </div>
         </section>
       )}
-
-      <SettingsGroup title={t.privacyUpdatesLabel}>
-        <p className="settings-privacy-note">{t.privacyLocalOnlyNote}</p>
-        {canAutoUpdate && (
-          <div className="settings-about-update-row">
-            <UpdateButton t={t} />
-          </div>
-        )}
-        <UpdateSourceRow t={t} />
-        <UpdateChannelRow t={t} />
-        {setSubpage && (
-          <LinkRow label={t.aboutMoxie} onOpen={() => setSubpage("about")} />
-        )}
-      </SettingsGroup>
     </>
   );
 }

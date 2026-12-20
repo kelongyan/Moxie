@@ -631,7 +631,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   navGuides: "사용 안내",
   aboutMoxie: "Moxie 정보",
   aboutVersion: "버전 {version}",
-  aboutMadeBy: "CatVinci Studio 제작",
+  aboutMadeBy: "작성자: Zhaxideler",
   aboutQq: "QQ 그룹",
   aboutUpdatesLabel: "업데이트",
   aboutLinksLabel: "링크",

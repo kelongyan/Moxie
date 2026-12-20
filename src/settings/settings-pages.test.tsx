@@ -11,6 +11,7 @@ describe("the Settings pages", () => {
       "Moxie AI",
       "Shortcuts",
       "Privacy",
+      "About",
     ]);
   });
 });

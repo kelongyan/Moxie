@@ -1,4 +1,3 @@
-import { AboutSection } from "./sections/about";
 import { GuidesSection } from "./sections/guides";
 import {
   useCallback,
@@ -57,10 +56,7 @@ export interface SettingsPanelProps {
 type Category = string;
 
 /** The subpages the search reads, by the category each is in. */
-const SEARCHED_SUBPAGES: [Subpage, Category][] = [
-  ["about", "general"],
-  ["guides", "general"],
-];
+const SEARCHED_SUBPAGES: [Subpage, Category][] = [["guides", "general"]];
 
 /** A searchable page's key: "editor" or "editor/themes". */
 const pageKey = (category: Category, subpage: Subpage | null) =>
@@ -118,7 +114,6 @@ export function SettingsPanel({
   }));
 
   const subpageTitles: Record<Subpage, string> = {
-    about: t.navAbout,
     guides: t.navGuides,
   };
 
@@ -136,23 +131,18 @@ export function SettingsPanel({
     docPath,
     onClose,
     fixedShortcuts,
+    checkNow: initialCategory === "updates",
   };
   const renderCategory = (c: Category, indexing = false) => {
     const page = settingsPage(c);
     return page ? <page.Page {...pageProps} indexing={indexing} /> : null;
   };
-  const renderSubpage = (s: Subpage, indexing = false) =>
-    s === "about" ? (
-      <AboutSection
-        t={t}
-        checkNow={!indexing && initialCategory === "updates"}
-      />
-    ) : (
-      <>
-        <h1 className="settings-category-title">{subpageTitles[s]}</h1>
-        <GuidesSection t={t} language={settings.language} openHelp={openHelp} />
-      </>
-    );
+  const renderSubpage = (s: Subpage) => (
+    <>
+      <h1 className="settings-category-title">{subpageTitles[s]}</h1>
+      <GuidesSection t={t} language={settings.language} openHelp={openHelp} />
+    </>
+  );
 
   // Each category, with the subpages it holds after it.
   const searchPages: SearchablePage[] = categories.flatMap((c) => [
@@ -160,7 +150,7 @@ export function SettingsPanel({
     ...SEARCHED_SUBPAGES.filter(([, under]) => under === c.id).map(([s]) => ({
       key: pageKey(c.id, s),
       name: `${c.label} › ${subpageTitles[s]}`,
-      render: () => renderSubpage(s, true),
+      render: () => renderSubpage(s),
     })),
   ]);
   const resultGroups = searchPages
@@ -333,14 +323,12 @@ export function SettingsPanel({
  *  `home` is the phone's list of categories, which General is opened from;
  *  `direction` says whether the last move went in or back. */
 function useSettingsNav(initialCategory: Category) {
-  // "updates" is General › About.
+  // "updates" is the standalone About page.
   const updates = initialCategory === "updates";
   const [category, setCategory] = useState<Category>(
-    updates ? "general" : initialCategory,
+    updates ? "about" : initialCategory,
   );
-  const [subpage, setSubpage] = useState<Subpage | null>(
-    updates ? "about" : null,
-  );
+  const [subpage, setSubpage] = useState<Subpage | null>(null);
   const [jump, setJump] = useState<SearchEntry | null>(null);
   const [home, setHome] = useState(initialCategory === "general");
   const [direction, setDirection] = useState<"push" | "pop" | null>(null);

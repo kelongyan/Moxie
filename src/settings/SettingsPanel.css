@@ -1005,26 +1005,38 @@ button.settings-inline-button {
   justify-content: flex-end;
 }
 
-/* Settings › About: the app on its own, centred. */
+/* Settings › About: a compact app card, with the update action beside it. */
 .settings-about {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 32px 0 24px;
-  text-align: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--ui-border) 75%, transparent);
+  border-radius: var(--shape-m);
+  background: var(--ui-subtle);
 }
 
 .settings-about-icon {
-  width: 88px;
-  height: 88px;
-  margin-bottom: 8px;
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+
+.settings-about-copy {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
 .settings-about-name {
-  font-size: var(--text-large-title);
+  font-size: var(--text-title);
   font-weight: 600;
   color: var(--ui-text);
+  line-height: 1.2;
 }
 
 .settings-about-version {
@@ -1036,35 +1048,26 @@ button.settings-inline-button {
   font-variant-numeric: tabular-nums;
 }
 
-.settings-about-update-row .settings-about-link {
-  width: auto;
-  margin: 0;
-  padding-inline: 0;
-}
-
 .settings-about-credit {
-  margin-top: 4px;
   font-size: var(--text-footnote);
   color: var(--ui-muted);
 }
 
-.settings-about-update-row {
+.settings-about-action {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 12px 0;
+  align-items: flex-end;
+  gap: var(--space-1);
+  max-width: 45%;
+  margin-left: auto;
+  text-align: right;
 }
 
-.settings-privacy-note {
-  margin: 0;
-  padding: 12px 0;
-  color: var(--ui-muted);
-  font-size: var(--text-body);
-  line-height: 1.5;
+.settings-update-button {
+  min-width: 96px;
 }
 
-/* Back from a page inside a category (General › About Moxie). */
+/* Back from a page inside a category (General › Guides). */
 .settings-content .settings-back-button {
   border-color: transparent;
   display: inline-flex;
@@ -1079,9 +1082,18 @@ button.settings-inline-button {
 }
 
 .settings-about-status {
-  flex-basis: 100%;
   font-size: var(--text-footnote);
   color: var(--ui-muted);
+  line-height: 1.4;
+}
+
+@media (max-width: 560px) {
+  .settings-about-action {
+    align-items: flex-start;
+    width: 100%;
+    max-width: none;
+    text-align: left;
+  }
 }
 
 /* Character spacing: the kind, then Word's "By" in points beside it. */

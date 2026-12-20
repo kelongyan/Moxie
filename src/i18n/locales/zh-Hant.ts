@@ -600,7 +600,7 @@ export default {
   navGuides: "使用指南",
   aboutMoxie: "關於 Moxie",
   aboutVersion: "版本 {version}",
-  aboutMadeBy: "由 CatVinci Studio 製作",
+  aboutMadeBy: "作者：Zhaxideler",
   aboutQq: "QQ 群",
   aboutUpdatesLabel: "更新",
   aboutLinksLabel: "連結",

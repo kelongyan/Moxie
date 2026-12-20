@@ -22,6 +22,7 @@ const t = {
   navAi: AI_NAME,
   navShortcuts: "Shortcuts",
   navPrivacy: "Privacy",
+  navGuides: "Guides",
   generalBasicsLabel: "Basics",
   settingsFilesGroup: "Files",
   settingsFileLabel: "Settings file",
@@ -54,20 +55,19 @@ const t = {
   diagramEngineHint:
     "Pele is faster, but lays diagrams out differently from GitHub and Mermaid and skips a few features, such as HTML in labels; Mermaid draws whatever Pele can't.",
   infoTipLabel: "More about {label}",
-  privacyUpdatesLabel: "Privacy & updates",
   agentAdvancedGroupLabel: "Advanced",
   menuViewSource: "Source Mode",
   customCssLabel: "Custom CSS",
   privacyClearButton: "Clear",
   privacyClearDrafts: "Delete Recovery Drafts",
   pdfPageNumbersLabel: "Show page numbers in exports",
-  aboutMoxie: "About Moxie",
-  aboutMadeBy: "Made by CatVinci Studio",
+  aboutMadeBy: "Author: Zhaxideler",
   updateCheckButton: "Check for Updates",
   updateLatest: "You're on the latest version.",
   updateChannel: "Update channel",
   updateChannelStable: "Stable",
   updateChannelBeta: "Beta",
+  updateSource: "Update source",
   updateDialogTitle: "Software update",
   updateDownload: "Download update",
   updateInstallNow: "Install now",
@@ -139,6 +139,7 @@ test.describe("desktop", () => {
       t.navAi,
       t.navShortcuts,
       t.navPrivacy,
+      t.navAbout,
     ]);
     await panel.getByRole("button", { name: t.navAi, exact: true }).click();
 
@@ -414,53 +415,28 @@ test.describe("desktop", () => {
     );
   });
 
-  test("the update channel sits under the update button and is remembered", async ({
+  test("About keeps only the update check, without source, channel or long privacy copy", async ({
     page,
   }) => {
     await openWindowsApp(page);
-    let panel = await openSettings(page);
-    await panel.getByRole("button", { name: t.aboutMoxie }).click();
+    const panel = await openSettings(page);
+    await panel.getByRole("button", { name: t.navAbout, exact: true }).click();
     await expect(
       panel.getByRole("button", { name: t.updateCheckButton }),
     ).toBeVisible();
-    const channel = panel.getByRole("combobox", { name: t.updateChannel });
-    await expect(channel).toHaveText(t.updateChannelStable);
-    // Stable and Beta say what they are: no "?".
     await expect(
-      panel.getByRole("button", { name: more(t.updateChannel) }),
+      panel.getByRole("combobox", { name: t.updateSource }),
     ).toHaveCount(0);
-
-    await channel.click();
-    await page.getByRole("option", { name: t.updateChannelBeta }).click();
-    await expect(channel).toHaveText(t.updateChannelBeta);
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            JSON.parse(localStorage.getItem("catvinci-settings") ?? "{}")
-              .updateChannel,
-        ),
-      )
-      .toBe("beta");
-
-    // Still Beta after a restart. (openApp's init script would put the
-    // settings back, so this reads what was stored.)
-    await page.evaluate(() => {
-      const stored = localStorage.getItem("catvinci-settings");
-      sessionStorage.setItem("kept-settings", stored ?? "{}");
-    });
-    await page.addInitScript(() => {
-      const kept = sessionStorage.getItem("kept-settings");
-      if (kept && window.top === window)
-        localStorage.setItem("catvinci-settings", kept);
-    });
-    await page.reload();
-    await page.waitForSelector('[data-active-tab="true"] .ProseMirror');
-    panel = await openSettings(page);
-    await panel.getByRole("button", { name: t.aboutMoxie }).click();
     await expect(
       panel.getByRole("combobox", { name: t.updateChannel }),
-    ).toHaveText(t.updateChannelBeta);
+    ).toHaveCount(0);
+    await expect(panel.getByText(/Moxie keeps your documents/)).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Discord" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "QQ group" })).toHaveCount(
+      0,
+    );
+    await expect(panel.getByRole("button", { name: "GitHub" })).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Gitee" })).toBeVisible();
   });
 
   test("every page is as wide as the others, whichever category is chosen", async ({
@@ -472,7 +448,7 @@ test.describe("desktop", () => {
     await openSettings(page);
     const panel = page.locator(".settings-panel");
     const items = panel.locator(".settings-nav-item");
-    await expect(items).toHaveCount(5);
+    await expect(items).toHaveCount(6);
     const widths = new Set<number>();
     for (const item of await items.all()) {
       await item.click();
@@ -548,8 +524,7 @@ test.describe("desktop", () => {
     ]);
     // The settings file can carry the AI history away: it sits with privacy.
     await open(t.navPrivacy);
-    await expect(titles.nth(2)).toHaveText(t.settingsFileLabel);
-    await expect(titles.last()).toHaveText(t.privacyUpdatesLabel);
+    await expect(titles.last()).toHaveText(t.settingsFileLabel);
 
     await open(t.navEditor);
     await expect(titles).toHaveText([
@@ -645,6 +620,7 @@ test.describe("phone", () => {
       t.navEditor,
       t.navAi,
       t.navPrivacy,
+      t.navAbout,
     ]);
     // A list, not a page: none is current, and no page shows beside it.
     await expect(panel.locator("[aria-current]")).toHaveCount(0);
@@ -670,13 +646,13 @@ test.describe("phone", () => {
 
     // Back: the list again, under the search box.
     await header.getByRole("button", { name: t.settingsTitle }).tap();
-    await expect(items).toHaveCount(4);
+    await expect(items).toHaveCount(5);
     await expect(panel.locator(".settings-search")).toBeVisible();
 
     // A page inside a page goes back to the one that held it.
     await items.filter({ hasText: t.navGeneral }).tap();
-    await panel.getByRole("button", { name: t.aboutMoxie }).tap();
-    await expect(header).toContainText(t.navAbout);
+    await panel.getByRole("button", { name: t.navGuides }).tap();
+    await expect(header).toContainText(t.navGuides);
     await header.getByRole("button", { name: t.navGeneral }).tap();
     await expect(header).toContainText(t.navGeneral);
     await expect(
@@ -707,7 +683,7 @@ test.describe("phone", () => {
       .locator(".settings-header")
       .getByRole("button", { name: t.settingsTitle })
       .tap();
-    await expect(panel.locator(".settings-nav-item")).toHaveCount(4);
+    await expect(panel.locator(".settings-nav-item")).toHaveCount(5);
   });
 
   test("a tap on a ? opens its explanation, a tap outside closes it", async ({
@@ -742,7 +718,7 @@ test.describe("phone", () => {
       .getByRole("button", { name: t.settingsTitle });
     // No default editor row: iOS has no default app to set.
     await panel.getByRole("button", { name: t.navGeneral }).tap();
-    await expect(panel.getByText(t.aboutMoxie)).toBeVisible();
+    await expect(panel.getByText(t.navGuides)).toBeVisible();
     await expect(panel.getByText(t.defaultEditorLabel)).toHaveCount(0);
 
     // No PDF page number switch, with no PDF export.
@@ -753,8 +729,7 @@ test.describe("phone", () => {
 
     // No update button or channel: the App Store updates the app.
     await back.tap();
-    await panel.getByRole("button", { name: t.navGeneral }).tap();
-    await panel.getByRole("button", { name: t.aboutMoxie }).tap();
+    await panel.getByRole("button", { name: t.navAbout }).tap();
     await expect(panel.getByText(t.aboutMadeBy)).toBeVisible();
     await expect(panel.getByText(t.updateCheckButton)).toHaveCount(0);
     await expect(panel.getByText(t.updateChannel)).toHaveCount(0);

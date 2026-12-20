@@ -658,7 +658,7 @@ Both are sent; where they disagree, the project's win.
   navGuides: "Guides",
   aboutMoxie: "About Moxie",
   aboutVersion: "Version {version}",
-  aboutMadeBy: "Made by CatVinci Studio",
+  aboutMadeBy: "Author: Zhaxideler",
   aboutQq: "QQ group",
   aboutUpdatesLabel: "Updates",
   aboutLinksLabel: "Links",
