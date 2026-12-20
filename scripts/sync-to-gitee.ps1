@@ -79,6 +79,19 @@ function Invoke-GiteeJson {
   }
 }
 
+function Get-GiteeList {
+  param([Parameter(Mandatory = $true)][string]$Uri)
+  $items = @()
+  foreach ($entry in (Invoke-Gitee -Method Get -Uri $Uri)) {
+    if ($entry -is [System.Array]) {
+      $items += $entry
+    } else {
+      $items += $entry
+    }
+  }
+  return $items
+}
+
 Write-Host "[sync] pushing main and tags to Gitee ..." -ForegroundColor Cyan
 git push $pushUrl refs/heads/main:refs/heads/main --tags
 if ($LASTEXITCODE -ne 0) {
@@ -96,13 +109,13 @@ if ($CodeOnly) {
     throw "-Assets requires at least one installer file."
   }
 
-  $releases = @(Invoke-Gitee -Method Get -Uri "$api/releases?per_page=100")
+  $releases = Get-GiteeList -Uri "$api/releases?per_page=100"
   $release = $releases | Where-Object { $_.tag_name -eq $Tag } | Select-Object -First 1
   if ($release) {
     Write-Host "[sync] Release $Tag already exists (id $($release.id)); reusing it" -ForegroundColor Cyan
   } else {
-    $tags = @(Invoke-Gitee -Method Get -Uri "$api/tags")
-    $tagInfo = @($tags) | Where-Object { $_.name -eq $Tag } | Select-Object -First 1
+    $tags = Get-GiteeList -Uri "$api/tags"
+    $tagInfo = $tags | Where-Object { $_.name -eq $Tag } | Select-Object -First 1
     $tagSha = $tagInfo.commit.sha
     if (-not $tagSha) {
       throw "Gitee does not have tag $Tag after git push."
@@ -136,16 +149,7 @@ if ($CodeOnly) {
     $resolved = (Resolve-Path -LiteralPath $asset).Path
     $file = Get-Item -LiteralPath $resolved
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $resolved).Hash.ToLowerInvariant()
-    $existing = @(Invoke-Gitee -Method Get -Uri "$api/releases/$($release.id)/attach_files")
-    $flatExisting = @()
-    foreach ($entry in $existing) {
-      if ($entry -is [System.Array]) {
-        $flatExisting += $entry
-      } else {
-        $flatExisting += $entry
-      }
-    }
-    $existing = $flatExisting
+    $existing = Get-GiteeList -Uri "$api/releases/$($release.id)/attach_files"
     foreach ($old in $existing) {
       if (
         $old.name -eq $file.Name -or
