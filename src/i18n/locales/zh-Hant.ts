@@ -988,6 +988,7 @@ export default {
   menuExportRst: "reStructuredText…",
   menuExportTextile: "Textile…",
   menuExportOpml: "OPML…",
+  menuExportMore: "更多格式…",
   menuCloseTab: "關閉分頁",
   menuReopenClosedTab: "重新開啟已關閉的分頁",
   readOnlyRefused:
@@ -1023,6 +1024,8 @@ export default {
   menuZoomOut: "縮小",
   menuZoomReset: "實際大小",
   menuFullscreen: "全螢幕",
+  menuImmersive: "沉浸模式",
+  menuImmersiveExit: "退出沉浸模式",
   menuNewWindow: "新增視窗",
   menuCloseWindow: "關閉視窗",
   menuHelpWelcome: "歡迎與入門教學",

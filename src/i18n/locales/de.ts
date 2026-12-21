@@ -1093,6 +1093,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   menuExportRst: "reStructuredText…",
   menuExportTextile: "Textile…",
   menuExportOpml: "OPML…",
+  menuExportMore: "Weitere Formate…",
   menuCloseTab: "Tab schließen",
   menuReopenClosedTab: "Geschlossenen Tab wieder öffnen",
   readOnlyRefused:
@@ -1128,6 +1129,8 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   menuZoomOut: "Verkleinern",
   menuZoomReset: "Originalgröße",
   menuFullscreen: "Vollbild",
+  menuImmersive: "Immersiver Modus",
+  menuImmersiveExit: "Immersiven Modus verlassen",
   menuNewWindow: "Neues Fenster",
   menuCloseWindow: "Fenster schließen",
   menuHelpWelcome: "Willkommen und Einführung",

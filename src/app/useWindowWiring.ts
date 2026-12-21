@@ -62,6 +62,7 @@ export function useWindowWiring({
     toggleAgentPanel: panels.toggleAgentPanel,
     toggleSplitView: docs.toggleSplitView,
     toggleZenMode: docs.toggleZenMode,
+    toggleImmersive: docs.toggleImmersive,
     searchFiles: docs.searchFiles,
     toggleMoxieAi: moxieAi.toggle,
   });

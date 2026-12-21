@@ -43,6 +43,7 @@ export function ShortcutsPage({
               ["toggleSourceMode", t.menuViewSource],
               ["toggleTypewriterMode", t.menuViewTypewriter],
               ["toggleZenMode", t.menuToggleZenMode],
+              ["toggleImmersive", t.menuImmersive],
               ["splitEditor", t.shortcutSplitEditor],
             ],
           ],

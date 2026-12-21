@@ -1117,6 +1117,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   menuExportRst: "reStructuredText…",
   menuExportTextile: "Textile…",
   menuExportOpml: "OPML…",
+  menuExportMore: "Autres formats…",
   menuCloseTab: "Fermer l'onglet",
   menuReopenClosedTab: "Rouvrir l'onglet fermé",
   readOnlyRefused:
@@ -1152,6 +1153,8 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   menuZoomOut: "Zoom arrière",
   menuZoomReset: "Taille réelle",
   menuFullscreen: "Plein écran",
+  menuImmersive: "Mode immersif",
+  menuImmersiveExit: "Quitter le mode immersif",
   menuNewWindow: "Nouvelle fenêtre",
   menuCloseWindow: "Fermer la fenêtre",
   menuHelpWelcome: "Bienvenue et tutoriel",

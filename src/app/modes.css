@@ -8,7 +8,7 @@
 /* Zen mode: only the text. The window bar stays as an invisible drag strip
    that shows on hover. Chrome leaves the layout at once and fades where it
    was; visibility, switched after the fade, takes it out of clicks. */
-.tab-bar,
+.main-pane > .tab-bar,
 .agent-panel,
 .window-bar-status,
 .window-bar-title {
@@ -19,7 +19,7 @@
 
 .zen .sidebar,
 .zen .agent-panel,
-.zen .tab-bar,
+.zen .main-pane > .tab-bar,
 .zen .window-bar-status,
 .zen .window-bar-title {
   opacity: 0;
@@ -30,7 +30,7 @@
     visibility 0s linear var(--dur-slow);
 }
 
-.zen .tab-bar {
+.zen .main-pane > .tab-bar {
   position: absolute;
   top: 0;
   left: 0;
@@ -92,4 +92,50 @@
   to {
     opacity: 0.45;
   }
+}
+
+/* Immersive mode: the whole screen for the page. Where zen mode dims the
+   paragraphs and leaves the window alone, this takes the window's full height
+   (useImmersiveMode.ts) and leaves the row only what the writing needs: the
+   document in front, the split, and the way back out. The bar keeps its own
+   opaque strip, in the page's colour, so text scrolling up ends there rather
+   than running into the pill. */
+.immersive .sidebar,
+.immersive .agent-panel {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-slow) var(--ease-in-out),
+    visibility 0s linear var(--dur-slow);
+}
+
+.immersive .window-bar {
+  background: var(--doc-bg, var(--ui-bg));
+}
+
+.immersive
+  .window-bar
+  :is(
+    .window-menu-anchor,
+    .window-bar-sidebar-toggle,
+    .window-bar-status,
+    .window-bar-lock,
+    .window-bar-source,
+    .window-bar-export,
+    .window-bar-settings
+  ),
+.immersive .window-bar-tabs :is(.tab-pill:not(.tab-pill-active), .tab-bar-add) {
+  display: none;
+}
+
+/* The row's quiet: what is left reads as a margin note, and comes fully back
+   when the pointer asks for it. */
+.immersive .window-bar :is(.window-bar-tabs, .window-bar-actions) {
+  opacity: 0.7;
+  transition: opacity var(--dur-base) var(--ease-standard);
+}
+
+.immersive .window-bar:hover :is(.window-bar-tabs, .window-bar-actions) {
+  opacity: 1;
 }

@@ -1030,6 +1030,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   menuExportRst: "reStructuredText…",
   menuExportTextile: "Textile…",
   menuExportOpml: "OPML…",
+  menuExportMore: "다른 형식…",
   menuCloseTab: "탭 닫기",
   menuReopenClosedTab: "닫은 탭 다시 열기",
   readOnlyRefused:
@@ -1065,6 +1066,8 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   menuZoomOut: "축소",
   menuZoomReset: "실제 크기",
   menuFullscreen: "전체 화면",
+  menuImmersive: "몰입 모드",
+  menuImmersiveExit: "몰입 모드 종료",
   menuNewWindow: "새 창",
   menuCloseWindow: "창 닫기",
   menuHelpWelcome: "시작하기 및 튜토리얼",

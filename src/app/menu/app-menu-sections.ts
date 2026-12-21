@@ -36,8 +36,9 @@ export function recentEntries(t: Strings, recents: RecentLists): MenuNode[] {
   ];
 }
 
-/** Keep in step with the native menu's pandoc export list. */
-export function exportEntries(t: Strings): MenuNode[] {
+/** The formats pandoc writes, kept in step with the native menu's list. The
+ *  window bar's Export menu offers these under "More Formats". */
+export function pandocEntries(t: Strings): MenuNode[] {
   const pandoc: [string, string][] = [
     ["docx", t.menuExportDocx],
     ["odt", t.menuExportOdt],
@@ -49,6 +50,14 @@ export function exportEntries(t: Strings): MenuNode[] {
     ["textile", t.menuExportTextile],
     ["opml", t.menuExportOpml],
   ];
+  return pandoc.map(([format, label]): MenuNode => ({
+    label,
+    action: { native: `export-pandoc:${format}` },
+  }));
+}
+
+/** File > Export. */
+export function exportEntries(t: Strings): MenuNode[] {
   return [
     {
       label: t.menuExportPdf,
@@ -57,10 +66,7 @@ export function exportEntries(t: Strings): MenuNode[] {
     },
     { label: t.menuExportHtml, action: { native: "export-html" } },
     "separator",
-    ...pandoc.map(([format, label]): MenuNode => ({
-      label,
-      action: { native: `export-pandoc:${format}` },
-    })),
+    ...pandocEntries(t),
   ];
 }
 

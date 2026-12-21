@@ -138,7 +138,8 @@ test("the tab strip is a tab list the arrow keys walk", async ({ page }) => {
   await expect(page.locator(`${editor} p`)).toHaveText("First tab.");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Delete");
-  await expect(tabs).toHaveCount(0);
+  // One tab left, and the row keeps it: it is where the document is named.
+  await expect(tabs.getByRole("tab")).toHaveCount(1);
 });
 
 test("the context menu opens from the keyboard, walks and gives the focus back", async ({

@@ -9,7 +9,7 @@ import { usePhoneLayout } from "../ui/usePhoneLayout";
 import { useSettings } from "../prefs/SettingsContext";
 import { formatCombo } from "../utils/shortcuts";
 import { fixedShortcutGroups } from "./fixed-shortcuts";
-import { platformName } from "../platform/window-chrome";
+import { appDrawsWindowFrame, platformName } from "../platform/window-chrome";
 import { Presence } from "../ui/usePresence";
 import { FlipOnChange } from "../ui/flip";
 import { AgentPanelProvider } from "../ai/chat/panel/agent-panel";
@@ -20,6 +20,7 @@ import { useWindowWiring } from "./useWindowWiring";
 import { Sidebar } from "./Sidebar";
 import { MainPane } from "./MainPane";
 import { AgentPanelDock } from "./AgentPanelDock";
+import { WindowTabs } from "./tabs/WindowTabs";
 import { ClosePrompt } from "./ClosePrompt";
 import { DraftRestoredToast, WordImportNotice, ZenHint } from "./AppNotices";
 import { AppUpdateProvider } from "../settings/update/AppUpdateContext";
@@ -68,12 +69,45 @@ function App() {
   const { showTabBar, requestCloseTab, handleTabDetach, dragHoverPreview } =
     docs;
   const { moveTabToNewWindow, toggleReadOnly } = docs;
-  const { toggleSourceMode, zenMode, setZenMode } = docs;
+  const {
+    toggleSourceMode,
+    toggleSplitView,
+    zenMode,
+    setZenMode,
+    split,
+    immersive,
+    toggleImmersive,
+  } = docs;
   const { menuChecks, entryMoved } = wiring;
   const { documentsOpen, setDocumentsOpen, openFromDocuments } = wiring;
   const { documentRenamed, documentDeleted } = wiring;
   const { closeSaving, closeDiscarding, cancelClose, closePrompt } =
     wiring.close;
+  // Blue's one row: while the window shows a single column of documents, its
+  // tabs live in the top row and the page starts under it. A pane split gives
+  // every pane its own bar, a menu bar in the row leaves it no room for pills,
+  // and a phone keeps its own title row.
+  const menuBar = appDrawsWindowFrame && settings.menuBarShown;
+  const tabsInBar = !isIOSApp && !phone && !split && !menuBar;
+  // The bar's view controls, where the row has room for them: they repeat
+  // View and File items, so a row that already carries the menu bar's titles
+  // doesn't carry them too.
+  const view =
+    isIOSApp || phone || menuBar
+      ? null
+      : {
+          sourceMode: !!activeTab.sourceMode && !activeTab.splitView,
+          splitView: !!activeTab.sourceMode && !!activeTab.splitView,
+          immersive,
+          sourceShortcut: formatCombo(settings.shortcuts.toggleSourceMode),
+          splitShortcut: formatCombo(settings.shortcuts.toggleSplitView),
+          immersiveShortcut: formatCombo(settings.shortcuts.toggleImmersive),
+          settingsShortcut: formatCombo("mod+,"),
+          onToggleSource: toggleSourceMode,
+          onToggleSplit: toggleSplitView,
+          onToggleImmersive: toggleImmersive,
+          onOpenSettings: settingsOpening.openSettings,
+        };
   return (
     <AgentPanelProvider
       // The conversation stays in the panel while it plays its exit.
@@ -131,6 +165,27 @@ function App() {
             agentShortcut={formatCombo(settings.shortcuts.toggleAgentPanel)}
             onToggleAgent={toggleAgentPanel}
             onToggleReadOnly={() => toggleReadOnly()}
+            tabs={
+              tabsInBar ? (
+                <WindowTabs
+                  tabs={tabs}
+                  activeTabId={activeTabId}
+                  onActivate={setActiveTabId}
+                  onClose={requestCloseTab}
+                  onAdd={addBlankTab}
+                  onDetach={handleTabDetach}
+                  onMoveToNewWindow={moveTabToNewWindow}
+                  onToggleReadOnly={toggleReadOnly}
+                  onReorder={reorderTab}
+                  onKeep={(id) =>
+                    shell.tabState.updateTab(id, { preview: false })
+                  }
+                  previewTab={dragHoverPreview}
+                  t={t}
+                />
+              ) : null
+            }
+            view={view}
           />
           <Sidebar
             open={panelOpen}
@@ -163,6 +218,8 @@ function App() {
             tabs={tabs}
             activeTabId={activeTabId}
             showTabBar={showTabBar}
+            tabsInBar={tabsInBar}
+            split={split}
             onActivate={setActiveTabId}
             onClose={requestCloseTab}
             onAdd={addBlankTab}

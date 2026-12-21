@@ -37,6 +37,7 @@ function actionLabels(t: Strings): Record<ShortcutAction, string> {
     toggleAgentPanel: t.menuToggleAgentPanel,
     toggleSplitView: t.menuToggleSplitView,
     toggleZenMode: t.menuToggleZenMode,
+    toggleImmersive: t.menuImmersive,
     splitEditor: t.shortcutSplitEditor,
     commandPalette: t.shortcutCommandPalette,
     toggleSourceMode: t.menuViewSource,

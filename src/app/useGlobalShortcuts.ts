@@ -85,6 +85,8 @@ export function useGlobalShortcuts(opts: {
   toggleAgentPanel: () => void;
   toggleSplitView: () => void;
   toggleZenMode: () => void;
+  /** Full screen, with the chrome stepped back. */
+  toggleImmersive: () => void;
   /** Opens the sidebar on its Files tab with the search box focused. */
   searchFiles: () => void;
   toggleMoxieAi: () => void;
@@ -100,6 +102,7 @@ export function useGlobalShortcuts(opts: {
     toggleAgentPanel,
     toggleSplitView,
     toggleZenMode,
+    toggleImmersive,
     searchFiles,
     toggleMoxieAi,
   } = opts;
@@ -228,6 +231,9 @@ export function useGlobalShortcuts(opts: {
       } else if (combo === shortcuts.toggleZenMode) {
         e.preventDefault();
         toggleZenMode();
+      } else if (combo === shortcuts.toggleImmersive) {
+        e.preventDefault();
+        toggleImmersive();
       } else if (combo === shortcuts.commandPalette) {
         e.preventDefault();
         void openCommandPalette();
@@ -273,6 +279,7 @@ export function useGlobalShortcuts(opts: {
     toggleAgentPanel,
     toggleSplitView,
     toggleZenMode,
+    toggleImmersive,
     searchFiles,
     toggleMoxieAi,
     setSettings,

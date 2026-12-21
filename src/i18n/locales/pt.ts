@@ -1088,6 +1088,7 @@ Os dois são enviados; quando divergem, vale o do projeto.
   menuExportRst: "reStructuredText…",
   menuExportTextile: "Textile…",
   menuExportOpml: "OPML…",
+  menuExportMore: "Mais formatos…",
   menuCloseTab: "Fechar Aba",
   menuReopenClosedTab: "Reabrir Aba Fechada",
   readOnlyRefused:
@@ -1123,6 +1124,8 @@ Os dois são enviados; quando divergem, vale o do projeto.
   menuZoomOut: "Reduzir",
   menuZoomReset: "Tamanho Real",
   menuFullscreen: "Tela Cheia",
+  menuImmersive: "Modo imersivo",
+  menuImmersiveExit: "Sair do modo imersivo",
   menuNewWindow: "Nova Janela",
   menuCloseWindow: "Fechar Janela",
   menuHelpWelcome: "Boas-vindas e Tutorial",

@@ -1043,6 +1043,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   menuExportRst: "reStructuredText…",
   menuExportTextile: "Textile…",
   menuExportOpml: "OPML…",
+  menuExportMore: "その他の形式…",
   menuCloseTab: "タブを閉じる",
   menuReopenClosedTab: "閉じたタブを再度開く",
   readOnlyRefused:
@@ -1078,6 +1079,8 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   menuZoomOut: "縮小",
   menuZoomReset: "実際のサイズ",
   menuFullscreen: "フルスクリーン",
+  menuImmersive: "イマーシブモード",
+  menuImmersiveExit: "イマーシブモードを終了",
   menuNewWindow: "新規ウィンドウ",
   menuCloseWindow: "ウィンドウを閉じる",
   menuHelpWelcome: "ようこそ・チュートリアル",

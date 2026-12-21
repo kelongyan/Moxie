@@ -581,7 +581,8 @@ test.describe("on Linux", () => {
     await page.mouse.move(box.x + box.width / 2, box.y + 200, { steps: 5 });
     await page.mouse.move(box.x + box.width / 2, -40, { steps: 5 });
     await page.mouse.up();
-    await expect(page.locator('.tab-bar [role="tab"]')).toHaveCount(0);
+    // The window keeps the tab it wasn't given: one left, named in the row.
+    await expect(page.locator('.tab-bar [role="tab"]')).toHaveCount(1);
     const sent = await page.evaluate(() =>
       (
         (window as unknown as { __devInvokeCalls?: { cmd: string }[] })

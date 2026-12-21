@@ -2,7 +2,7 @@ import { useCallback, useEffect } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { EditorRunner } from "../useEditorRunner";
 import { useWindowEvent } from "../../utils/hooks/useWindowEvent";
-import { ZEN_MODE_EVENT } from "../../utils/events";
+import { IMMERSIVE_MODE_EVENT, ZEN_MODE_EVENT } from "../../utils/events";
 
 /** Typewriter and zen focus are drawn from editor state, but toggled from
  *  outside it: an empty transaction makes their plugins recompute (centre
@@ -24,6 +24,11 @@ export function useFocusModeRefresh(
     if (isActive) refreshEditor();
   }, [typewriterMode, isActive, refreshEditor]);
   useWindowEvent(ZEN_MODE_EVENT, () => {
+    if (isActive) refreshEditor();
+  });
+  // Immersive mode takes the window's whole height: the same recompute, for
+  // the room the page gains rather than the dimming.
+  useWindowEvent(IMMERSIVE_MODE_EVENT, () => {
     if (isActive) refreshEditor();
   });
 }

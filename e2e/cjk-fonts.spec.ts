@@ -156,7 +156,7 @@ test("Korean breaks at spaces, in the UI and the document, but not in table cell
         getComputedStyle(document.querySelector(selector)!).wordBreak,
       selector,
     );
-  expect(await wordBreak(".window-bar-title")).toBe("keep-all");
+  expect(await wordBreak(".tab-pill-title")).toBe("keep-all");
   expect(await wordBreak(".milkdown .ProseMirror p")).toBe("keep-all");
   expect(await wordBreak(".milkdown .ProseMirror td p")).toBe("normal");
 });

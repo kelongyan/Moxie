@@ -1106,6 +1106,7 @@ se contradicen, prevalecen las del proyecto.
   menuExportRst: "reStructuredText…",
   menuExportTextile: "Textile…",
   menuExportOpml: "OPML…",
+  menuExportMore: "Más formatos…",
   menuCloseTab: "Cerrar pestaña",
   menuReopenClosedTab: "Reabrir pestaña cerrada",
   readOnlyRefused:
@@ -1141,6 +1142,8 @@ se contradicen, prevalecen las del proyecto.
   menuZoomOut: "Reducir",
   menuZoomReset: "Tamaño real",
   menuFullscreen: "Pantalla completa",
+  menuImmersive: "Modo inmersivo",
+  menuImmersiveExit: "Salir del modo inmersivo",
   menuNewWindow: "Nueva ventana",
   menuCloseWindow: "Cerrar ventana",
   menuHelpWelcome: "Bienvenida y tutorial",

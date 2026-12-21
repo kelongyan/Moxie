@@ -42,6 +42,12 @@ interface TabBarProps {
   paneId?: string;
   /** A pane's bar below another pane: no room kept for the window bar. */
   inner?: boolean;
+  /** Extra class for a bar that lives somewhere of its own (the window's
+   *  top row). */
+  className?: string;
+  /** In the window's top row: its empty stretches move the window, as the
+   *  row's own drag region does, while the pills take their clicks. */
+  dragRegion?: boolean;
 }
 
 export function TabBar({
@@ -59,6 +65,8 @@ export function TabBar({
   style,
   paneId,
   inner,
+  className,
+  dragRegion,
 }: TabBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<{
@@ -131,9 +139,16 @@ export function TabBar({
 
   return (
     <div
-      className={inner ? "tab-bar tab-bar-inner" : "tab-bar"}
+      className={
+        inner
+          ? "tab-bar tab-bar-inner"
+          : className
+            ? `tab-bar ${className}`
+            : "tab-bar"
+      }
       style={style}
       data-pane-id={paneId}
+      {...(dragRegion ? { "data-tauri-drag-region": "" } : {})}
       ref={barRef}
       role="tablist"
       aria-label={labels.tabs}

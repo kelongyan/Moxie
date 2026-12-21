@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openApp } from "./helpers";
+import { emit, openApp } from "./helpers";
 
 /**
  * The window bar's sidebar toggle: the row's first control, which belongs to
@@ -91,6 +91,10 @@ test("the title is centred over the document column, not the window", async ({
   page,
 }) => {
   await openApp(page, { settings: { language: "en" } });
+  // While the window shows one column its tabs carry the document's name in
+  // the row; the title is the pane split's.
+  await emit(page, "menu-split-right");
+  await expect(page.locator(".window-bar-title")).toBeVisible();
   expect(await centre(page, ".window-bar-title")).toBeCloseTo(
     await centre(page, ".main-pane"),
     0,
@@ -120,6 +124,8 @@ test(
   async ({ page }) => {
     await openApp(page, { settings: { language: "en" }, animations: true });
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    // The title, not the tabs, once the window splits into panes.
+    await emit(page, "menu-split-right");
     await page.locator(toggle).click();
     await expect(page.locator(sidebar)).not.toHaveClass(/sidebar-collapsed/);
     // Its opening slide over first: one turned back at its start lasts as
@@ -186,6 +192,8 @@ test(
   async ({ page }) => {
     await openApp(page, { settings: { language: "en" }, animations: true });
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    // The title, not the tabs, once the window splits into panes.
+    await emit(page, "menu-split-right");
 
     const slides = await page.evaluate(async () => {
       const title = document.querySelector(".window-bar-title")!;

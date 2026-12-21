@@ -10,12 +10,14 @@ import { useLastCarets } from "../document/last-carets";
 import { useActiveDocument } from "./useActiveDocument";
 import { useOpenFolder } from "./useOpenFolder";
 import { useSplitRestore } from "./split/split-restore";
+import { useSplitPanes } from "./split/useSplitPanes";
 import { useSessionPaths, useWindowTitle } from "./useWindowSession";
 import { useFileOpening } from "./useFileOpening";
 import { useHelpTabs } from "./useHelpTabs";
 import { useSaveTabs } from "./useSaveTabs";
 import { useDraftTitles } from "../ai/doc-title";
 import { useZenMode } from "./useZenMode";
+import { useImmersiveMode } from "./useImmersiveMode";
 import { useSourceModes } from "./useSourceModes";
 import { useTabRemoval } from "./close-flow";
 import { folderTabsToClose } from "./close-folder";
@@ -160,6 +162,14 @@ export function useWindowDocuments({
 
   const zen = useZenMode();
   const modes = useSourceModes(tabState);
+  // The pane split and the immersive mode, both read by the window's top row
+  // as well as by the document column, so they live here.
+  const split = useSplitPanes(
+    tabs.map((tab) => tab.id),
+    activeTabId,
+    tabState.addBlankTab,
+  );
+  const immersive = useImmersiveMode();
 
   const { removeTab, requestCloseTab } = useTabRemoval({
     tabState,
@@ -212,6 +222,8 @@ export function useWindowDocuments({
     flushAutosave,
     ...zen,
     ...modes,
+    split,
+    ...immersive,
     removeTab,
     requestCloseTab,
     dragHoverPreview,

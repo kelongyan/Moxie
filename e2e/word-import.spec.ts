@@ -41,7 +41,9 @@ test("File > Open of a Word document opens a new Markdown document", async ({
   await expect(page.locator(`${editor} ol li`)).toHaveCount(2);
   // In place of the empty Untitled the window started with, named after
   // the Word file.
-  await expect(page.locator(".window-bar-title-text")).toHaveText("Report");
+  await expect(page.locator(".tab-pill-active .tab-pill-title")).toHaveText(
+    "Report",
+  );
   await expect(page.locator(".word-import-toast")).toContainText(
     "Opened Report.docx as a new Markdown document",
   );

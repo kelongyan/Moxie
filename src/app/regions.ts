@@ -10,7 +10,9 @@ const REGIONS: { region: string; start?: string }[] = [
     region: ".sidebar:not(.sidebar-collapsed)",
     start: '[role="treeitem"][tabindex="0"], .sidebar-tab-active',
   },
-  { region: ".tab-bar", start: '[role="tab"][tabindex="0"]' },
+  // A pane split's bars, below the row: the window's own tabs are part of the
+  // window bar's region now, and Tab walks them from its first control.
+  { region: ".main-pane > .tab-bar", start: '[role="tab"][tabindex="0"]' },
   {
     region:
       '[data-active-tab="true"] > :is(.editor-scroll, .source-view, .split-view)',
