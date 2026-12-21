@@ -114,13 +114,12 @@ export function WindowBarActions({
       >
         <button
           type="button"
-          className="window-bar-pill window-bar-immersive"
+          className="window-bar-action window-bar-immersive"
           aria-pressed={immersive}
-          data-on={immersive || undefined}
+          aria-label={immersive ? t.menuImmersiveExit : t.menuImmersive}
           onClick={onToggleImmersive}
         >
           <ImmersiveIcon />
-          <span>{immersive ? t.menuImmersiveExit : t.menuImmersive}</span>
         </button>
       </Tooltip>
       <Tooltip text={`${t.menuToggleSourceMode} (${sourceShortcut})`}>
