@@ -70,7 +70,16 @@ export type NativeMenuId =
  * generated ids, so the frontend runs them directly.
  */
 export type LocalMenuAction =
-  "undo" | "redo" | "cut" | "copy" | "paste" | "select-all" | "fullscreen";
+  | "undo"
+  | "redo"
+  | "cut"
+  | "copy"
+  | "paste"
+  | "select-all"
+  | "fullscreen"
+  /** Full screen with the chrome stepped back: the window answers it
+   *  (app/useImmersiveMode.ts). */
+  | "immersive";
 
 export type MenuAction = { native: NativeMenuId } | { local: LocalMenuAction };
 
@@ -347,6 +356,13 @@ export function buildAppMenu(
           accel: "f11",
           action: { local: "fullscreen" },
           checked: !!checks.fullscreen,
+        },
+        {
+          // The bar's own pill runs the same thing. Not F11: that is the
+          // window's plain full screen, which this adds its quiet to.
+          label: t.menuImmersive,
+          accel: shortcuts.toggleImmersive,
+          action: { local: "immersive" },
         },
       ],
     },

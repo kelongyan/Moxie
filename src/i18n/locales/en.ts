@@ -1067,6 +1067,7 @@ Both are sent; where they disagree, the project's win.
   menuExportRst: "reStructuredText…",
   menuExportTextile: "Textile…",
   menuExportOpml: "OPML…",
+  menuExportMore: "More Formats…",
   menuCloseTab: "Close Tab",
   menuReopenClosedTab: "Reopen Closed Tab",
   readOnlyRefused:
@@ -1102,6 +1103,8 @@ Both are sent; where they disagree, the project's win.
   menuZoomOut: "Zoom Out",
   menuZoomReset: "Actual Size",
   menuFullscreen: "Full Screen",
+  menuImmersive: "Immersive Mode",
+  menuImmersiveExit: "Exit Immersive Mode",
   menuNewWindow: "New Window",
   menuCloseWindow: "Close Window",
   menuHelpWelcome: "Welcome and Tutorial",

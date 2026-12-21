@@ -986,6 +986,7 @@ export default {
   menuExportRst: "reStructuredText…",
   menuExportTextile: "Textile…",
   menuExportOpml: "OPML…",
+  menuExportMore: "更多格式…",
   menuCloseTab: "关闭标签页",
   menuReopenClosedTab: "重新打开关闭的标签页",
   readOnlyRefused:
@@ -1021,6 +1022,8 @@ export default {
   menuZoomOut: "缩小",
   menuZoomReset: "实际大小",
   menuFullscreen: "全屏",
+  menuImmersive: "沉浸模式",
+  menuImmersiveExit: "退出沉浸模式",
   menuNewWindow: "新建窗口",
   menuCloseWindow: "关闭窗口",
   menuHelpWelcome: "欢迎与入门教程",

@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { emit, openApp, pasteMarkdown, SAMPLE_DOC } from "./helpers";
 
-// Every column's top row ends on one line - the sidebar's, the tab bar's and
-// the AI panel's - at any window width; the AI panel starts under the window
-// bar, whose right end (word count, window buttons) is the page's; and a
-// small window keeps the document its room and the panels draggable.
+// The window's top row is one line at any width: the tabs live in it, the
+// sidebar's header and the AI panel's end on the line under it; the AI panel
+// starts below the window bar, whose right end (word count, view controls,
+// window buttons) is the page's; and a small window keeps the document its
+// room and the panels draggable.
 
 async function layout(page: Page) {
   return page.evaluate(() => {
@@ -12,7 +13,7 @@ async function layout(page: Page) {
       document.querySelector(selector)!.getBoundingClientRect();
     return {
       sidebar: rect(".sidebar-header").bottom,
-      tabs: rect(".tab-bar").bottom,
+      tabs: rect(".window-bar").bottom,
       ai: rect(".agent-panel-header").bottom,
       // Where the panel's edge starts: its ::before line.
       aiEdgeTop:
@@ -23,7 +24,7 @@ async function layout(page: Page) {
         ),
       bar: rect(".window-bar").bottom,
       panel: rect(".agent-panel").width,
-      document: rect(".tab-bar").width,
+      document: rect(".main-pane").width,
     };
   });
 }
@@ -45,8 +46,10 @@ for (const width of [820, 1280, 1920])
   test(`header lines meet at ${width}px`, async ({ page }) => {
     await open(page, width);
     const at = await layout(page);
-    expect(Math.abs(at.sidebar - at.tabs)).toBeLessThanOrEqual(1);
-    expect(Math.abs(at.ai - at.tabs)).toBeLessThanOrEqual(1);
+    // The tabs are the window bar's own row, so the two bars under it are the
+    // ones that have to meet.
+    expect(at.tabs).toBe(at.bar);
+    expect(Math.abs(at.sidebar - at.ai)).toBeLessThanOrEqual(1);
     expect(at.aiEdgeTop).toBeGreaterThanOrEqual(at.bar - 1);
     // The document keeps at least 360 (times the scale, 1 here and up).
     expect(at.document).toBeGreaterThanOrEqual(359);

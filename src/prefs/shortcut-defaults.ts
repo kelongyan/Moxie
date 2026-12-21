@@ -15,6 +15,8 @@ export type ShortcutAction =
   | "toggleAgentPanel"
   | "toggleSplitView"
   | "toggleZenMode"
+  /** Full screen, with the window's chrome stepped back. */
+  | "toggleImmersive"
   | "splitEditor"
   | "commandPalette"
   | "toggleSourceMode"
@@ -52,6 +54,9 @@ export function defaultShortcuts(mac = modIsMeta()): Shortcuts {
     toggleAgentPanel: "mod+shift+l",
     toggleSplitView: "mod+shift+e",
     toggleZenMode: "mod+shift+j",
+    // Ctrl+Shift+F is the Find in Files key elsewhere; here the sidebar's
+    // search has Ctrl+Shift+O, and this goes to the quiet screen.
+    toggleImmersive: "mod+shift+f",
     splitEditor: "mod+alt+s",
     commandPalette: "mod+shift+p",
     toggleSourceMode: "mod+/",

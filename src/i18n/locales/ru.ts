@@ -1103,6 +1103,7 @@ export default {
   menuExportRst: "reStructuredText…",
   menuExportTextile: "Textile…",
   menuExportOpml: "OPML…",
+  menuExportMore: "Другие форматы…",
   menuCloseTab: "Закрыть вкладку",
   menuReopenClosedTab: "Открыть закрытую вкладку",
   readOnlyRefused:
@@ -1138,6 +1139,8 @@ export default {
   menuZoomOut: "Уменьшить",
   menuZoomReset: "Фактический размер",
   menuFullscreen: "Полноэкранный режим",
+  menuImmersive: "Иммерсивный режим",
+  menuImmersiveExit: "Выйти из иммерсивного режима",
   menuNewWindow: "Новое окно",
   menuCloseWindow: "Закрыть окно",
   menuHelpWelcome: "Знакомство и обучение",

@@ -1,6 +1,6 @@
 import { thisWindow } from "../../platform/this-window";
 import { editInFocus } from "../../ui/edit-in-focus";
-import { EDIT_ACTION_EVENT } from "../../utils/events";
+import { EDIT_ACTION_EVENT, TOGGLE_IMMERSIVE_EVENT } from "../../utils/events";
 import type { LocalMenuAction, MenuAction } from "./app-menu-model";
 import { canToggleFullscreen, hasAppMenu } from "../../platform/capabilities";
 import { emitMenuEvent, runMenuItemHere } from "../../platform/menu-events";
@@ -29,6 +29,11 @@ export function runLocalMenuAction(action: LocalMenuAction): void {
       const win = thisWindow();
       await win.setFullscreen(!(await win.isFullscreen()));
     })();
+    return;
+  }
+  if (action === "immersive") {
+    // The mode belongs to the window in front, which owns its chrome.
+    window.dispatchEvent(new CustomEvent(TOGGLE_IMMERSIVE_EVENT));
     return;
   }
   window.dispatchEvent(new CustomEvent(EDIT_ACTION_EVENT, { detail: action }));

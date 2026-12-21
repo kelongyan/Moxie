@@ -23,18 +23,16 @@ import type { Strings } from "../i18n/strings";
 import type { TourAi } from "../utils/events";
 import type { AgentMode } from "../prefs/SettingsContext";
 import { TabBar } from "./tabs/TabBar";
-import { useSplitPanes } from "./split/useSplitPanes";
+import { tabBarLabels, tabMenuItems } from "./tabs/tab-menu";
 import { SplitDivider } from "./split/SplitDivider";
 import { panesOf, splitGrid } from "./split/split-tree";
 import "./split/split-panes.css";
 import {
   focusPane,
-  openBeside,
   reorderInPane,
-  splitEditor,
+  type SplitLayout,
 } from "./split/split-layout";
 import { pullTab } from "./split/split-drop";
-import { copyPathItem } from "../clipboard/copy-path";
 
 type TabBarProps = ComponentProps<typeof TabBar>;
 
@@ -80,6 +78,8 @@ export function MainPane({
   tabs,
   activeTabId,
   showTabBar,
+  tabsInBar,
+  split,
   onActivate,
   onClose,
   onAdd,
@@ -97,6 +97,11 @@ export function MainPane({
   tabs: DocTab[];
   activeTabId: string;
   showTabBar: boolean;
+  /** The window's top row carries its tabs, so this column shows no bar of
+   *  its own until it splits into panes. */
+  tabsInBar: boolean;
+  /** The pane split as the window's tabs stand (useWindowDocuments). */
+  split: SplitLayout | null;
   onActivate: (tabId: string) => void;
   onClose: (tabId: string) => void;
   onAdd: () => void;
@@ -115,11 +120,6 @@ export function MainPane({
   tour: { tabId: string; ai: TourAi; mode: AgentMode | null } | null;
   t: Strings;
 }) {
-  const split = useSplitPanes(
-    tabs.map((tab) => tab.id),
-    activeTabId,
-    onAdd,
-  );
   const phone = usePhoneLayout();
   const startupReady = useStartupReady();
   const grid = split && splitGrid(split.root);
@@ -136,33 +136,28 @@ export function MainPane({
   const closeSaved = (list: DocTab[]) => {
     for (const tab of list) if (!tabIsDirty(tab)) onClose(tab.id);
   };
-  const pathItem = (path: string | null | undefined) =>
-    path ? [copyPathItem(t, path)] : [];
-  const readOnlyItem = (id: string) => {
-    const tab = byId.get(id);
-    if (!tab) return [];
-    return [
+  // The same menu the window's top row offers, read against this bar's tabs.
+  const menuFor = (list: DocTab[]) => (id: string) =>
+    tabMenuItems(
       {
-        label: t.menuToggleReadOnly,
-        checked: tabReadOnly(tab),
-        onSelect: () => onToggleReadOnly(id),
+        t,
+        phone,
+        split: !!split,
+        activeTabId,
+        tabIds: list.map((tab) => tab.id),
+        pathOf: (tabId) => byId.get(tabId)?.path,
+        readOnlyOf: (tabId) => {
+          const tab = byId.get(tabId);
+          return !!tab && tabReadOnly(tab);
+        },
+        onToggleReadOnly,
+        onClose,
+        onMoveToNewWindow,
+        closeSaved: (ids) =>
+          closeSaved(ids.flatMap((tabId) => byId.get(tabId) ?? [])),
       },
-    ];
-  };
-  const closeManyItems = (list: DocTab[], id: string) => {
-    const at = list.findIndex((tab) => tab.id === id);
-    const groups: [string, DocTab[]][] = [
-      [t.closeOtherTabs, list.filter((tab) => tab.id !== id)],
-      [t.closeTabsToLeft, list.slice(0, at)],
-      [t.closeTabsToRight, list.slice(at + 1)],
-    ];
-    return groups
-      .filter(([, closing]) => closing.length > 0)
-      .map(([label, closing]) => ({
-        label,
-        onSelect: () => closeSaved(closing),
-      }));
-  };
+      id,
+    );
   const tabBar = (
     list: DocTab[],
     active: string,
@@ -208,37 +203,8 @@ export function MainPane({
           : (id, index) => reorderInPane(pane, id, index)
       }
       previewTab={pane === null || pane === panes[0]?.id ? previewTab : null}
-      menuFor={(id) => [
-        {
-          // A phone's column only stacks.
-          label: phone ? t.menuSplitDown : t.openBeside,
-          // The tab in front splits with its neighbour; another one
-          // opens beside it.
-          onSelect: () =>
-            id === activeTabId && !split
-              ? splitEditor(phone ? "column" : "row")
-              : openBeside(id, activeTabId, phone ? "bottom" : "right"),
-        },
-        ...(canUseWindows
-          ? [
-              {
-                label: t.moveToNewWindow,
-                onSelect: () => onMoveToNewWindow(id),
-              },
-            ]
-          : []),
-        ...pathItem(byId.get(id)?.path),
-        ...readOnlyItem(id),
-        "separator",
-        { label: t.menuCloseTab, onSelect: () => onClose(id) },
-        ...closeManyItems(list, id),
-      ]}
-      labels={{
-        tabs: t.menuDocuments,
-        close: t.menuCloseTab,
-        add: t.menuNewTab,
-        unsaved: t.unsavedIndicator,
-      }}
+      menuFor={menuFor(list)}
+      labels={tabBarLabels(t)}
     />
   );
 
@@ -258,7 +224,9 @@ export function MainPane({
               !grid.top.has(p.id),
             ),
           )
-        : showTabBar && tabBar(tabs, activeTabId, null)}
+        : // The window's own bar, on the layouts whose top row carries no
+          // tabs (a phone, and iOS).
+          !tabsInBar && showTabBar && tabBar(tabs, activeTabId, null)}
 
       {/* A tab's editor stays mounted while hidden, so switching keeps its
         state; one out of sight a long while is let go (EditorKept). */}

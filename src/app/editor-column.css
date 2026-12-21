@@ -1,6 +1,8 @@
 /* An outline jump lands the heading clear of the window bar. */
 .editor-content .ProseMirror > :is(h1, h2, h3, h4, h5, h6) {
-  scroll-margin-top: 44px;
+  scroll-margin-top: calc(
+    var(--window-bar-height) + 8px * var(--chrome-scale, 1)
+  );
 }
 
 /* --content-zoom scales only the document text: the column's max-width
@@ -27,7 +29,7 @@
   /* The text size follows this column's width (milkdown-theme.css). */
   container-type: inline-size;
   /* Clears the floating window bar with air to spare. */
-  padding: 3rem 1.5rem 6rem;
+  padding: calc(var(--window-bar-height) + 0.5rem) 1.5rem 6rem;
 }
 
 /* An engine whose containers trap position: fixed gets no container here,

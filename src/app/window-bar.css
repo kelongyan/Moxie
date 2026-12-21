@@ -11,10 +11,33 @@
   z-index: 45;
   display: flex;
   align-items: center;
+  gap: calc(4px * var(--chrome-scale));
   /* Left inset is room for the macOS traffic lights, which float over the
      top-left corner. */
   padding: 0 12px 0 76px;
   background: var(--ui-bg);
+}
+
+/* The row's two halves: what opens and changes the document at the start,
+   the readouts, the view controls and the caption at the end. Between them
+   the lead grows, and its own background is the drag region. */
+.window-bar-lead,
+.window-bar-trail {
+  display: flex;
+  align-items: center;
+  gap: calc(4px * var(--chrome-scale));
+  min-width: 0;
+  /* The row's full height, so the caption buttons can stretch to it and the
+     tabs fill it, while the bar still centres its absolutely placed title. */
+  height: 100%;
+}
+
+.window-bar-lead {
+  flex: 1 1 auto;
+}
+
+.window-bar-trail {
+  flex: 0 0 auto;
 }
 
 /* Opted in, the bar is glass, as a macOS toolbar is: what scrolls beneath
@@ -180,7 +203,7 @@
    move on the page's own spring, as the text it names does. The fade stays
    for zen, which takes the title out of clicks and fades it back in. */
 :root:not([data-window-chrome="mobile"], .zen)
-  .window-bar:not(:has(> .window-menu-bar))
+  .window-bar:not(:has(.window-menu-bar))
   .window-bar-title {
   translate: var(--window-bar-title-slide, 0px);
   transform: translateX(calc(-50% + var(--window-bar-title-shift, 0px)));
@@ -217,13 +240,95 @@
 }
 
 .window-bar-status {
-  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8px * var(--chrome-scale));
   flex-shrink: 0;
   /* Non-interactive readouts - let the drag region have the whole bar. */
   pointer-events: none;
+}
+
+/* The bar's view controls, in the order the row reads: split, immersive,
+    source, export, settings. Unlike the readouts they take clicks. */
+.window-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: calc(2px * var(--chrome-scale));
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+
+/* A pill: the icon and the word, so the row says what it does. Narrow
+    windows keep the icon alone, as every other bar does. */
+.window-bar-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4px * var(--chrome-scale));
+  height: calc(26px * var(--chrome-scale));
+  padding: 0 calc(8px * var(--chrome-scale));
+  border: none;
+  border-radius: var(--shape-control);
+  corner-shape: round;
+  background: none;
+  /* The quiet colour rather than a dimmed one: this is text, and it has to
+     read at every theme's contrast. */
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: var(--text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.window-bar-pill:hover {
+  color: var(--ui-text);
+  background: var(--ui-hover);
+}
+
+/* On, it keeps the accent and the fill as long as the mode does. */
+.window-bar-pill[aria-pressed="true"] {
+  color: var(--ui-accent);
+  background: var(--ui-hover);
+}
+
+@media (max-width: 900px) {
+  .window-bar-pill span {
+    display: none;
+  }
+  .window-bar-pill {
+    padding: 0 calc(4px * var(--chrome-scale));
+  }
+}
+
+/* Near the window's narrowest, the row keeps the document and the two toggles
+   that change it. The rest waits in the app menu, and the caption tightens as
+   Windows' own does in a small window. */
+@media (max-width: 640px) {
+  .window-bar {
+    gap: calc(2px * var(--chrome-scale));
+    padding-inline: calc(8px * var(--chrome-scale));
+  }
+  .window-bar-lead,
+  .window-bar-trail {
+    gap: calc(2px * var(--chrome-scale));
+  }
+  .window-bar-status :is(.word-count, .large-doc-badge),
+  .window-bar-export,
+  .window-bar-settings {
+    display: none;
+  }
+  .window-bar-tabs {
+    min-width: calc(88px * var(--chrome-scale));
+  }
+  .window-caption {
+    margin-right: calc(-8px * var(--chrome-scale));
+  }
+  .window-caption-button {
+    width: calc(36px * var(--chrome-scale));
+  }
 }
 
 /* The bar's own buttons - the app menu's at the start, the sidebar's beside
@@ -231,14 +336,15 @@
    reads as a different kind of thing from its neighbours. The sidebar's has
    a class of its own, so the AI button is the one .window-bar-toggle. */
 .window-bar-toggle,
+.window-bar-action,
 .window-bar-sidebar-toggle,
 .window-menu-button {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(22px * var(--chrome-scale));
-  height: calc(20px * var(--chrome-scale));
+  width: calc(26px * var(--chrome-scale));
+  height: calc(26px * var(--chrome-scale));
   padding: 0;
   border: none;
   border-radius: var(--shape-control);
@@ -250,6 +356,7 @@
 }
 
 .window-bar-toggle:hover,
+.window-bar-action:hover,
 .window-bar-sidebar-toggle:hover,
 .window-menu-button:hover,
 .window-bar-toggle-on {
@@ -257,8 +364,17 @@
   background: var(--ui-hover);
 }
 
+/* A mode that is on: the hover's fill, held, in the accent's colour - so the
+   row says which of its toggles is working. */
+.window-bar-action[aria-pressed="true"] {
+  opacity: 1;
+  background: var(--ui-hover);
+  color: var(--ui-accent);
+}
+
 /* Hover arrives in 80ms; turning on or off changes in 120ms. */
 .window-bar-toggle,
+.window-bar-action,
 .window-bar-sidebar-toggle,
 .window-menu-button {
   transition:
@@ -267,6 +383,7 @@
 }
 
 .window-bar-toggle:hover,
+.window-bar-action:hover,
 .window-bar-sidebar-toggle:hover,
 .window-menu-button:hover {
   transition-duration: var(--dur-instant);
@@ -321,13 +438,13 @@
    copy's fill and its right edge split the menu in two. */
 :root:not([data-window-chrome="mobile"], .zen)
   .app-shell:has(> .sidebar:not(.sidebar-collapsed))
-  .window-bar:has(> .window-menu-bar)::before {
+  .window-bar:has(.window-menu-bar)::before {
   display: none;
 }
 
 .sidebar-header {
   /* Clears the window bar floating over the top of the window. */
-  padding: 32px 8px 0;
+  padding: calc(var(--window-bar-height) + 4px * var(--chrome-scale, 1)) 8px 0;
   border-bottom: 1px solid var(--ui-border);
 }
 
@@ -338,7 +455,10 @@
   --header-height: calc(var(--window-bar-height) + 36px * var(--chrome-scale));
 }
 
-:root:not([data-window-chrome="mobile"]) :is(.sidebar-header, .tab-bar) {
+/* The bar in the window's top row is that row: it takes no height of its own
+   and clears nothing, so only the column's bars follow this. */
+:root:not([data-window-chrome="mobile"])
+  :is(.sidebar-header, .main-pane > .tab-bar) {
   box-sizing: border-box;
   height: var(--header-height);
 }

@@ -1126,3 +1126,108 @@ export function ResearchModeIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+// The window bar's view controls (WindowBar.tsx): the split, the source and
+// the immersive mode, one grid and weight with the rest of the set.
+
+/** Source and preview: a page in two columns, the writing side the narrower. */
+export function SplitViewIcon({ className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width="15"
+      height="15"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinejoin="round"
+    >
+      <rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.8" />
+      <path d="M6.4 2.6V13.4" />
+    </svg>
+  );
+}
+
+/** Source mode: the angle brackets and slash of markup. */
+export function SourceCodeIcon({ className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width="15"
+      height="15"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M5.6 4.4L2.2 8L5.6 11.6M10.4 4.4L13.8 8L10.4 11.6" />
+      <path d="M8.9 3.4L7.1 12.6" />
+    </svg>
+  );
+}
+
+/** Immersive mode: the four corners of a frame opening around the page. */
+export function ImmersiveIcon({ className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width="15"
+      height="15"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M5.8 2.4H3.6C2.94 2.4 2.4 2.94 2.4 3.6V5.8" />
+      <path d="M10.2 2.4H12.4C13.06 2.4 13.6 2.94 13.6 3.6V5.8" />
+      <path d="M13.6 10.2V12.4C13.6 13.06 13.06 13.6 12.4 13.6H10.2" />
+      <path d="M5.8 13.6H3.6C2.94 13.6 2.4 13.06 2.4 12.4V10.2" />
+    </svg>
+  );
+}
+
+/** Export: a document sent up out of its tray. */
+export function ExportIcon({ className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2.4 10.4V12.4C2.4 13.06 2.94 13.6 3.6 13.6H12.4C13.06 13.6 13.6 13.06 13.6 12.4V10.4" />
+      <path d="M8 10.4V2.4" />
+      <path d="M5.2 5.2L8 2.4L10.8 5.2" />
+    </svg>
+  );
+}
+
+/** Settings: a gear. The teeth cross the ring, or at 15px the whole thing
+ *  reads as a sun. */
+export function SettingsIcon({ className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width="15"
+      height="15"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+    >
+      <circle cx="8" cy="8" r="3.4" />
+      <path d="M11.4 8h2.1M8 4.6V2.5M4.6 8H2.5M8 11.4v2.1M10.4 10.4l1.5 1.5M10.4 5.6l1.5-1.5M5.6 5.6L4.1 4.1M5.6 10.4l-1.5 1.5" />
+    </svg>
+  );
+}

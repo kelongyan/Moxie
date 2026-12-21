@@ -222,7 +222,7 @@ test.describe("file name search", () => {
     await openFolderFromMenu(page, "/work/notes");
     await search(page).fill("chart");
     await results(page).first().click();
-    await expect(page.locator(".window-bar-title-text")).toHaveText(
+    await expect(page.locator(".tab-pill-active .tab-pill-title")).toHaveText(
       "chart.png",
     );
     await expect(page.locator(editor)).toContainText("not really a picture");

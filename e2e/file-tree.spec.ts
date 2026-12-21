@@ -123,7 +123,7 @@ test("New Document and New Folder are named in place: right-click, the toolbar, 
   await draft.press("Enter");
   await expect(row(page, "Chapter 1.md")).toBeVisible();
   // The new document opens.
-  await expect(page.locator(".window-bar-title-text")).toHaveText(
+  await expect(page.locator(".tab-pill-active .tab-pill-title")).toHaveText(
     "Chapter 1.md",
   );
 
@@ -196,7 +196,9 @@ test("Rename and Move to Trash from the right-click menu (#351)", async ({
     .getByRole("button", { name: "Rename" })
     .click();
   await expect(row(page, "Opening.md")).toBeVisible();
-  await expect(page.locator(".window-bar-title-text")).toHaveText("Opening.md");
+  await expect(page.locator(".tab-pill-active .tab-pill-title")).toHaveText(
+    "Opening.md",
+  );
   expect(await files(page)).toContain("/work/notes/Opening.md");
   expect(await files(page)).not.toContain("/work/notes/a.md");
 
@@ -340,7 +342,9 @@ test("a tree that follows the document says so, and Close Project closes the pro
   await page.getByRole("button", { name: "Close Project" }).click();
   // a.md was saved and inside the project: it closes, the window stays on
   // the start page.
-  await expect(page.locator(".window-bar-title-text")).not.toHaveText("a.md");
+  await expect(page.locator(".tab-pill-active .tab-pill-title")).not.toHaveText(
+    "a.md",
+  );
   await expect(page.getByRole("region", { name: "Start" })).toBeVisible();
 });
 
@@ -388,7 +392,9 @@ test("⌘/Ctrl-click on a file opens it in a new window, this one unchanged (#34
       ),
     )
     .toEqual(["/work/notes/b.md"]);
-  await expect(page.locator(".window-bar-title-text")).toHaveText("a.md");
+  await expect(page.locator(".tab-pill-active .tab-pill-title")).toHaveText(
+    "a.md",
+  );
 });
 
 test("a row dragged onto a folder moves into it, and its open tab follows", async ({
@@ -412,7 +418,9 @@ test("a row dragged onto a folder moves into it, and its open tab follows", asyn
   expect(await files(page)).not.toContain("/work/notes/a.md");
   // The drop isn't also a click: the open document is still a.md, now in
   // drafts, and saving writes it there.
-  await expect(page.locator(".window-bar-title-text")).toHaveText("a.md");
+  await expect(page.locator(".tab-pill-active .tab-pill-title")).toHaveText(
+    "a.md",
+  );
   await page.locator(editor).click();
   await page.keyboard.press(END);
   await page.keyboard.type(" moved");
@@ -502,7 +510,9 @@ test("Copy Path in the tree's and a tab's right-click menus and in File copies t
 
   // File > Copy Path: the document in front, b.md.
   await page.evaluate(() => Object.assign(window, { __copied: "" }));
-  await expect(page.locator(".window-bar-title-text")).toHaveText("b.md");
+  await expect(page.locator(".tab-pill-active .tab-pill-title")).toHaveText(
+    "b.md",
+  );
   // As the native menu sends it (Rust's menu.rs does for the drawn one).
   await emit(page, "menu-copy-path");
   await expect.poll(clipboard).toBe("/work/notes/b.md");
@@ -559,7 +569,9 @@ test("a preview tab is clicked back to and closed like any other", async ({
   await look.hover();
   await look.locator(".tab-pill-close").click();
   await expect(look).toHaveCount(0);
-  await expect(page.locator(".window-bar-title-text")).toHaveText("a.md");
+  await expect(page.locator(".tab-pill-active .tab-pill-title")).toHaveText(
+    "a.md",
+  );
 });
 
 test("two quick clicks on a folder's arrow fold and unfold it; a double click past it goes in", async ({

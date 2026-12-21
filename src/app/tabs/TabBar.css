@@ -1,21 +1,50 @@
-/* padding-top clears the floating window bar, or its drag region would
-   swallow clicks meant for the tabs. */
+/* The bar of documents. Where it stands decides its room: below the window
+   bar (a column's own row) or inside it (the window's top row). */
 .tab-bar {
   /* The offset parent a closed tab's last look is left in. */
   position: relative;
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 32px 8px 4px;
   overflow-x: auto;
   /* A scrollbar would make the bar taller than its neighbours' rows; it
      scrolls by trackpad or wheel all the same. */
   scrollbar-width: none;
-  border-bottom: 1px solid var(--ui-border);
   flex-shrink: 0;
   /* Tab drags must never read as a text selection. */
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Below the window bar: its padding-top clears the floating bar, or the bar's
+   drag region would swallow clicks meant for the tabs, and its underside ends
+   on the sidebar header's line. */
+.main-pane > .tab-bar {
+  padding: calc(var(--window-bar-height) + 4px * var(--chrome-scale, 1)) 8px 4px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+/* In the window bar, the way Blue Editor's is: the pills are the row, so the
+   page starts right under it. It shrinks to what the row has left and scrolls
+   the rest. */
+.window-bar-tabs {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 100%;
+  gap: calc(4px * var(--chrome-scale));
+  padding: 0 calc(2px * var(--chrome-scale));
+}
+
+.window-bar-tabs .tab-pill {
+  height: calc(28px * var(--chrome-scale));
+  padding: 0 calc(8px * var(--chrome-scale));
+  gap: calc(4px * var(--chrome-scale));
+}
+
+.window-bar-tabs .tab-bar-add {
+  width: calc(24px * var(--chrome-scale));
+  height: calc(28px * var(--chrome-scale));
+  padding: 0;
 }
 
 .tab-bar::-webkit-scrollbar {

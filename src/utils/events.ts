@@ -90,6 +90,14 @@ export interface OpenFileInTab {
 /** Zen mode turned on/off (detail: boolean). */
 export const ZEN_MODE_EVENT = "moxie:zen-mode";
 
+/** Immersive mode turned on/off (detail: boolean): the window full screen
+ * with its chrome stepped back. */
+export const IMMERSIVE_MODE_EVENT = "moxie:immersive-mode";
+
+/** View › Immersive Mode, the menu's way in and out of it: the window that
+ * owns the mode answers it (app/useImmersiveMode.ts). */
+export const TOGGLE_IMMERSIVE_EVENT = "moxie:toggle-immersive";
+
 /** A file was written from inside the window, not by its tab's save
  *  (detail: its path); open tabs of it check the disk. */
 export const FILE_WRITTEN_EVENT = "moxie:file-written";
