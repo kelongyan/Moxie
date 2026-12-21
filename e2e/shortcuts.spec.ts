@@ -96,7 +96,9 @@ test("Ctrl+2 makes a paragraph a heading 2 out of the box, as the Format menu sa
   // With the caret in it, the heading shows its "## " mark.
   await expect(editor(page).locator("h2")).toContainText("A line of text");
 
-  await page.locator(".window-menu-button").click();
+  await page.locator(".window-bar-more").click();
+  // The Format group holds them.
+  await page.getByRole("menuitem", { name: "Edit" }).hover();
   await page.getByRole("menuitem", { name: "Format" }).hover();
   for (const level of [1, 2, 6])
     await expect(

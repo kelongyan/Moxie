@@ -202,9 +202,7 @@
    room the editor makes or takes back beside it, so the title follows that
    move on the page's own spring, as the text it names does. The fade stays
    for zen, which takes the title out of clicks and fades it back in. */
-:root:not([data-window-chrome="mobile"], .zen)
-  .window-bar:not(:has(.window-menu-bar))
-  .window-bar-title {
+:root:not([data-window-chrome="mobile"], .zen) .window-bar .window-bar-title {
   translate: var(--window-bar-title-slide, 0px);
   transform: translateX(calc(-50% + var(--window-bar-title-shift, 0px)));
   transition:
@@ -258,6 +256,12 @@
   pointer-events: auto;
 }
 
+/* The last button's anchor: the overflow menu hangs from it. `contents`
+   keeps the button a direct flex item of the row. */
+.window-bar-more-anchor {
+  display: contents;
+}
+
 /* Near the window's narrowest, the row keeps the document and the two toggles
    that change it. The rest waits in the app menu, and the caption tightens as
    Windows' own does in a small window. */
@@ -271,10 +275,10 @@
     gap: calc(2px * var(--chrome-scale));
   }
   .window-bar-status :is(.word-count, .large-doc-badge),
-  .window-bar-export,
-  .window-bar-settings {
+  .window-bar-export {
     display: none;
   }
+  /* The overflow menu stays: it is the only way into the app's commands. */
   .window-bar-tabs {
     min-width: calc(88px * var(--chrome-scale));
   }
@@ -386,15 +390,6 @@
     transform var(--dur-slow) var(--ease-spring),
     opacity var(--dur-slow) var(--ease-out),
     visibility 0s;
-}
-
-/* The menu bar's titles run the width of the row, so the sidebar's fill stops
-   at the bar's underside instead of running up through them: otherwise the
-   copy's fill and its right edge split the menu in two. */
-:root:not([data-window-chrome="mobile"], .zen)
-  .app-shell:has(> .sidebar:not(.sidebar-collapsed))
-  .window-bar:has(.window-menu-bar)::before {
-  display: none;
 }
 
 .sidebar-header {

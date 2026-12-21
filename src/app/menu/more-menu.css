@@ -1,0 +1,60 @@
+/* The window bar's overflow menu: the app menu's rows in one searchable
+   panel, with the groups named. It stands where the menu button was. */
+
+.more-menu {
+  position: fixed;
+  z-index: var(--z-menu);
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  max-width: 320px;
+  max-height: min(78vh, 560px);
+  padding: 4px;
+}
+
+/* The search box at the head of the panel: it is sticky, so a long list
+   keeps it in sight. */
+.more-menu-search {
+  flex-shrink: 0;
+  padding: 4px 4px 8px;
+  border-bottom: 1px solid var(--ui-border);
+  margin-bottom: 4px;
+}
+
+.more-menu-input {
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--shape-control);
+  background: var(--ui-subtle);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: var(--text-body);
+}
+
+.more-menu-input:focus {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -1px;
+}
+
+/* The list below it scrolls; the panel's own height is the limit. */
+.more-menu-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+/* A group's name: quiet, and the rows under it are the point. */
+.app-menu-heading {
+  padding: 8px 8px 2px;
+  color: var(--ui-muted);
+  font-size: var(--text-footnote);
+  user-select: none;
+}
+
+/* The first heading has no room above it: the panel's own padding is
+   enough. */
+.more-menu-list > .app-menu-heading:first-child {
+  padding-top: 4px;
+}

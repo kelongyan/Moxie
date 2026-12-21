@@ -36,7 +36,7 @@ async function look(page: Page, selector: string) {
   });
 }
 
-test("the toggle opens and closes the sidebar, beside the menu button", async ({
+test("the toggle opens and closes the sidebar, at the row's start", async ({
   page,
 }) => {
   await openApp(page, { settings: { language: "en" } });
@@ -44,13 +44,11 @@ test("the toggle opens and closes the sidebar, beside the menu button", async ({
   await expect(button).toHaveAccessibleDescription(/^Sidebar \(.+\\\)$/);
   // A first launch opens with the sidebar closed.
   await expect(button).toHaveAttribute("aria-pressed", "false");
-  const menu = page.locator(".window-menu-button");
-  if ((await menu.count()) > 0) {
-    const menuBox = (await menu.boundingBox())!;
-    const box = (await button.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(menuBox.x + menuBox.width);
-    expect(box.x - (menuBox.x + menuBox.width)).toBeLessThan(8);
-  }
+  // The menu button is gone; the toggle is the row's first control.
+  await expect(page.locator(".window-menu-button")).toHaveCount(0);
+  const bar = (await page.locator(".window-bar").boundingBox())!;
+  const box = (await button.boundingBox())!;
+  expect(box.x - bar.x).toBeLessThan(24);
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(sidebar)).toBeVisible();
@@ -286,20 +284,20 @@ test.describe("on a Mac", () => {
 });
 
 test(
-  "the menu button is the sidebar toggle's twin, hover and all",
+  "the overflow button is the sidebar toggle's twin, hover and all",
   { tag: "@perf" },
   async ({ page }) => {
     await openApp(page, { settings: { language: "en" } });
     const toggle = ".window-bar-sidebar-toggle";
-    const menu = ".window-menu-button";
+    const more = ".window-bar-more";
 
-    // At rest: the menu button takes the bar's own controls' box, rounding,
-    // dimming and transition, not the caption buttons' full-height, square
-    // one (window-bar.css, window-controls.css).
-    expect(await look(page, toggle)).toEqual(await look(page, menu));
+    // At rest: both take the bar's own controls' box, rounding, dimming and
+    // transition, not the caption buttons' full-height, square one
+    // (window-bar.css, window-controls.css).
+    expect(await look(page, toggle)).toEqual(await look(page, more));
 
     const lit = [];
-    for (const selector of [toggle, menu]) {
+    for (const selector of [toggle, more]) {
       await page.locator(selector).hover();
       // Past the 80ms hover transition, and short of the tooltip's 400ms.
       await page.waitForTimeout(250);

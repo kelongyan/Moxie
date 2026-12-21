@@ -1211,23 +1211,3 @@ export function ExportIcon({ className }: IconProps) {
     </svg>
   );
 }
-
-/** Settings: a gear. The teeth cross the ring, or at 15px the whole thing
- *  reads as a sun. */
-export function SettingsIcon({ className }: IconProps) {
-  return (
-    <svg
-      className={className}
-      width="15"
-      height="15"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.2"
-      strokeLinecap="round"
-    >
-      <circle cx="8" cy="8" r="3.4" />
-      <path d="M11.4 8h2.1M8 4.6V2.5M4.6 8H2.5M8 11.4v2.1M10.4 10.4l1.5 1.5M10.4 5.6l1.5-1.5M5.6 5.6L4.1 4.1M5.6 10.4l-1.5 1.5" />
-    </svg>
-  );
-}

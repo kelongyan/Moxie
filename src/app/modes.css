@@ -122,12 +122,14 @@
     .window-bar-status,
     .window-bar-lock,
     .window-bar-source,
-    .window-bar-export,
-    .window-bar-settings
+    .window-bar-export
   ),
 .immersive .window-bar-tabs :is(.tab-pill:not(.tab-pill-active), .tab-bar-add) {
   display: none;
 }
+
+/* The overflow menu stays in immersive mode: it is where the way out of it
+   is. */
 
 /* The row's quiet: what is left reads as a margin note, and comes fully back
    when the pointer asks for it. */

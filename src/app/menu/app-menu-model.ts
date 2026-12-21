@@ -392,30 +392,6 @@ export function buildAppMenu(
   ];
 }
 
-/** One of the menu bar's titles and the list it opens. */
-export interface MenuBarSection {
-  label: string;
-  items: MenuNode[];
-}
-
-/**
- * The menu as a bar of titles. Entries without a submenu (Settings…, Exit)
- * go to the end of File, as in a Windows app.
- */
-export function menuBarSections(menu: MenuNode[]): MenuBarSection[] {
-  const sections: MenuBarSection[] = [];
-  const loose: MenuNode[] = [];
-  for (const node of menu) {
-    if (node === "separator") continue;
-    if (node.submenu) sections.push({ label: node.label, items: node.submenu });
-    else loose.push(node);
-  }
-  const [first] = sections;
-  if (first && loose.length)
-    first.items = [...first.items, "separator", ...loose];
-  return sections;
-}
-
 /**
  * The iPhone's menu: one flat list, with only what a phone needs.
  */

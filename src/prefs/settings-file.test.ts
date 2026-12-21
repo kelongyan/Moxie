@@ -15,6 +15,7 @@ describe("the settings file", () => {
       plugins: { example: { enabled: true } },
       commandShortcuts: { example: "mod+k" },
       creations: [{ kind: "skill", id: "old" }],
+      menuBarShown: true,
     };
     const backup = JSON.stringify({
       format: "moxie-settings",
