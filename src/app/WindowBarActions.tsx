@@ -137,7 +137,7 @@ export function WindowBarActions({
       <Tooltip text={t.menuExport}>
         <button
           type="button"
-          className="window-bar-pill window-bar-export"
+          className="window-bar-action window-bar-export"
           aria-haspopup="menu"
           aria-expanded={exporting !== null}
           aria-label={t.menuExport}
@@ -148,7 +148,6 @@ export function WindowBarActions({
           }}
         >
           <ExportIcon />
-          <span>{t.menuExport}</span>
         </button>
       </Tooltip>
       <Presence show={exporting !== null} exitMs={120}>
