@@ -63,8 +63,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       { tag: "@perf" },
       async ({ page }) => {
         await openApp(page, { animations: true });
-        await page.locator(".window-menu-button").click();
-        const menu = page.locator(".app-menu-list");
+        await page.locator(".window-bar-more").click();
+        const menu = page.locator(".more-menu-list");
         await expect(menu).toBeVisible();
         await settled(menu);
         await expect(menu).toHaveCSS("opacity", "1");
@@ -307,8 +307,8 @@ test.describe("reduced motion", () => {
       ).toBe("0px");
 
       // A menu fades in where it rests: no frame of its entrance is scaled.
-      const sampling = sampleTransforms(page, ".app-menu-list");
-      await page.locator(".window-menu-button").click();
+      const sampling = sampleTransforms(page, ".more-menu-list");
+      await page.locator(".window-bar-more").click();
       const menuFrames = await sampling;
       expect(menuFrames.length).toBeGreaterThan(0);
       expect(menuFrames.filter((t) => !IDENTITY.has(t))).toEqual([]);

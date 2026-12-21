@@ -38,6 +38,7 @@ export function withoutRetiredSettings(raw: Raw | Settings): Raw {
   delete current.creations;
   delete current.updateChannel;
   delete current.updateSource;
+  delete current.menuBarShown;
   return current;
 }
 

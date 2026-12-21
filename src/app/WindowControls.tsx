@@ -35,7 +35,7 @@ export function AppMenuButton({ checks }: { checks?: MenuChecks } = {}) {
     anchor !== null,
   );
 
-  // Where the menu bar went with the OS frame, and the iPhone.
+  // The iPhone's menu button; a Mac's own menu bar leaves it out.
   if (!appDrawsWindowFrame && !isIOSApp) return null;
 
   return (

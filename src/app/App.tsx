@@ -9,7 +9,7 @@ import { usePhoneLayout } from "../ui/usePhoneLayout";
 import { useSettings } from "../prefs/SettingsContext";
 import { formatCombo } from "../utils/shortcuts";
 import { fixedShortcutGroups } from "./fixed-shortcuts";
-import { appDrawsWindowFrame, platformName } from "../platform/window-chrome";
+import { platformName } from "../platform/window-chrome";
 import { Presence } from "../ui/usePresence";
 import { FlipOnChange } from "../ui/flip";
 import { AgentPanelProvider } from "../ai/chat/panel/agent-panel";
@@ -85,15 +85,12 @@ function App() {
     wiring.close;
   // Blue's one row: while the window shows a single column of documents, its
   // tabs live in the top row and the page starts under it. A pane split gives
-  // every pane its own bar, a menu bar in the row leaves it no room for pills,
-  // and a phone keeps its own title row.
-  const menuBar = appDrawsWindowFrame && settings.menuBarShown;
-  const tabsInBar = !isIOSApp && !phone && !split && !menuBar;
-  // The bar's view controls, where the row has room for them: they repeat
-  // View and File items, so a row that already carries the menu bar's titles
-  // doesn't carry them too.
+  // every pane its own bar, and a phone keeps its own title row.
+  const tabsInBar = !isIOSApp && !phone && !split;
+  // The bar's view controls, where the row has room for them: the same
+  // commands View and File carry, one click away.
   const view =
-    isIOSApp || phone || menuBar
+    isIOSApp || phone
       ? null
       : {
           sourceMode: !!activeTab.sourceMode && !activeTab.splitView,
@@ -102,11 +99,10 @@ function App() {
           sourceShortcut: formatCombo(settings.shortcuts.toggleSourceMode),
           splitShortcut: formatCombo(settings.shortcuts.toggleSplitView),
           immersiveShortcut: formatCombo(settings.shortcuts.toggleImmersive),
-          settingsShortcut: formatCombo("mod+,"),
+          checks: menuChecks,
           onToggleSource: toggleSourceMode,
           onToggleSplit: toggleSplitView,
           onToggleImmersive: toggleImmersive,
-          onOpenSettings: settingsOpening.openSettings,
         };
   return (
     <AgentPanelProvider

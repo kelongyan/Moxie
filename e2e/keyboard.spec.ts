@@ -169,13 +169,13 @@ test("Escape closes the window menu, and the focus goes back", async ({
 }) => {
   test.skip(process.platform === "darwin", "a Mac's menu bar is native");
   await open(page);
-  await page.locator(".window-menu-button").focus();
+  await page.locator(".window-bar-more").focus();
   await page.keyboard.press("Enter");
-  // The menu takes the focus, for the arrow keys.
-  await expect(page.getByRole("menuitem").first()).toBeFocused();
+  // The menu takes the focus, in its search box, so typing finds a command.
+  await expect(page.locator(".more-menu-input")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
-  await expect(page.locator(".window-menu-button")).toBeFocused();
+  await expect(page.locator(".window-bar-more")).toBeFocused();
 });
 
 test("Escape closes the topmost thing in Settings, and the focus goes back", async ({

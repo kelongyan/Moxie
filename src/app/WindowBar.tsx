@@ -4,8 +4,6 @@ import { WindowCaptionButtons } from "../ui/WindowCaptionButtons";
 import type { MenuChecks } from "./menu/app-menu-model";
 import { AppMenuButton } from "./WindowControls";
 import { WindowBarActions } from "./WindowBarActions";
-import { MenuBar } from "./menu/MenuBar";
-import { appDrawsWindowFrame } from "../platform/window-chrome";
 import { Tooltip } from "../ui/Tooltip";
 import { MoxieAiButton } from "../ai/MoxieAiSwitch";
 import { isIOSApp } from "../platform/capabilities";
@@ -23,9 +21,10 @@ import { usePageSwipe } from "../mobile/usePageSwipe";
  * dragging the window.
  *
  * It is a real layout row (an overlay title bar hides the native drag area).
- * Where the OS draws no frame it is also the caption and the app menu, and
- * while the window shows one column of documents its tabs live here too
- * (`tabs`), so the page starts right underneath them.
+ * Where the OS draws no frame it is also the caption, and the app's own
+ * commands open from the overflow menu at its end; while the window shows
+ * one column of documents its tabs live here too (`tabs`), so the page
+ * starts right underneath them.
  */
 export function WindowBar({
   menuChecks,
@@ -65,13 +64,12 @@ export function WindowBar({
    *  it. Left out while a pane split gives every pane its bar, and on a
    *  phone. */
   tabs?: ReactNode;
-  /** The split, immersive, source, export and settings buttons; null where
-   *  the row has no room for them. */
+  /** The split, immersive, source and export buttons and the overflow menu;
+   *  null where the row has no room for them. */
   view?: ComponentProps<typeof WindowBarActions> | null;
 }) {
   const { t, settings } = useSettings();
   useFullscreenMark();
-  const menuBar = appDrawsWindowFrame && settings.menuBarShown;
   // A phone switches between the document and Moxie AI as two pages: the
   // capsule takes the AI button's place, and the word count goes into the
   // menu to leave the row to the title.
@@ -108,21 +106,14 @@ export function WindowBar({
       </div>
       <header className="window-bar" data-tauri-drag-region>
         <div className="window-bar-lead" data-tauri-drag-region>
-          {menuBar ? (
-            <>
-              <MenuBar checks={menuChecks} />
-              {/* For a window too narrow for the titles. */}
-              <span className="window-menu-fallback">
-                <AppMenuButton checks={menuChecks} />
-              </span>
-            </>
-          ) : (
+          {/* The phone has no other way into the menu: it keeps the button. */}
+          {isIOSApp && (
             <AppMenuButton
               checks={pages ? { ...menuChecks, words } : menuChecks}
             />
           )}
           {/* The iPhone and the iPad open the sidebar from their own bar. */}
-          {!isIOSApp && !menuBar && (
+          {!isIOSApp && (
             <Tooltip text={`${t.menuToggleSidebar} (${sidebarShortcut})`}>
               <button
                 type="button"

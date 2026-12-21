@@ -150,9 +150,6 @@ export interface Settings {
   /** How an image on a line of its own sits. Display only: the file is
    *  not changed. */
   imageAlign: ImageAlign;
-  /// Windows and Linux: the menus along the app-drawn window bar instead of
-  /// behind ☰. On, the bar has no sidebar button.
-  menuBarShown: boolean;
   /// ![[note]] embeds drawn in full, or folded to a card each until opened.
   embedDisplay: EmbedDisplay;
   /// Typing "*", "**", "~~", "==" or "`" puts the closing mark in at once. Off,
@@ -289,7 +286,6 @@ export const DEFAULT_SETTINGS: Settings = {
   zenMode: false,
   contentWidth: "auto",
   imageAlign: "center",
-  menuBarShown: false,
   embedDisplay: "expand",
   autoCloseMarks: true,
   autoCloseBrackets: true,

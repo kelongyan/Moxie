@@ -116,8 +116,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.locator(".tab-pill")).toHaveCount(2);
       await scan(page, `editor ${colorScheme}`);
 
-      await page.locator(".window-menu-button").click();
-      await expect(page.locator(".app-menu-list")).toBeVisible();
+      await page.locator(".window-bar-more").click();
+      await expect(page.locator(".more-menu-list")).toBeVisible();
       await scan(page, `app menu ${colorScheme}`);
       await page.keyboard.press("Escape");
 

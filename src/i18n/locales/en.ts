@@ -1035,9 +1035,13 @@ Both are sent; where they disagree, the project's win.
   chatCollapseInline: "Collapse answer",
   chatNewConversation: "New conversation",
   appMenu: "Menu",
-  menuBarLabel: "Show the menu bar",
-  menuBarHelp:
-    "File, Edit, View and the rest along the title bar, instead of behind ☰. The sidebar button makes room for them: the sidebar is in View, and has its shortcut.",
+  moreMenu: "More",
+  moreGroupCreate: "New and open",
+  moreGroupSave: "Save and export",
+  moreGroupEdit: "Edit",
+  moreGroupApp: "App",
+  moreGroupLayout: "Window layout",
+  moreMenuSearchPlaceholder: "Search commands…",
   // The app menu. The menu ids are the contract; these are only labels.
   menuFile: "File",
   menuEdit: "Edit",

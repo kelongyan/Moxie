@@ -27,7 +27,6 @@ import { ImageStorageSection } from "../sections/images";
 import { ExportFileRow } from "../sections/export-files";
 import { PandocArgsRows } from "../sections/pandoc-args";
 import { Select } from "../../ui/Select";
-import { appDrawsWindowFrame } from "../../platform/window-chrome";
 import { canExportPdf, canExportWithPandoc } from "../../platform/capabilities";
 import { isMacPlatform } from "../../platform/os";
 
@@ -86,14 +85,6 @@ export function EditorPage({
               ))}
             </Select>
           </SettingRow>
-        )}
-        {appDrawsWindowFrame && (
-          <ToggleRow
-            label={t.menuBarLabel}
-            help={t.menuBarHelp}
-            checked={settings.menuBarShown}
-            onChange={(on) => setSettings({ menuBarShown: on })}
-          />
         )}
       </SettingsGroup>
       {/* One view for every document in every window. */}
