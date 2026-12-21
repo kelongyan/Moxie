@@ -258,51 +258,6 @@
   pointer-events: auto;
 }
 
-/* A pill: the icon and the word, so the row says what it does. Narrow
-    windows keep the icon alone, as every other bar does. */
-.window-bar-pill {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: calc(4px * var(--chrome-scale));
-  height: calc(26px * var(--chrome-scale));
-  padding: 0 calc(8px * var(--chrome-scale));
-  border: none;
-  border-radius: var(--shape-control);
-  corner-shape: round;
-  background: none;
-  /* The quiet colour rather than a dimmed one: this is text, and it has to
-     read at every theme's contrast. */
-  color: var(--ui-muted);
-  font: inherit;
-  font-size: var(--text-secondary);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard);
-}
-
-.window-bar-pill:hover {
-  color: var(--ui-text);
-  background: var(--ui-hover);
-}
-
-/* On, it keeps the accent and the fill as long as the mode does. */
-.window-bar-pill[aria-pressed="true"] {
-  color: var(--ui-accent);
-  background: var(--ui-hover);
-}
-
-@media (max-width: 900px) {
-  .window-bar-pill span {
-    display: none;
-  }
-  .window-bar-pill {
-    padding: 0 calc(4px * var(--chrome-scale));
-  }
-}
-
 /* Near the window's narrowest, the row keeps the document and the two toggles
    that change it. The rest waits in the app menu, and the caption tightens as
    Windows' own does in a small window. */
