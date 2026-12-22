@@ -425,7 +425,8 @@ export function HistoryIcon({ className }: IconProps) {
   );
 }
 
-/** "More actions" on a row (the iPhone document list). */
+/** "More actions" on a row or bar. Three round dots on the icon set's
+ *  stroke weight, so they stay crisp beside the line icons. */
 export function MoreIcon({ className }: IconProps) {
   return (
     <svg
@@ -433,11 +434,36 @@ export function MoreIcon({ className }: IconProps) {
       width="16"
       height="16"
       viewBox="0 0 16 16"
-      fill="currentColor"
+      fill="none"
     >
-      <circle cx="3.5" cy="8" r="1.3" />
-      <circle cx="8" cy="8" r="1.3" />
-      <circle cx="12.5" cy="8" r="1.3" />
+      <path
+        d="M3.5 8h.01M8 8h.01M12.5 8h.01"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** The window bar's application menu: three lines, the set's 1.4 stroke. */
+export function MenuIcon({ className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+    >
+      <path
+        d="M3 4h10M3 8h10M3 12h10"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

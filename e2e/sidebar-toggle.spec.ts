@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { emit, openApp } from "./helpers";
 
 /**
- * The window bar's sidebar toggle: the row's first control, which belongs to
- * the bar, so the sidebar's slide never moves it.
+ * The window bar's sidebar toggle: beside the menu button at the row's
+ * start, which belongs to the bar, so the sidebar's slide never moves it.
  */
 
 const toggle = '.window-bar [aria-label="Sidebar"]';
@@ -44,11 +44,14 @@ test("the toggle opens and closes the sidebar, at the row's start", async ({
   await expect(button).toHaveAccessibleDescription(/^Sidebar \(.+\\\)$/);
   // A first launch opens with the sidebar closed.
   await expect(button).toHaveAttribute("aria-pressed", "false");
-  // The menu button is gone; the toggle is the row's first control.
+  // The old hamburger is gone; the menu button leads the row and the toggle
+  // follows it.
   await expect(page.locator(".window-menu-button")).toHaveCount(0);
   const bar = (await page.locator(".window-bar").boundingBox())!;
+  const more = (await page.locator(".window-bar-more").boundingBox())!;
   const box = (await button.boundingBox())!;
-  expect(box.x - bar.x).toBeLessThan(24);
+  expect(more.x - bar.x).toBeLessThan(24);
+  expect(box.x - (more.x + more.width)).toBeLessThan(8);
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(sidebar)).toBeVisible();
@@ -243,16 +246,18 @@ test.describe("on a Mac", () => {
     page,
   }) => {
     await openApp(page, { settings: { language: "en" } });
-    // The Mac app uses the system's menu bar, so no menu button in the row.
+    // The Mac app draws the system's frame: the menu button at the row's
+    // start clears the traffic lights, and in full screen takes their corner.
+    const menu = ".window-bar-more";
     await page.evaluate(() => {
       document.documentElement.dataset.windowChrome = "native";
       document.querySelector(".window-menu-button")?.remove();
     });
-    expect(await left(page, toggle)).toBeGreaterThanOrEqual(76);
+    expect(await left(page, menu)).toBeGreaterThanOrEqual(76);
     await page.evaluate(() => {
       document.documentElement.dataset.windowFullscreen = "";
     });
-    expect(await left(page, toggle)).toBeLessThan(16);
+    expect(await left(page, menu)).toBeLessThan(16);
   });
 
   test(
@@ -274,7 +279,7 @@ test.describe("on a Mac", () => {
           seen.push(Math.round(button.getBoundingClientRect().left));
         }
         return seen;
-      }, toggle);
+      }, ".window-bar-more");
       // The next frame already has it there: no slide that never kept pace
       // with the window's own animation.
       expect(frames[0]).toBeLessThan(16);

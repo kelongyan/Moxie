@@ -6,12 +6,7 @@ import {
   formatEntries,
   recentEntries,
 } from "./app-menu-sections";
-import type {
-  MenuChecks,
-  MenuEntry,
-  MenuNode,
-  RecentLists,
-} from "./app-menu-model";
+import type { MenuChecks, MenuNode, RecentLists } from "./app-menu-model";
 
 /**
  * The window bar's overflow menu, as its own model: the app's commands
@@ -340,15 +335,4 @@ export function buildMoreMenu(
       ],
     },
   ];
-}
-
-/**
- * The groups as the rows the panel draws: each group's name is a row that
- * opens it, so the panel is one level deep and the groups beside it.
- */
-export function moreMenuRows(groups: MoreGroup[]): MenuEntry[] {
-  return groups.map((group) => ({
-    label: group.label,
-    submenu: group.rows,
-  }));
 }

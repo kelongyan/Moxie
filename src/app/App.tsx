@@ -99,7 +99,6 @@ function App() {
           sourceShortcut: formatCombo(settings.shortcuts.toggleSourceMode),
           splitShortcut: formatCombo(settings.shortcuts.toggleSplitView),
           immersiveShortcut: formatCombo(settings.shortcuts.toggleImmersive),
-          checks: menuChecks,
           onToggleSource: toggleSourceMode,
           onToggleSplit: toggleSplitView,
           onToggleImmersive: toggleImmersive,

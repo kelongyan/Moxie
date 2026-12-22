@@ -123,13 +123,14 @@
   padding-left: 12px;
 }
 
-/* The row's first control: the sidebar's toggle. */
+/* The row's sidebar control, just after the menu's button. */
 .window-bar-sidebar-toggle {
   flex-shrink: 0;
 }
 
 .window-menu-anchor + .window-bar-sidebar-toggle,
-.window-menu-button + .window-bar-sidebar-toggle {
+.window-menu-button + .window-bar-sidebar-toggle,
+.window-bar-more-anchor + .window-bar-sidebar-toggle {
   margin-left: 2px;
 }
 
@@ -247,7 +248,7 @@
 }
 
 /* The bar's view controls, in the order the row reads: split, immersive,
-    source, export, settings. Unlike the readouts they take clicks. */
+    source, export. Unlike the readouts they take clicks. */
 .window-bar-actions {
   display: flex;
   align-items: center;
@@ -256,7 +257,7 @@
   pointer-events: auto;
 }
 
-/* The last button's anchor: the overflow menu hangs from it. `contents`
+/* The menu button's anchor: the command card hangs from it. `contents`
    keeps the button a direct flex item of the row. */
 .window-bar-more-anchor {
   display: contents;
@@ -290,8 +291,8 @@
   }
 }
 
-/* The bar's own buttons - the app menu's at the start, the sidebar's beside
-   it, Moxie AI's in the status group: one size, shape and hover, so none
+/* The bar's own buttons - the menu's at the start, the sidebar's beside it,
+   Moxie AI's in the status group: one size, shape and hover, so none
    reads as a different kind of thing from its neighbours. The sidebar's has
    a class of its own, so the AI button is the one .window-bar-toggle. */
 .window-bar-toggle,
@@ -329,6 +330,12 @@
   opacity: 1;
   background: var(--ui-hover);
   color: var(--ui-accent);
+}
+
+/* A button whose menu is open stays lit while it is open. */
+.window-bar-action[aria-expanded="true"] {
+  opacity: 1;
+  background: var(--ui-hover);
 }
 
 /* Hover arrives in 80ms; turning on or off changes in 120ms. */
