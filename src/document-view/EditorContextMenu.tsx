@@ -34,7 +34,6 @@ export function EditorContextMenu({
   run,
   t,
   settings,
-  inTour,
   openAgentConversation,
   illustrateParagraph,
   triggerCompletion,
@@ -49,8 +48,6 @@ export function EditorContextMenu({
   run: EditorRunner;
   t: Strings;
   settings: Settings;
-  /** This is the tour's practice tab. */
-  inTour: boolean;
   openAgentConversation: () => void;
   /** Asks Moxie AI for a picture for the paragraph. */
   illustrateParagraph: (at: { x: number; y: number }) => void;
@@ -94,10 +91,9 @@ export function EditorContextMenu({
                     ]
                   : [],
               // Each AI item only while its feature is on, and none while
-              // Moxie AI is off. The tour's practice tab always offers Ask
-              // AI so its lessons work.
+              // Moxie AI is off.
               aiItems: [
-                ...(aiFeatures(settings, inTour).chat && !menu.phone
+                ...(aiFeatures(settings).chat && !menu.phone
                   ? [{ label: t.askAi, onSelect: openAgentConversation }]
                   : []),
                 // A picture costs money: offered only while there is an

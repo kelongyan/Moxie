@@ -89,16 +89,8 @@ const MAC_EDIT_ITEMS: [(&str, &str, &str); 3] = [
     ("select-all", "Select All", "CmdOrCtrl+A"),
 ];
 const NEW_WINDOW_ID: &str = "new-window";
-/// Help menu ids carry the bundled doc they open: "help-doc:<doc>".
-const HELP_DOC_PREFIX: &str = "help-doc:";
-/// Help > Join the Community, in the UI's language (the focused window knows it).
-const COMMUNITY_ID: &str = "help-community";
-/// Help > Report a Problem, the window's own dialog.
-const REPORT_ID: &str = "help-report";
 /// Moxie > Check for Updates… (macOS): Settings › About, checking.
 const UPDATES_ID: &str = "check-updates";
-/// Help > Online Tutorials, opened the same way as Join the Community.
-const TUTORIALS_ID: &str = "help-tutorials";
 /// Format menu ids carry the block kind to insert: "insert-block:<kind>".
 const INSERT_BLOCK_PREFIX: &str = "insert-block:";
 /// Format > Highlight, Strikethrough and Inline Code, each sent as the inline
@@ -429,41 +421,8 @@ fn dispatch(app_handle: &tauri::AppHandle, id: &str) {
         }
     } else if id == NEW_WINDOW_ID {
         let _ = crate::editor_windows::open_new_window(app_handle);
-    } else if id == COMMUNITY_ID {
-        // A window knows the UI's language; with none open (macOS keeps
-        // running after the last one closes), the site picks it.
-        if let Some(label) = focused_editor_window(app_handle) {
-            let _ = app_handle.emit_to(
-                EventTarget::webview_window(&label),
-                "menu-open-community",
-                (),
-            );
-        } else {
-            let _ = commands::links::open_community(app_handle, None);
-        }
-    } else if id == REPORT_ID {
-        emit_to_focused(app_handle, "menu-help-report");
     } else if id == UPDATES_ID {
         emit_to_focused(app_handle, "menu-check-updates");
-    } else if id == TUTORIALS_ID {
-        if let Some(label) = focused_editor_window(app_handle) {
-            let _ = app_handle.emit_to(
-                EventTarget::webview_window(&label),
-                "menu-open-tutorials",
-                (),
-            );
-        } else {
-            let _ = commands::links::open_tutorials(app_handle, None, None);
-        }
-    } else if let Some(doc) = id.strip_prefix(HELP_DOC_PREFIX) {
-        // A help doc opens as a tab in the focused window; with none, a fresh
-        // window drains the pending doc on mount.
-        if let Some(label) = focused_editor_window(app_handle) {
-            let _ = app_handle.emit_to(EventTarget::webview_window(&label), "menu-open-help", doc);
-        } else {
-            *crate::PENDING_SHOW_HELP.lock().unwrap() = Some(doc.to_string());
-            let _ = crate::editor_windows::open_new_window(app_handle);
-        }
     }
 }
 

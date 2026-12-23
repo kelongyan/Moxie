@@ -1,18 +1,16 @@
 import { useEditorPane, useReviewBar } from "./useReviewBar";
 import { useIllustrateParagraph } from "./useIllustrateParagraph";
 import { usePaperWriter } from "./usePaperWriter";
-import { useTourSignals } from "./useTourSignals";
 import type { EditorSetup } from "./useEditorSetup";
 import type { EditorChat } from "./useEditorChat";
 import { useRevisionAnnouncements } from "../ai/revision/useRevisionAnnouncements";
 import { useReviewNotes } from "../ai/margin/useReviewNotes";
 import type { Settings } from "../prefs/SettingsContext";
 import type { Strings } from "../i18n/strings";
-import type { TourAi } from "../utils/events";
 
 /**
  * Reviewing one tab's document: the review bar, announcements, the margin's
- * notes and changes, illustrating a paragraph, and the tour's signal.
+ * notes and changes, and illustrating a paragraph.
  */
 export function useEditorReview({
   setup,
@@ -21,7 +19,6 @@ export function useEditorReview({
   isActive,
   phone,
   settings,
-  tour,
   t,
 }: {
   setup: EditorSetup;
@@ -30,7 +27,6 @@ export function useEditorReview({
   isActive: boolean;
   phone: boolean;
   settings: Settings;
-  tour: TourAi | null;
   t: Strings;
 }) {
   const { run, inlineChat } = setup;
@@ -67,11 +63,6 @@ export function useEditorReview({
     t,
     showAiNotice: setup.notice.showAiNotice,
     filePath,
-  });
-
-  useTourSignals({
-    tour,
-    undecidedRevisions: pendingEdits.decidable.length,
   });
 
   const illustrateParagraph = useIllustrateParagraph({

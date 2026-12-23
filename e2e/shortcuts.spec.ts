@@ -61,8 +61,8 @@ test("Ctrl+Tab and Ctrl+Shift+Tab step through the tabs, wrapping round", async 
   page,
 }) => {
   await openApp(page, { settings: { language: "en" } });
-  await emit(page, "menu-open-help", "markdown");
-  await emit(page, "menu-open-help", "agent");
+  await emit(page, "menu-new-file");
+  await emit(page, "menu-new-file");
   const pills = page.locator(".tab-pill");
   await expect(pills).toHaveCount(3);
   const active = page.locator(".tab-pill-active .tab-pill-title");

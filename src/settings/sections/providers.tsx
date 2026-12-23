@@ -18,7 +18,7 @@ export { ProviderAuthPanel, ApiKeyProviderPanel } from "./provider-auth";
 export { CustomProviderPanel } from "./custom-provider";
 
 /// Two compact rows: a searchable provider list, then the active provider's
-/// credentials. The tutorial's connect lesson embeds this same panel.
+/// credentials.
 export function ProviderListPanel({
   t,
   expandCredentials = false,

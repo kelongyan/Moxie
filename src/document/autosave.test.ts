@@ -56,7 +56,7 @@ function render(
 const settle = () => act(() => vi.advanceTimersByTimeAsync(AUTOSAVE_IDLE_MS));
 
 describe("which tabs autosave writes", () => {
-  const toFile = { toFile: true, practiceTabId: null };
+  const toFile = { toFile: true };
   it("writes an untitled document with text in it, with a folder open", () => {
     expect(autosaveWants({ ...saved, path: null }, undefined, toFile)).toBe(
       true,
@@ -65,13 +65,10 @@ describe("which tabs autosave writes", () => {
   it("leaves untitled documents to draft recovery with no folder open", () => {
     expect(autosaveWants({ ...saved, path: null }, undefined)).toBe(false);
   });
-  it("leaves an empty untitled document and the tour's practice tab alone", () => {
+  it("leaves an empty untitled document alone", () => {
     const draft = { ...saved, path: null, savedContent: "" };
     expect(
       autosaveWants({ ...draft, content: "  \n" }, undefined, toFile),
-    ).toBe(false);
-    expect(
-      autosaveWants(draft, undefined, { toFile: true, practiceTabId: "a" }),
     ).toBe(false);
   });
   it("skips a document with nothing new", () => {
@@ -139,23 +136,6 @@ describe("autosave scheduling", () => {
       false,
     );
     await act(() => vi.advanceTimersByTimeAsync(UNTITLED_IDLE_MS));
-    await act(() => result.current());
-    expect(autosaveTab).not.toHaveBeenCalled();
-  });
-
-  it("never writes the tour's practice tab, even on a flush", async () => {
-    const autosaveTab = vi.fn(() => Promise.resolve<SaveOutcome>("saved"));
-    const { result } = renderHook(() =>
-      useAutosave({
-        tabs: [{ ...saved, path: null }],
-        activeTabId: "a",
-        enabled: true,
-        untitledToFile: true,
-        practiceTabId: "a",
-        autosaveTab,
-      }),
-    );
-    await settle();
     await act(() => result.current());
     expect(autosaveTab).not.toHaveBeenCalled();
   });

@@ -61,7 +61,6 @@ import {
   IMAGE_ACTION_EVENT,
   EDITOR_MORE_EVENT,
   EDIT_ACTION_EVENT,
-  type TourAi,
 } from "../utils/events";
 
 /** The Edit menu's clipboard items, as the right-click menu runs them. */
@@ -90,7 +89,6 @@ const MARKS: Record<string, (view: EditorView) => unknown> = {
 export function useEditorWindowEvents({
   run,
   settings,
-  tour,
   triggerCompletion,
   triggerGrammarCheck,
   toggleAgentConversation,
@@ -104,8 +102,6 @@ export function useEditorWindowEvents({
 }: {
   run: EditorRunner;
   settings: Settings;
-  /** The tour's AI while this is its practice tab, else null. */
-  tour: TourAi | null;
   triggerCompletion: () => void;
   triggerGrammarCheck: () => void;
   toggleAgentConversation: () => void;
@@ -127,24 +123,15 @@ export function useEditorWindowEvents({
     [run],
   );
 
-  // Shortcuts respect the same feature toggles as the context menu. The
-  // typing-assistance triggers are also ignored while the tour mutes the AI.
-  const features = aiFeatures(settings, tour !== null);
+  // Shortcuts respect the same feature toggles as the context menu.
+  const features = aiFeatures(settings);
   useWindowEvent(
     TRIGGER_COMPLETION_EVENT,
-    () =>
-      isOnScreen() &&
-      tour !== "muted" &&
-      features.completion &&
-      triggerCompletion(),
+    () => isOnScreen() && features.completion && triggerCompletion(),
   );
   useWindowEvent(
     TRIGGER_GRAMMAR_CHECK_EVENT,
-    () =>
-      isOnScreen() &&
-      tour !== "muted" &&
-      features.grammar &&
-      triggerGrammarCheck(),
+    () => isOnScreen() && features.grammar && triggerGrammarCheck(),
   );
   useWindowEvent(
     TOGGLE_FLOATING_CHAT_EVENT,

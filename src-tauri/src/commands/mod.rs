@@ -32,7 +32,6 @@ pub mod prefs;
 pub mod recents;
 #[cfg(desktop)]
 pub mod session;
-pub mod system_info;
 pub mod themes;
 #[cfg(desktop)]
 pub mod tree_ops;

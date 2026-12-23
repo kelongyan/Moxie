@@ -1,6 +1,5 @@
-/* The window bar's menu: one card holding the search box and every group.
-   The panel itself is the surface (.floating-surface); nothing inside draws
-   a second one. */
+/* The window bar's menu: one card holding every group. The panel itself is
+   the surface (.floating-surface); nothing inside draws a second one. */
 
 .more-menu {
   position: fixed;
@@ -19,83 +18,22 @@
   animation: motion-pop-out var(--dur-fast) var(--ease-in) forwards;
 }
 
-/* Search sits inside the card's frame, above the list that scrolls under
-   it. */
-.more-menu-search {
-  flex-shrink: 0;
-  padding: 8px;
-  border-bottom: 1px solid var(--ui-border);
-}
-
-.more-menu-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--control-height);
-  padding: 0 8px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--shape-control);
-  corner-shape: round;
-  background: var(--ui-subtle);
-  transition: border-color var(--dur-fast) var(--ease-standard);
-}
-
-.more-menu-field:focus-within {
-  border-color: var(--ui-accent);
-  outline: 2px solid var(--ui-accent);
-  outline-offset: -1px;
-}
-
-.more-menu-search-icon {
-  flex-shrink: 0;
-  color: var(--ui-muted);
-}
-
-.more-menu-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--ui-text);
-  font: inherit;
-  font-size: var(--text-body);
-}
-
-.more-menu-input::placeholder {
-  color: var(--ui-muted);
-}
-
-.more-menu-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: none;
-  border-radius: var(--shape-control);
-  background: transparent;
-  color: var(--ui-muted);
-  cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-standard);
-}
-
-.more-menu-clear:hover {
-  background: var(--ui-hover);
-  color: var(--ui-text);
-  transition-duration: var(--dur-instant);
-}
-
-/* The list below the search box scrolls inside the card. */
+/* The list scrolls inside the card. */
 .more-menu-list {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   padding: 4px;
   font-size: var(--text-body);
+}
+
+.more-menu-list:focus {
+  outline: none;
+}
+
+.more-menu-list:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -2px;
 }
 
 .more-menu-group + .more-menu-group {
@@ -122,14 +60,6 @@
   min-height: var(--control-height);
 }
 
-.more-menu .more-menu-item.is-active,
-.more-menu .more-menu-item.is-active:hover,
-.more-menu .more-menu-item.is-active:focus-visible {
-  background: var(--ui-selected);
-  color: var(--ui-selected-text);
-  outline: none;
-}
-
 .more-menu .more-menu-item.is-hovered,
 .more-menu .more-menu-item.is-hovered:hover,
 .more-menu .more-menu-item.is-hovered:focus-visible {
@@ -145,21 +75,6 @@
 .more-menu-label {
   flex: 1 1 auto;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.more-menu-match {
-  color: var(--ui-accent);
-  font-weight: 600;
-}
-
-.more-menu-path {
-  flex: 0 1 auto;
-  max-width: 40%;
-  color: var(--ui-muted);
-  font-size: var(--text-footnote);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -205,16 +120,7 @@
   min-height: var(--control-height);
 }
 
-.more-menu-empty {
-  padding: 16px 8px;
-  color: var(--ui-muted);
-  font-size: var(--text-footnote);
-  text-align: center;
-}
-
 /* Icons grow with the chrome as the bar's icons do. */
-:root:not([data-window-chrome="mobile"])
-  .more-menu
-  :is(.more-menu-search-icon, .more-menu-clear > svg, .more-menu-item > svg) {
+:root:not([data-window-chrome="mobile"]) .more-menu .more-menu-item > svg {
   scale: var(--chrome-scale);
 }

@@ -17,7 +17,6 @@ import {
 import { ownRevisionPlugin } from "./margin/own-revision-plugin";
 import { paperRegionPlugin } from "./paper/paper-region-plugin";
 import { resolveStrings } from "../i18n/strings";
-import { sendTourSignal, type TourAi } from "../utils/events";
 import type { RevisionDisplay, Settings } from "../prefs/SettingsContext";
 import { aiFeatures } from "../settings/moxie-ai";
 
@@ -51,24 +50,20 @@ export function withAiPlugins(
       onMount: (el: HTMLElement) => void;
       onUnmount: (el: HTMLElement) => void;
     };
-    /** The tour's AI while this is its practice tab, else null; muted, the
-     *  typing-triggered plugins go quiet. */
-    tour: { readonly current: TourAi | null };
     reviewNotes: {
       onChange: (notes: ReviewNote[]) => void;
       onBadge: (id: string, el: HTMLElement) => void;
     };
   },
 ): Editor {
-  const { settings, docPath, pendingEdits, quickAskWidget, tour, reviewNotes } =
+  const { settings, docPath, pendingEdits, quickAskWidget, reviewNotes } =
     options;
   return (
     editor
       .use(blockReader)
       .use(
         createGhostTextPlugin({
-          enabled: () =>
-            aiFeatures(settings.current).completion && tour.current !== "muted",
+          enabled: () => aiFeatures(settings.current).completion,
           provider: () => settings.current.aiProvider,
           model: () =>
             settings.current.writingModels[settings.current.aiProvider] || null,
@@ -78,15 +73,11 @@ export function withAiPlugins(
             docPath: docPath.current,
             workspaceRoot: settings.current.agentWorkspaceRoot || null,
           }),
-          onAccept: () => {
-            if (tour.current) sendTourSignal("completion-accepted");
-          },
         }),
       )
       .use(
         createGrammarCheckPlugin({
-          enabled: () =>
-            aiFeatures(settings.current).grammar && tour.current !== "muted",
+          enabled: () => aiFeatures(settings.current).grammar,
           provider: () => settings.current.aiProvider,
           model: () =>
             settings.current.writingModels[settings.current.aiProvider] || null,

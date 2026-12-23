@@ -62,7 +62,6 @@ function corpusFiles(): [string, string][] {
     }
   };
   walk("docs");
-  walk("src/help");
   for (const name of readdirSync(root))
     if (name.endsWith(".md")) files.push([`textus/${name}`, join(root, name)]);
   return files.filter((_, i) => i % shards === shard - 1);

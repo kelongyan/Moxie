@@ -139,8 +139,7 @@ Every string the user sees is in all ten locale files in
    form.
 
 If the string names a control the AI should point users to, also check
-`src-tauri/src/ai/ui-names/*.txt` and the help guides in `src/help/`:
-their tests compare them with the strings.
+`src-tauri/src/ai/ui-names/*.txt`: its test compares it with the strings.
 
 ## Add an e2e test
 

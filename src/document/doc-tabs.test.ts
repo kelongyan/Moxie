@@ -36,12 +36,6 @@ describe("windowIsUntouched", () => {
     ).toBe(false);
   });
 
-  it("fails for a window showing a Help document", () => {
-    expect(
-      windowIsUntouched([{ ...makeBlankTab(), helpDoc: "markdown" }]),
-    ).toBe(false);
-  });
-
   it("fails when any tab, not only the active one, holds something", () => {
     expect(
       windowIsUntouched([

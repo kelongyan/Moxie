@@ -62,7 +62,7 @@ if (scripts.length > 0)
   ]);
 if (present.length > 0)
   run("npx", ["prettier", "--check", "--ignore-unknown", ...present]);
-// Files under src/ that aren't code (help guides, stylesheets) count too:
+// Files under src/ that aren't code (stylesheets) count too:
 // tests import them. The round trip reads its documents from disk, so no
 // import leads to it: it is named when the change can reach saving.
 const roundtrip = reachesSaving({ files: changed, push: false });

@@ -560,17 +560,16 @@ fn the_prompt_names_things_exactly_as_the_ui_does() {
     for language in UI_LANGUAGES {
         let code = language.code;
         let strings = read(&format!("src/i18n/locales/{code}.ts"));
-        let guide = read(&format!("src/help/agent-guide.{code}.md"));
-        // A name is the UI's, or, for the few that are no label -
-        // "project menu" - the help guide's. "Style (the chip)": the
-        // label is what precedes the note.
+        let strings_lower = strings.to_lowercase();
+        // A name is the UI's; "Style (the chip)": the label is what precedes
+        // the note.
         let known = |name: &str| {
             let name = name.split(" (").next().unwrap();
-            strings.contains(name) || guide.to_lowercase().contains(&name.to_lowercase())
+            strings_lower.contains(&name.to_lowercase())
         };
         if code == "en" {
             for name in &english {
-                assert!(known(name), "neither the UI nor the guide says {name}");
+                assert!(known(name), "the UI does not say {name}");
             }
             continue;
         }
@@ -597,10 +596,7 @@ fn the_prompt_names_things_exactly_as_the_ui_does() {
                 prompt.contains(&format!("{en} | {name}")),
                 "the prompt lacks {name}"
             );
-            assert!(
-                known(name),
-                "{code}: neither the UI nor the guide says {name}"
-            );
+            assert!(known(name), "{code}: the UI does not say {name}");
         }
     }
 
@@ -641,7 +637,6 @@ fn the_prompt_names_things_exactly_as_the_ui_does() {
         ),
         (&zh_ts, "settingsTitle: \"设置\""),
         (&ja_ts, "settingsTitle: \"設定\""),
-        (&zh_ts, "tutorialContinuationTitle: \"续写\""),
         (&ja_ts, "completionToneLabel: \"補完のトーン\""),
         (&zh_ts, "proposalAccept: \"采纳\""),
         (&ja_ts, "proposalAccept: \"適用\""),

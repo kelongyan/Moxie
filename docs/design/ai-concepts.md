@@ -3,11 +3,11 @@
 The names Moxie uses for the things that shape Moxie AI: what each one is,
 where it lives, how the user makes it and what the AI does with it. Every
 place that names one of them - the Settings page, the AI panel's project
-bar, the help guides (`src/help/agent-guide.*.md`), the READMEs, the prompts
-the model sees and the code comments - uses these names and definitions.
-Change a concept here first, then everywhere else.
+bar, the READMEs, the prompts the model sees and the code comments - uses
+these names and definitions. Change a concept here first, then everywhere
+else.
 
-The AI itself is `AI_NAME` in `src/i18n/names.ts` ("Moxie AI"); the help guides spell the name out.
+The AI itself is `AI_NAME` in `src/i18n/names.ts` ("Moxie AI").
 
 "Conversation" below means the AI panel and Quick Ask, which run the same
 agent (`src-tauri/src/ai/agent/`). "Completion" is the grey continuation.
@@ -347,9 +347,6 @@ part of the project.
 - **Under Moxie AI's reply**: a chip for each thing it remembered or
   forgot, with Undo and (for a memory) the move to the other scope - a
   moment after the reply, which the memory pass doesn't hold up.
-- **Help > AI Features Guide**, section "Make Moxie AI yours": an overview
-  table, one subsection with a small example per concept, "Which applies
-  when" and "Which file for what".
 - **The files themselves**: the style profile, a new library entry and both
   `agent.md` starters explain themselves in comments, which never reach the
   model.
@@ -362,8 +359,8 @@ part of the project.
   used when replying in it, so its answers point at labels that exist.
   Without a project folder it names only the Settings row: the project bar
   isn't shown then. Unit tests check every name in each table against that
-  language's strings (`src/i18n/locales/<code>.ts`) or, for "project menu",
-  its help guide, and the "Learn my style" headings
+  language's strings (`src/i18n/locales/<code>.ts`), and the "Learn my
+  style" headings
   (`src-tauri/src/ai/style-headings/<code>.txt`) against the starter
   profiles; the live eval's `concept/` cases check the replies.
 

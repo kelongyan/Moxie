@@ -13,7 +13,6 @@ import { useSplitRestore } from "./split/split-restore";
 import { useSplitPanes } from "./split/useSplitPanes";
 import { useSessionPaths, useWindowTitle } from "./useWindowSession";
 import { useFileOpening } from "./useFileOpening";
-import { useHelpTabs } from "./useHelpTabs";
 import { useSaveTabs } from "./useSaveTabs";
 import { useDraftTitles } from "../ai/doc-title";
 import { useZenMode } from "./useZenMode";
@@ -21,7 +20,6 @@ import { useImmersiveMode } from "./useImmersiveMode";
 import { useSourceModes } from "./useSourceModes";
 import { useTabRemoval } from "./close-flow";
 import { folderTabsToClose } from "./close-folder";
-import { usePracticeTab } from "./onboarding-wiring";
 import { setWindowFolderSource } from "../platform/window-folder";
 import type { WindowShell } from "./useWindowShell";
 import type { Settings } from "../prefs/SettingsContext";
@@ -40,7 +38,7 @@ export function useWindowDocuments({
   settings: Settings;
   t: Strings;
 }) {
-  const { tabState, panels, tutorial, setPendingClose } = shell;
+  const { tabState, panels, setPendingClose } = shell;
   const { tabs, setTabs, activeTabId, setActiveTabId, tabsRef, liveTabs } =
     tabState;
   const { setPanelOpen, setPanelMode } = panels;
@@ -103,18 +101,6 @@ export function useWindowDocuments({
     setNoteCompletionRoot(folderRoot);
     return registerNoteCompletion(() => t.completionNotes);
   }, [folderRoot, t]);
-  const { openHelpTab } = useHelpTabs({
-    tabState,
-    language: settings.language,
-    stopTutorial: tutorial.exit,
-  });
-
-  const { claimPracticeTab, startWelcomeTutorial } = usePracticeTab(
-    tabState,
-    tutorial.start,
-  );
-
-  const { evaluateTutorialDocumentChange } = shell;
   const handleChange = useCallback(
     (tabId: string, markdown: string) => {
       // Written in, a preview tab is kept.
@@ -131,9 +117,8 @@ export function useWindowDocuments({
               },
         ),
       );
-      evaluateTutorialDocumentChange(tabId, markdown);
     },
-    [setTabs, evaluateTutorialDocumentChange],
+    [setTabs],
   );
 
   const aiTitleFor = useDraftTitles(
@@ -156,7 +141,6 @@ export function useWindowDocuments({
     activeTabId,
     enabled: settings.autosave,
     untitledToFile: openFolder.folder !== null,
-    practiceTabId: tutorial.active ? tutorial.tabId : null,
     autosaveTab: saving.autosaveTab,
   });
 
@@ -214,9 +198,6 @@ export function useWindowDocuments({
     clearSearchFocusRequest,
     searchFiles,
     ...opening,
-    openHelpTab,
-    claimPracticeTab,
-    startWelcomeTutorial,
     handleChange,
     ...saving,
     flushAutosave,

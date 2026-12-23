@@ -14,7 +14,6 @@ export const commands = {
 	 *  one window opens every path as a tab.
 	 */
 	take_pending_open_paths: () => __TAURI_INVOKE<string[]>("take_pending_open_paths"),
-	take_pending_show_help: () => __TAURI_INVOKE<string | null>("take_pending_show_help"),
 	take_pending_menu_event: () => __TAURI_INVOKE<string | null>("take_pending_menu_event"),
 	take_pending_open_folder: () => __TAURI_INVOKE<string | null>("take_pending_open_folder"),
 	/**
@@ -77,13 +76,7 @@ export const commands = {
 	 *  None where the page reads it itself (everywhere but macOS).
 	 */
 	clipboard_text: () => __TAURI_INVOKE<string | null>("clipboard_text"),
-	system_info: () => __TAURI_INVOKE<SystemInfo>("system_info"),
 	system_font_families: () => __TAURI_INVOKE<string[]>("system_font_families"),
-	/**
-	 *  Files `report`. "LIMIT" when this computer has sent its share today;
-	 *  otherwise the connection's or the service's error.
-	 */
-	send_problem_report: (report: ProblemReport_Deserialize) => __TAURI_INVOKE<SentReport>("send_problem_report", { report }),
 	/**
 	 *  Runs a menu id exactly as clicking that native item would; the way in for
 	 *  the app-drawn menu. Unknown ids do nothing. Async because creating or
@@ -111,16 +104,9 @@ export const commands = {
 	 *  native key would fire twice beside the frontend's.
 	 */
 	set_menu_accelerators: (accelerators: { [key in string]: string }) => __TAURI_INVOKE<void>("set_menu_accelerators", { accelerators }),
-	/**  Help > Join the Community, and its row in Settings. */
-	open_community_page: (language: string | null) => __TAURI_INVOKE<null>("open_community_page", { language }),
 	open_about_link: (page: string) => __TAURI_INVOKE<null>("open_about_link", { page }),
 	/**  A link Ctrl/Cmd+clicked in a document. */
 	open_web_link: (url: string) => __TAURI_INVOKE<null>("open_web_link", { url }),
-	/**
-	 *  Help > Online Tutorials, its row in Settings, and the tour's "Watch the
-	 *  animation" links, which name their `clip`.
-	 */
-	open_tutorials_page: (clip: string | null, language: string | null) => __TAURI_INVOKE<null>("open_tutorials_page", { clip, language }),
 	/**
 	 *  `url` as the kind asked for: a stylesheet's text, or a font or picture
 	 *  as a data URL. Only http(s) addresses on the public internet.
@@ -225,11 +211,6 @@ export type DetachedTab_Deserialize = {
 	 *  external-change detection keeps its baseline.
 	 */
 	diskMtime?: number | null,
-	/**
-	 *  Bundled Help doc id when the dragged tab is a Help document, keeping its
-	 *  title and dedupe in the new window.
-	 */
-	helpDoc?: string | null,
 	/**  The Word document an unsaved tab was opened from. */
 	importedFrom?: string | null,
 };
@@ -247,11 +228,6 @@ export type DetachedTab_Serialize = {
 	 *  external-change detection keeps its baseline.
 	 */
 	diskMtime: number | null,
-	/**
-	 *  Bundled Help doc id when the dragged tab is a Help document, keeping its
-	 *  title and dedupe in the new window.
-	 */
-	helpDoc?: string,
 	/**  The Word document an unsaved tab was opened from. */
 	importedFrom?: string,
 };
@@ -292,39 +268,6 @@ export type PandocOptions_Serialize = {
 	extraArgs: string[],
 };
 
-/**  A report as services/feedback/issue.ts reads it. */
-export type ProblemReport = ProblemReport_Serialize | ProblemReport_Deserialize;
-
-/**  A report as services/feedback/issue.ts reads it. */
-export type ProblemReport_Deserialize = {
-	kind: string,
-	area: string,
-	severity?: string | null,
-	description: string,
-	details: string,
-	contact?: string | null,
-	version: string,
-	language: string,
-};
-
-/**  A report as services/feedback/issue.ts reads it. */
-export type ProblemReport_Serialize = {
-	kind: string,
-	area: string,
-	severity: string | null,
-	description: string,
-	details: string,
-	contact: string | null,
-	version: string,
-	language: string,
-};
-
-/**  The issue a report became. */
-export type SentReport = {
-	url: string,
-	number: number,
-};
-
 /**  The tray, for Settings. */
 export type Status = {
 	/**
@@ -332,14 +275,6 @@ export type Status = {
 	 *  library: the process still stays).
 	 */
 	tray: string,
-};
-
-export type SystemInfo = {
-	/**  The system and its version: "macOS 26.1", "Windows 11 24H2 (26100)". */
-	os: string,
-	arch: string,
-	/**  The webview's own version: WebKit's, WebView2's or WebKitGTK's. */
-	webview: string,
 };
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };

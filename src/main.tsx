@@ -20,7 +20,6 @@ import { markEngineQuirks } from "./ui/engine-quirks";
 import { installWindowScale } from "./ui/window-scale";
 import { flushWhenHidden } from "./storage/pending-writes";
 import "./mobile/styles/index.css";
-import { watchErrors } from "./app/report/recent-errors";
 import { AppErrorBoundary } from "./app/report/AppErrorBoundary";
 import { observeStartup } from "./platform/startup";
 import { preloadRichEditor } from "./document-view/EditorPane";
@@ -52,9 +51,6 @@ const ChatWindowApp = lazyComponent(
   lazyModule("chat-window", () => import("./ai/chat/window/ChatWindowApp")),
   (m) => m.ChatWindowApp,
 );
-
-// For Help > Report a Problem, from the first moment.
-watchErrors();
 
 // The UI's language loads first, so the first frame is already in it; one
 // that fails to load shows in English.

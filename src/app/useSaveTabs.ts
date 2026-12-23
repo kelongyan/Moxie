@@ -5,7 +5,6 @@ import { basename, parentDir } from "../utils/path";
 import {
   statMtime,
   tabIsDirty,
-  tabTitle,
   writeDocFile,
   type DocTab,
 } from "../document/doc-tabs";
@@ -153,7 +152,7 @@ export function useSaveTabs(opts: {
 
   const suggestedName = useCallback(
     (tab: DocTab): string => {
-      const fallback = tab.helpDoc ? tabTitle(tab, t) : t.untitledTab;
+      const fallback = t.untitledTab;
       const title = autoSuggestFilename ? aiTitleFor?.(tab) : null;
       return title
         ? markdownFilename(title, fallback)

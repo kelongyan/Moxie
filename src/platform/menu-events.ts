@@ -9,13 +9,11 @@ import { menuIpc } from "./ipc";
  * event the menu bridge listens for and sends it to this webview.
  */
 export function emitMenuEvent(id: NativeMenuId): void {
-  const [event, payload] = id.startsWith("help-doc:")
-    ? ["menu-open-help", id.slice("help-doc:".length)]
-    : id.startsWith("insert-block:")
-      ? ["menu-insert-block", id.slice("insert-block:".length)]
-      : id.startsWith("toggle-mark:")
-        ? ["menu-toggle-mark", id.slice("toggle-mark:".length)]
-        : [id === "settings" ? "menu-open-settings" : `menu-${id}`, undefined];
+  const [event, payload] = id.startsWith("insert-block:")
+    ? ["menu-insert-block", id.slice("insert-block:".length)]
+    : id.startsWith("toggle-mark:")
+      ? ["menu-toggle-mark", id.slice("toggle-mark:".length)]
+      : [id === "settings" ? "menu-open-settings" : `menu-${id}`, undefined];
   emitToThisWindow(event, payload);
 }
 

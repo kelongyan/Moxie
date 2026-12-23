@@ -130,7 +130,7 @@ export default tseslint.config(
   },
   {
     // The window's shell is the top layer.
-    files: ["src/{app,document-view,lazy,playground,help}/**/*.{ts,tsx}"],
+    files: ["src/{app,document-view,lazy,playground}/**/*.{ts,tsx}"],
     ignores: ["**/*.test.*"],
     rules: above([]),
   },

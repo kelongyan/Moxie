@@ -14,7 +14,6 @@ import { installTestLocalStorage } from "../dev/test-local-storage";
 
 const ipc = vi.hoisted(() => ({
   takeDetachedTab: vi.fn(),
-  takePendingShowHelp: vi.fn(),
   takePendingOpenPaths: vi.fn(),
   takePendingWindowPaths: vi.fn(),
   takeDraftSnapshots: vi.fn(),
@@ -23,7 +22,6 @@ const ipc = vi.hoisted(() => ({
 vi.mock("../platform/ipc", () => ({
   windowIpc: {
     takeDetachedTab: ipc.takeDetachedTab,
-    takePendingShowHelp: ipc.takePendingShowHelp,
     takePendingOpenPaths: ipc.takePendingOpenPaths,
     takePendingWindowPaths: ipc.takePendingWindowPaths,
   },
@@ -84,20 +82,15 @@ async function restore(
       activeTabId: INITIAL.id,
       enableDraftRecovery: true,
       newDocumentMode,
-      language: "en",
-      onboardingShown: true,
       setTabs: (update) => {
         tabs = update(tabs);
       },
       setDraftsRestoredCount: vi.fn(),
-      markOnboardingShown: vi.fn(),
       openPathInTab,
       openFile,
       replaceTabWithFile,
       restoreCarets,
       launchStartPage,
-      startTutorial: vi.fn(),
-      stopTutorial: vi.fn(),
     }),
   );
   const { takeTabJump } = await import("../editor/tab-jump");
@@ -119,7 +112,6 @@ beforeEach(() => {
   });
   lastIOSDocument.mockResolvedValue(null);
   ipc.takeDetachedTab.mockResolvedValue(null);
-  ipc.takePendingShowHelp.mockResolvedValue(null);
   ipc.takePendingOpenPaths.mockResolvedValue([]);
   ipc.takePendingWindowPaths.mockResolvedValue([]);
   ipc.takeDraftSnapshots.mockResolvedValue([]);
@@ -191,14 +183,6 @@ describe("startup restore into the initial tab", () => {
       savedContent: "dragged",
       reloadKey: 1,
     });
-  });
-
-  it("and for a guide this window was opened to show", async () => {
-    ipc.takePendingShowHelp.mockResolvedValue("markdown");
-    const { tabs } = await restore();
-    await waitFor(() => expect(tabs()[0].helpDoc).toBe("markdown"));
-    expect(tabs()[0].content).not.toBe("");
-    expect(tabs()[0].reloadKey).toBe(1);
   });
 
   it("and for the document an iPhone had open last time", async () => {

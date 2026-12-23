@@ -11,7 +11,6 @@ import type { DocTab } from "./doc-tabs";
 export function untitledAutosavable(tab: DocTab): boolean {
   return (
     !tab.path &&
-    !tab.helpDoc &&
     !tab.importedFrom &&
     // Stops at the first visible character, not a copy of the document.
     /\S/.test(tab.content)

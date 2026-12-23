@@ -37,7 +37,6 @@ export function ChatBody({
   conversation,
   defaultMode,
   emptyDocument = false,
-  tourMode,
   defaultWebSearch,
   labels,
   proposalStatus,
@@ -318,7 +317,6 @@ export function ChatBody({
         defaultMode={defaultMode}
         freshDocument={emptyDocument}
         carryMode={variant !== "quick"}
-        tourMode={tourMode}
         selectionChip={selectionChip}
         selectionPerMessage={variant !== "quick"}
         compact={variant === "quick"}

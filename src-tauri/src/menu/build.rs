@@ -376,31 +376,14 @@ pub(crate) fn build(
         builder.build()?
     };
 
-    let help = |doc: &str, english: &'static str| {
-        let id = format!("{HELP_DOC_PREFIX}{doc}");
-        let text = l(&id, english);
-        (id, text)
-    };
-    let (welcome_id, welcome) = help("welcome", "Welcome and Tutorial");
-    let (markdown_id, markdown) = help("markdown", "Markdown Guide");
-    let (agent_id, agent) = help("agent", "AI Features Guide");
-    let help_menu = SubmenuBuilder::new(app, l("menu:help", "Help"))
-        .text(welcome_id, welcome)
-        .separator()
-        .text(markdown_id, markdown)
-        .text(agent_id, agent)
-        .text(TUTORIALS_ID, l(TUTORIALS_ID, "Online Tutorials"))
-        .separator()
-        .text(COMMUNITY_ID, l(COMMUNITY_ID, "Join the Community"))
-        .text(REPORT_ID, l(REPORT_ID, "Report a Problem…"))
-        .build()?;
-
-    let mut items: Vec<&dyn tauri::menu::IsMenuItem<Wry>> =
-        vec![&app_menu, &file_menu, &edit_menu, &format_menu, &view_menu];
-    items.extend([
-        &window_menu as &dyn tauri::menu::IsMenuItem<Wry>,
-        &help_menu,
-    ]);
+    let items: Vec<&dyn tauri::menu::IsMenuItem<Wry>> = vec![
+        &app_menu,
+        &file_menu,
+        &edit_menu,
+        &format_menu,
+        &view_menu,
+        &window_menu,
+    ];
     let menu = MenuBuilder::new(app).items(&items).build()?;
     let check_items = vec![
         view_mode_default_item,

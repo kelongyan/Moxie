@@ -20,8 +20,8 @@ export interface LiveEditorState {
 export function readChatContext(
   run: EditorRunner,
   filePath: string | null,
-  /** The tab's display name, passed in because a Help doc has no path and
-   *  would otherwise show as "Untitled". */
+  /** The tab's display name, passed in because a pathless draft may have a
+   *  title of its own. */
   docTitle: string,
   editorLabel: string,
 ): LiveEditorState | null {

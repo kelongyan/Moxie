@@ -29,7 +29,6 @@ import { OnboardingLayers } from "./OnboardingLayers";
 import { QuickPickHost } from "../ui/quick-pick";
 import { NoticeHost } from "../ui/notices";
 import "./App.css";
-import { ReportProblemHost } from "./report/report-open";
 import { lazyModule } from "../lazy/lazy-module";
 import { lazyComponent } from "../lazy/lazy-component";
 
@@ -52,7 +51,7 @@ function App() {
   const wiring = useWindowWiring({ shell, docs, settings, setSettings, t });
   const phone = usePhoneLayout();
 
-  const { moxieAi, tutorial, settingsOpening, appUpdate, pendingClose } = shell;
+  const { moxieAi, settingsOpening, appUpdate, pendingClose } = shell;
   const { draftsRestoredCount, setDraftsRestoredCount, wordImported } = shell;
   const { tabs, activeTabId, setActiveTabId, addBlankTab, reorderTab } =
     shell.tabState;
@@ -155,7 +154,7 @@ function App() {
             sidebarOpen={panelOpen}
             sidebarShortcut={formatCombo(settings.shortcuts.toggleSidebar)}
             onToggleSidebar={toggleSidebar}
-            showAgentToggle={aiFeatures(settings, tutorial.active).chat}
+            showAgentToggle={aiFeatures(settings).chat}
             agentOpen={agentPanel.open}
             agentShortcut={formatCombo(settings.shortcuts.toggleAgentPanel)}
             onToggleAgent={toggleAgentPanel}
@@ -226,15 +225,6 @@ function App() {
             previewTab={dragHoverPreview}
             onChange={handleChange}
             typewriter={settings.typewriterMode}
-            tour={
-              tutorial.active && tutorial.tabId
-                ? {
-                    tabId: tutorial.tabId,
-                    ai: tutorial.practiceAi,
-                    mode: tutorial.agentMode,
-                  }
-                : null
-            }
             t={t}
           />
 
@@ -295,7 +285,6 @@ function App() {
           </Presence>
           <AppDialogHost okLabel={t.dialogOk} />
           <UpdateDialogHost />
-          <ReportProblemHost t={t} settings={settings} />
           <QuickPickHost emptyLabel={t.memoryNoMatch} okLabel={t.dialogOk} />
           <NoticeHost />
 
@@ -318,12 +307,7 @@ function App() {
             <ConventionsCard path={activeTab.path} settings={settings} t={t} />
           </CornerStack>
 
-          <OnboardingLayers
-            tutorial={tutorial}
-            settings={settings}
-            setSettings={setSettings}
-            t={t}
-          />
+          <OnboardingLayers settings={settings} setSettings={setSettings} />
         </div>
       </AppUpdateProvider>
     </AgentPanelProvider>

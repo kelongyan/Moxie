@@ -104,23 +104,23 @@ A flow imports its helpers from `e2e/helpers.ts`, never from `src/` (the
 e2e project can't import it; `blockIds` loads a module from the dev server
 instead).
 
-| Helper                              | What it does                                                                                                                                                                                                                                                                  |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `openApp(page, options)`            | Opens the window with onboarding done, animations and the caret blink off. `settings` seeds the settings (Chinese UI unless set), `storage` localStorage, `colorScheme` the appearance, `animations: true` keeps the motion, `ready` what to wait for (an editor by default). |
-| `openPhone(page)`, `PHONE`          | `openApp` as an iPhone, in English: `test.use(PHONE)` gives the viewport and touch, `openPhone` the phone layout.                                                                                                                                                             |
-| `editor`                            | The selector of the active tab's editor.                                                                                                                                                                                                                                      |
-| `emit(page, name, payload)`         | Sends a backend event as Rust would: a menu item (`"menu-toggle-sidebar"`), a file drop, a window event.                                                                                                                                                                      |
-| `mockInvoke(page, { cmd: value })`  | Answers a command with a canned value. `{ __reject: message }` fails it; `{ __hold: true, value }` answers only when the test calls `release(page, cmd)`.                                                                                                                     |
-| `invokeCalls(page, cmd)`            | The calls a mocked command got, with their arguments.                                                                                                                                                                                                                         |
-| `release(page, cmd)`                | Lets a held command answer, once it has been called. Use it to see a state in between (a reply streaming, a save waiting) instead of a timer.                                                                                                                                 |
-| `settled(page)`                     | Waits until no animation runs and nothing scrolls for a few frames (at most 3 s), in place of a fixed pause before checking where things came to rest.                                                                                                                        |
-| `selectionRead(page)`               | Waits until ProseMirror has read the selection a click or a key made; call it between a caret move and the next key.                                                                                                                                                          |
-| `changeSettings(page, patch)`       | Changes settings while the app runs, as another window's change arrives.                                                                                                                                                                                                      |
-| `dropPaths(page, paths)`            | Opens files as dropping them on the window does.                                                                                                                                                                                                                              |
-| `pasteMarkdown(page, md)`           | Pastes text into the active editor and waits for it to land.                                                                                                                                                                                                                  |
-| `sourceOf(page)`                    | The active document's Markdown, read by switching to source mode and back.                                                                                                                                                                                                    |
-| `swallowHtmlDrop(page)`             | Before `openApp`: swallows HTML drag and drop as the app's window does (its file drop takes `dragover` and `drop`), so a drag that works here works there.                                                                                                                    |
-| `dragWithMouse(page, from, to, dx)` | Presses on `from`, moves in steps onto `to`, lets go: a drag made of pointer events, as `src/ui/pointer-drag.ts` reads them.                                                                                                                                                  |
+| Helper                              | What it does                                                                                                                                                                                                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openApp(page, options)`            | Opens the window past the first-run language choice, animations and the caret blink off. `settings` seeds the settings (Chinese UI unless set), `storage` localStorage, `colorScheme` the appearance, `animations: true` keeps the motion, `ready` what to wait for (an editor by default). |
+| `openPhone(page)`, `PHONE`          | `openApp` as an iPhone, in English: `test.use(PHONE)` gives the viewport and touch, `openPhone` the phone layout.                                                                                                                                                                           |
+| `editor`                            | The selector of the active tab's editor.                                                                                                                                                                                                                                                    |
+| `emit(page, name, payload)`         | Sends a backend event as Rust would: a menu item (`"menu-toggle-sidebar"`), a file drop, a window event.                                                                                                                                                                                    |
+| `mockInvoke(page, { cmd: value })`  | Answers a command with a canned value. `{ __reject: message }` fails it; `{ __hold: true, value }` answers only when the test calls `release(page, cmd)`.                                                                                                                                   |
+| `invokeCalls(page, cmd)`            | The calls a mocked command got, with their arguments.                                                                                                                                                                                                                                       |
+| `release(page, cmd)`                | Lets a held command answer, once it has been called. Use it to see a state in between (a reply streaming, a save waiting) instead of a timer.                                                                                                                                               |
+| `settled(page)`                     | Waits until no animation runs and nothing scrolls for a few frames (at most 3 s), in place of a fixed pause before checking where things came to rest.                                                                                                                                      |
+| `selectionRead(page)`               | Waits until ProseMirror has read the selection a click or a key made; call it between a caret move and the next key.                                                                                                                                                                        |
+| `changeSettings(page, patch)`       | Changes settings while the app runs, as another window's change arrives.                                                                                                                                                                                                                    |
+| `dropPaths(page, paths)`            | Opens files as dropping them on the window does.                                                                                                                                                                                                                                            |
+| `pasteMarkdown(page, md)`           | Pastes text into the active editor and waits for it to land.                                                                                                                                                                                                                                |
+| `sourceOf(page)`                    | The active document's Markdown, read by switching to source mode and back.                                                                                                                                                                                                                  |
+| `swallowHtmlDrop(page)`             | Before `openApp`: swallows HTML drag and drop as the app's window does (its file drop takes `dragover` and `drop`), so a drag that works here works there.                                                                                                                                  |
+| `dragWithMouse(page, from, to, dx)` | Presses on `from`, moves in steps onto `to`, lets go: a drag made of pointer events, as `src/ui/pointer-drag.ts` reads them.                                                                                                                                                                |
 
 Files on disk are in memory: `window.__devFs` (a folder, path to text) and
 `window.__devFiles` (single documents), set from an init script before
@@ -164,9 +164,8 @@ The save round trip (`src/document-view/save-roundtrip*.test.ts`, see
 of `npm test`. It tests platform-independent code, so CI runs it only in
 the `check` job, and on a pull request only when the change can reach
 saving; the native jobs' `npm test` skips it with
-`MOXIE_SKIP_ROUNDTRIP=1`. Locally `npm run check` always runs it - on the
-help guides in English, Chinese and Japanese, all ten languages with
-`MOXIE_ROUNDTRIP_ALL=1`.
+`MOXIE_SKIP_ROUNDTRIP=1`. Locally `npm run check` always runs it, and all
+ten languages with `MOXIE_ROUNDTRIP_ALL=1`.
 
 `npm run test:visual` compares `e2e/visual.spec.ts` against Linux baselines
 (they depend on the fonts of the machine that took them). The WebKit
@@ -349,25 +348,25 @@ pinned rather than trusted.
 
 ### 3. Backend rules (app crate)
 
-| Module                  | Catches                                                                                                                                                                                                                                                                 |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ai::agent`             | The scripted agent loop end to end, history compaction, where the document rides (current turn only), focus-section selection on long docs.                                                                                                                             |
-| `ai::tools`             | `propose_edit`/`add_comment` anchor validation, including near-miss matching.                                                                                                                                                                                           |
-| `ai::project`           | Project folder access: containment, hidden files, size caps, search, `.moxie/style.md` and `.moxie/library/` parsing and relevance.                                                                                                                                     |
-| `ai::workspace`         | Root resolution and the too-broad-folder guard.                                                                                                                                                                                                                         |
-| `ai::client`            | Completion prompt assembly, candidate splitting, grammar-issue relocation (CJK offsets), merging the rules engine's findings.                                                                                                                                           |
-| `ai::rules`             | The writing-rules engine: every rule per language with its guards and never-flag cases, profiles and settings, Markdown blocks, majority, fix idempotency, post-processing, platform counts, timing. `sweep` (ignored) runs it over the help guides and eval documents. |
-| `ai::catalog`           | Every pinned default model exists in the models.dev snapshot.                                                                                                                                                                                                           |
-| `commands::chat_window` | Which chat serves which editor, what a closed window frees.                                                                                                                                                                                                             |
-| `commands::attachment`  | OOXML text extraction and truncation marking.                                                                                                                                                                                                                           |
-| `atomic`, `session`     | Secret files written 0600 and atomically, private temp files and folders, what a closing window leaves in the session.                                                                                                                                                  |
+| Module                  | Catches                                                                                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ai::agent`             | The scripted agent loop end to end, history compaction, where the document rides (current turn only), focus-section selection on long docs.                                                                                                             |
+| `ai::tools`             | `propose_edit`/`add_comment` anchor validation, including near-miss matching.                                                                                                                                                                           |
+| `ai::project`           | Project folder access: containment, hidden files, size caps, search, `.moxie/style.md` and `.moxie/library/` parsing and relevance.                                                                                                                     |
+| `ai::workspace`         | Root resolution and the too-broad-folder guard.                                                                                                                                                                                                         |
+| `ai::client`            | Completion prompt assembly, candidate splitting, grammar-issue relocation (CJK offsets), merging the rules engine's findings.                                                                                                                           |
+| `ai::rules`             | The writing-rules engine: every rule per language with its guards and never-flag cases, profiles and settings, Markdown blocks, majority, fix idempotency, post-processing, platform counts, timing. `sweep` (ignored) runs it over the eval documents. |
+| `ai::catalog`           | Every pinned default model exists in the models.dev snapshot.                                                                                                                                                                                           |
+| `commands::chat_window` | Which chat serves which editor, what a closed window frees.                                                                                                                                                                                             |
+| `commands::attachment`  | OOXML text extraction and truncation marking.                                                                                                                                                                                                           |
+| `atomic`, `session`     | Secret files written 0600 and atomically, private temp files and folders, what a closing window leaves in the session.                                                                                                                                  |
 
 ### 4. Frontend state and rendering (vitest)
 
 Settings migration (a rejected value must not discard the rest), the
 composer, streaming tool arguments, the proposal state machine
 (docs/design/ai-proposals.md), cancelled turns, AI error classification, the chat
-history grouping, the tutorial, the Windows-only window frame, menus and
+history grouping, the Windows-only window frame, menus and
 shortcuts, export pagination, themes, and the AI concept copy (the agent.md
 starters send nothing; templates name the menu items as the menus do).
 
@@ -410,7 +409,7 @@ throwaway config/data directories. Window checks need niri; `--screenshot`
 also needs the screen unlocked.
 
 `scripts/smoke-ios-sim.sh <Moxie.app>` does the same for iOS in the
-simulator: past onboarding, so the window loads its menus as at
+simulator: past the language picker, so the window loads its menus as at
 every later launch, and alive 20 seconds on. CI's `ios` job runs it.
 
 ### 7. Live (`ai::live_eval`, ignored by default)

@@ -11,19 +11,19 @@ are is [storage.md](storage.md).
 Every tab is a `DocTab` (`src/document/doc-tabs.ts`), held by
 `src/app/tabs/useTabState.ts`:
 
-| Field                                   | Means                                                                                                     |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `path`                                  | The file, or `null` for an untitled draft.                                                                |
-| `content`, `savedContent`               | What the editor holds, and what is on disk. A tab is dirty while they differ (`tabIsDirty`).              |
-| `diskMtime`                             | The file's modification time at the last read or write; a different one on disk is an outside change.     |
-| `sourceMode`, `splitView`               | **View › Mode**: rich, source, or source with a preview beside it (`src/editor/modes/view-mode.ts`).      |
-| `reloadKey`                             | Raised to remount the editor on new text (a reload, a file replacing a draft).                            |
-| `preview`                               | Opened by a single click, to look. Its title is in italics; it is kept once written in or double-clicked. |
-| `readOnly`                              | **View › Mode › Read Only**, remembered by path (`document/read-only.ts`).                                |
-| `helpDoc`, `importedFrom`, `draftTitle` | A bundled guide; the Word file a new document was made from (never written); a draft's own name.          |
-| `start`                                 | The start page, shown until something opens in the tab.                                                   |
+| Field                        | Means                                                                                                     |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `path`                       | The file, or `null` for an untitled draft.                                                                |
+| `content`, `savedContent`    | What the editor holds, and what is on disk. A tab is dirty while they differ (`tabIsDirty`).              |
+| `diskMtime`                  | The file's modification time at the last read or write; a different one on disk is an outside change.     |
+| `sourceMode`, `splitView`    | **View › Mode**: rich, source, or source with a preview beside it (`src/editor/modes/view-mode.ts`).      |
+| `reloadKey`                  | Raised to remount the editor on new text (a reload, a file replacing a draft).                            |
+| `preview`                    | Opened by a single click, to look. Its title is in italics; it is kept once written in or double-clicked. |
+| `readOnly`                   | **View › Mode › Read Only**, remembered by path (`document/read-only.ts`).                                |
+| `importedFrom`, `draftTitle` | The Word file a new document was made from (never written); a draft's own name.                           |
+| `start`                      | The start page, shown until something opens in the tab.                                                   |
 
-A tab with no path, no guide and no text is an untouched draft
+A tab with no path and no text is an untouched draft
 (`tabIsUntouchedDraft`): opening something there loses nothing, so it
 gives way.
 
@@ -66,8 +66,8 @@ links and project-bar entries, which always get a tab of their own.
 `src/document/startup-restore.ts` decides what fills a new window's blank
 tab, once, in this order: the tabs the page had before a reload (kept in
 sessionStorage by `document/reload-tabs.ts`), a tab dragged out of another
-window, recovered drafts (as extra tabs), a guide the window was opened
-for, files given on the command line or by the OS, this window's documents
+window, recovered drafts (as extra tabs), files given on the command line
+or by the OS, this window's documents
 from the last session (`session.json`, when **Settings › General › On
 launch, open** is **Last documents**), and on iOS the last document.
 

@@ -1,15 +1,13 @@
 import { useEffect } from "react";
 import { useLatest } from "../utils/hooks/useLatest";
 import { drafts, windowIpc } from "../platform/ipc";
-import { canUseWindows, hasAppMenu, isIOSApp } from "../platform/capabilities";
+import { canUseWindows, isIOSApp } from "../platform/capabilities";
 import { lastIOSDocument } from "./ios-recents";
 import {
-  helpDocContent,
   makeBlankTab,
   readDocFromDisk,
   tabIsUntouchedDraft,
   type DocTab,
-  type HelpDoc,
 } from "./doc-tabs";
 import type { NewDocumentMode } from "../prefs/SettingsContext";
 import { setTabJump } from "../editor/tab-jump";
@@ -28,11 +26,8 @@ export interface StartupRestoreOptions {
   activeTabId: string;
   enableDraftRecovery: boolean;
   newDocumentMode: NewDocumentMode;
-  language: string;
-  onboardingShown: boolean;
   setTabs: (updater: (prev: DocTab[]) => DocTab[]) => void;
   setDraftsRestoredCount: (n: number) => void;
-  markOnboardingShown: () => void;
   openPathInTab: (
     path: string,
     open?: { restoreCaret?: boolean },
@@ -46,27 +41,17 @@ export interface StartupRestoreOptions {
   restoreCarets: boolean;
   /** Nothing to open: the start page instead of a blank document. */
   launchStartPage: boolean;
-  startTutorial: (tabId: string) => void;
-  stopTutorial: () => void;
 }
 
 /** A kept tab as it was, its text read again from disk unless it had
  *  unsaved text of its own; null once its file is gone. */
-async function keptTab(
-  kept: KeptTab,
-  language: string,
-): Promise<Partial<DocTab> | null> {
+async function keptTab(kept: KeptTab): Promise<Partial<DocTab> | null> {
   const shape = {
     path: kept.path,
-    helpDoc: kept.helpDoc,
     draftTitle: kept.draftTitle,
     sourceMode: kept.sourceMode ?? false,
   };
   if (kept.text) return { ...shape, ...kept.text };
-  if (kept.helpDoc) {
-    const content = await helpDocContent(kept.helpDoc, language);
-    return { ...shape, content, savedContent: content };
-  }
   if (!kept.path) return null;
   try {
     const { content, diskMtime } = await readDocFromDisk(kept.path);
@@ -108,10 +93,7 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
       // below was handed out at its first start.
       const kept = readKeptTabs();
       if (kept) {
-        opts.stopTutorial();
-        const docs = await Promise.all(
-          kept.tabs.map((tab) => keptTab(tab, opts.language)),
-        );
+        const docs = await Promise.all(kept.tabs.map((tab) => keptTab(tab)));
         const active = docs[kept.active];
         if (active?.path) restoreCaret(active.path, active.diskMtime ?? null);
         opts.setTabs((prev) => {
@@ -136,7 +118,6 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
       // snapshot asynchronously.
       const detached = canUseWindows ? await windowIpc.takeDetachedTab() : null;
       if (detached) {
-        opts.stopTutorial();
         loadIntoInitialTab(detached);
         return;
       }
@@ -177,28 +158,6 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
           opts.setDraftsRestoredCount(restored.length);
         }
       }
-      // A Help doc clicked with no window open: this window was spawned to
-      // show it in the blank tab. "welcome" starts the tutorial there.
-      const helpDoc: string | null = hasAppMenu
-        ? await windowIpc.takePendingShowHelp()
-        : null;
-      if (helpDoc === "markdown" || helpDoc === "agent") {
-        // A window born to show a guide must not restore a persisted
-        // tutorial over it.
-        opts.stopTutorial();
-        const content = await helpDocContent(helpDoc as HelpDoc, opts.language);
-        loadIntoInitialTab({
-          content,
-          savedContent: content,
-          helpDoc: helpDoc as HelpDoc,
-        });
-        return;
-      }
-      if (helpDoc === "welcome") {
-        opts.startTutorial(opts.activeTabId);
-        if (!opts.onboardingShown) opts.markOnboardingShown();
-        return;
-      }
       // A document with recovered edits opens once, with those edits.
       const recoveredFor = (path: string) =>
         restored.find((tab) => tab.path === path);
@@ -214,7 +173,6 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
       if (opts.newDocumentMode === "tab") {
         const paths = await windowIpc.takePendingOpenPaths();
         if (paths.length > 0) {
-          opts.stopTutorial();
           const [first, ...rest] = paths;
           try {
             const recovered = recoveredFor(first);
@@ -249,7 +207,6 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
         // had last session.
         const [pending, ...rest] = await windowIpc.takePendingWindowPaths();
         if (pending) {
-          opts.stopTutorial();
           try {
             const recovered = recoveredFor(pending);
             if (recovered) loadRecoveredIntoInitialTab(recovered);
@@ -296,13 +253,8 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
         loadRecoveredIntoInitialTab(restored[0]);
         return;
       }
-      // Nothing claimed the blank tab and onboarding was never shown. The
-      // flag stays false until here, so a busy first launch defers the guide
-      // instead of losing it. Not on the iPhone: it teaches shortcuts.
-      if (!opts.onboardingShown) {
-        if (!isIOSApp) opts.startTutorial(opts.activeTabId);
-        opts.markOnboardingShown();
-      } else if (opts.launchStartPage && canUseWindows) {
+      // Nothing claimed the blank tab: the start page, where that is on.
+      if (opts.launchStartPage && canUseWindows) {
         opts.setTabs((prev) =>
           prev.map((tab) =>
             tab.id === opts.activeTabId && tabIsUntouchedDraft(tab)

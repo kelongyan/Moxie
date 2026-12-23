@@ -11,7 +11,6 @@ import { useAiActions } from "../ai/writing/useAiActions";
 import { useInlineChat } from "../ai/chat/quick-ask/useInlineChat";
 import type { Settings } from "../prefs/SettingsContext";
 import type { Strings } from "../i18n/strings";
-import type { TourAi } from "../utils/events";
 import { useLatest } from "../utils/hooks/useLatest";
 import { useEditorReadOnly } from "./useEditorReadOnly";
 
@@ -27,7 +26,6 @@ export function useEditorSetup({
   initialValue,
   onChange,
   isActive,
-  tour,
   settings,
   t,
   phone,
@@ -39,7 +37,6 @@ export function useEditorSetup({
   initialValue: string;
   onChange: (markdown: string) => void;
   isActive: boolean;
-  tour: TourAi | null;
   settings: Settings;
   t: Strings;
   phone: boolean;
@@ -56,7 +53,6 @@ export function useEditorSetup({
   const filePathRef = useLatest(filePath);
   const docTitleRef = useLatest(docTitle);
   const isActiveRef = useLatest(isActive);
-  const tourRef = useLatest(tour);
   const tRef = useLatest(t);
   const reporting = useDocumentReporting(initialValue, onChange);
   // Set by useEditorPopups; read through a ref here.
@@ -72,7 +68,6 @@ export function useEditorSetup({
     reporting,
     settingsRef,
     filePathRef,
-    tourRef,
     tRef,
     setQuickAskEl,
     requestImageName,

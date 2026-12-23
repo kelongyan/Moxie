@@ -122,7 +122,7 @@ export async function selectionRead(page: Page) {
  *  on its first request, which on a CI runner can exceed the default 5s. */
 export const FIRST_LOAD = { timeout: 20_000 };
 
-/** Opens the app with onboarding done and the given extra localStorage,
+/** Opens the app past the language picker with the given extra localStorage,
  *  and makes rendering deterministic (no animations, no blinking caret).
  *  `animations: true` leaves the motion on, for the specs that test it. */
 export async function openApp(
@@ -147,7 +147,6 @@ export async function openApp(
         JSON.stringify({
           language: "zh",
           languageChosen: true,
-          onboardingShown: true,
           ...settings,
         }),
       );

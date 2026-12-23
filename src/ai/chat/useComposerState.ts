@@ -110,12 +110,10 @@ export function useAttachments(noVisionMessage: string, conversation: string) {
   };
 }
 
-/** The mode the message goes in: the tour's while it runs, else the one
- *  carried from last time where the composer carries it, reported to
- *  `onModeChange` as it changes. One the composer doesn't offer reads as
- *  its first. */
+/** The mode the message goes in: the one carried from last time where the
+ *  composer carries it, reported to `onModeChange` as it changes. One the
+ *  composer doesn't offer reads as its first. */
 export function useComposerMode({
-  tourMode,
   carryMode,
   defaultMode,
   freshDocument = false,
@@ -123,7 +121,6 @@ export function useComposerMode({
   offered,
   onModeChange,
 }: {
-  tourMode: AgentMode | null;
   carryMode: boolean;
   defaultMode: AgentMode;
   /** The document has nothing in it: always start in the default (Write),
@@ -137,11 +134,10 @@ export function useComposerMode({
   const allowed = (m: PanelMode) => (offered.includes(m) ? m : offered[0]);
   const opening = () =>
     allowed(
-      tourMode ??
-        (freshDocument
-          ? defaultMode
-          : ((conversationId ? conversationMode(conversationId) : null) ??
-            (carryMode ? initialMode(defaultMode) : defaultMode))),
+      freshDocument
+        ? defaultMode
+        : ((conversationId ? conversationMode(conversationId) : null) ??
+            (carryMode ? initialMode(defaultMode) : defaultMode)),
     );
   const [mode, setModeState] = useState<PanelMode>(() => opening());
   // The mode was picked by the writer, not merely opened at a default: a
@@ -149,23 +145,20 @@ export function useComposerMode({
   const picked = useRef(false);
   const modeConversation = useRef(conversationId);
   useEffect(() => {
-    if (tourMode) setModeState(tourMode);
-  }, [tourMode]);
-  useEffect(() => {
     // A different conversation has its own opening mode. A pick belongs to
     // the conversation it was made in, not to the next New Conversation.
     if (modeConversation.current !== conversationId) {
       modeConversation.current = conversationId;
       picked.current = false;
     }
-    if (!picked.current && !tourMode) {
+    if (!picked.current) {
       const next = opening();
       setModeState(next);
     }
     // `offered` is rebuilt per render; the default and the document's
     // emptiness are what change the opening mode.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [defaultMode, freshDocument, carryMode, tourMode, conversationId]);
+  }, [defaultMode, freshDocument, carryMode, conversationId]);
   const onModeChangeRef = useLatest(onModeChange);
   useEffect(() => onModeChangeRef.current?.(mode), [mode, onModeChangeRef]);
   const setMode = (next: PanelMode) => {

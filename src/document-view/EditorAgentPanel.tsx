@@ -39,7 +39,6 @@ export function EditorAgentPanel({
   t,
   settings,
   filePath,
-  tourMode,
   agentPanel,
   conversation,
   pendingEdits,
@@ -62,8 +61,6 @@ export function EditorAgentPanel({
   t: Strings;
   settings: Settings;
   filePath: string | null;
-  /** The mode the tour's lesson sets in the composer. */
-  tourMode: AgentMode | null;
   agentPanel: AgentPanelFrame;
   conversation: AgentConversation;
   pendingEdits: PendingEdits;
@@ -178,7 +175,6 @@ export function EditorAgentPanel({
         conversation={conversation}
         defaultMode={defaultMode}
         emptyDocument={emptyDocument}
-        tourMode={tourMode}
         defaultWebSearch={settings.enableWebSearch}
         labels={chatLabels(t, settings.language)}
         proposalStatus={pendingEdits.status}

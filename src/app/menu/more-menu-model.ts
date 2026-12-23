@@ -280,37 +280,6 @@ export function buildMoreMenu(
       ],
     },
 
-    // The guides, and the way out.
-    {
-      label: t.menuHelp,
-      rows: [
-        {
-          label: t.menuHelpWelcome,
-          action: { native: "help-doc:welcome" },
-        },
-        {
-          label: t.menuHelpMarkdown,
-          action: { native: "help-doc:markdown" },
-        },
-        {
-          label: t.menuHelpAgent,
-          action: { native: "help-doc:agent" },
-        },
-        {
-          label: t.menuHelpTutorials,
-          action: { native: "help-tutorials" },
-        },
-        {
-          label: t.menuHelpCommunity,
-          action: { native: "help-community" },
-        },
-        {
-          label: t.menuHelpReport,
-          action: { native: "help-report" },
-        },
-      ],
-    },
-
     // The app's own settings, and the way out of it.
     {
       label: t.moreGroupApp,

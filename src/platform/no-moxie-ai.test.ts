@@ -14,7 +14,6 @@ async function withoutAi() {
   return {
     normalise: await import("../prefs/settings-normalise"),
     pages: await import("../settings/settings-pages"),
-    tour: await import("../onboarding/tutorial-steps"),
     features: await import("../settings/moxie-ai"),
   };
 }
@@ -29,26 +28,17 @@ it("keeps the master switch off whatever was saved", async () => {
   for (const saved of [null, { moxieAi: true, enableAskAi: true }]) {
     const settings = normalise.normaliseSettings(saved);
     expect(settings.moxieAi).toBe(false);
-    expect(features.aiFeatures(settings, true).chat).toBe(false);
+    expect(features.aiFeatures(settings).chat).toBe(false);
   }
 });
 
-it("offers no Moxie AI page, and the tour skips the AI chapters", async () => {
-  const { pages, tour } = await withoutAi();
+it("offers no Moxie AI page", async () => {
+  const { pages } = await withoutAi();
   expect(pages.settingsPages().map((p) => p.id)).not.toContain("ai");
-  expect(tour.TUTORIAL_STEPS.map((s) => s.chapter)).not.toContain("ai");
-  expect(tour.TUTORIAL_STEPS.map((s) => s.id)).not.toContain("connect");
-  expect(tour.TUTORIAL_CHAPTERS.map((c) => c.id)).toEqual([
-    "start",
-    "writing",
-    "done",
-  ]);
 });
 
 it("is offered everywhere else", async () => {
   vi.resetModules();
   const { hasMoxieAi } = await import("./capabilities");
-  const { TUTORIAL_STEPS } = await import("../onboarding/tutorial-steps");
   expect(hasMoxieAi).toBe(true);
-  expect(TUTORIAL_STEPS.map((s) => s.id)).toContain("connect");
 });

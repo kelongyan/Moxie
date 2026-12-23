@@ -4,7 +4,7 @@ import type { EditorSetup } from "./useEditorSetup";
 import type { EditorChat } from "./useEditorChat";
 import type { EditorReview } from "./useEditorReview";
 import { chatLabels } from "../ai/chat/chat-labels";
-import type { AgentMode, Settings } from "../prefs/SettingsContext";
+import type { Settings } from "../prefs/SettingsContext";
 import type { Strings } from "../i18n/strings";
 import { lazyComponent } from "../lazy/lazy-component";
 import { lazyModule } from "../lazy/lazy-module";
@@ -31,7 +31,6 @@ export function EditorChatPortals({
   review,
   filePath,
   phone,
-  tourMode,
   settings,
   t,
 }: {
@@ -40,7 +39,6 @@ export function EditorChatPortals({
   review: EditorReview;
   filePath: string | null;
   phone: boolean;
-  tourMode: AgentMode | null;
   settings: Settings;
   t: Strings;
 }) {
@@ -61,7 +59,6 @@ export function EditorChatPortals({
               t={t}
               settings={settings}
               filePath={filePath}
-              tourMode={tourMode}
               agentPanel={chat.agentPanel}
               conversation={chat.conversation}
               pendingEdits={pendingEdits}

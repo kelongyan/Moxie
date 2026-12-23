@@ -13,7 +13,7 @@ const MENU_GAP = 6;
 
 /**
  * Where the window bar's underside is, so the overflow menu starts below it
- * rather than under its own search box.
+ * rather than under the button's bar.
  */
 function barBottom(): number {
   const bar = document.querySelector<HTMLElement>(".window-bar");
@@ -54,13 +54,13 @@ export function WindowMenuButton({ checks }: { checks?: MenuChecks }) {
           aria-label={t.appMenu}
           onClick={(e) => {
             if (more) return closeMore();
-            // The menu takes the focus for its search box; closing it hands
-            // the focus straight back, so the caret never moves.
+            // The menu takes focus for its rows; closing it hands the focus
+            // straight back, so the caret never moves.
             focusOnClose.current = document.activeElement as HTMLElement | null;
             const rect = e.currentTarget.getBoundingClientRect();
             // Its left edge is the button's, so the panel opens toward the
             // page; and it starts a small gap below the window bar, so its
-            // search box is not under it.
+            // first row is not under it.
             setMore({
               x: rect.left,
               y: barBottom() + scaledPx(MENU_GAP),

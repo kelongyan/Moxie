@@ -54,7 +54,7 @@ async function installDisk(page: Page) {
  *  and three more in its trash. */
 async function bootWithRust(page: Page, saved: unknown[]) {
   const boot = {
-    settings: { language: "en", languageChosen: true, onboardingShown: true },
+    settings: { language: "en", languageChosen: true },
     rev: 1,
     label: "main",
     uiState: {},

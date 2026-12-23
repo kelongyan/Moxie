@@ -15,7 +15,6 @@ import { useFocusModeRefresh } from "../editor/modes/useFocusModeRefresh";
 import { useGrammarPopover } from "../ai/writing/useGrammarPopover";
 import type { Settings } from "../prefs/SettingsContext";
 import type { Strings } from "../i18n/strings";
-import type { TourAi } from "../utils/events";
 
 /** Where the caret goes as the tab or the view mode changes. */
 export function useEditorCarets({
@@ -60,7 +59,6 @@ export function useEditorPopups({
   filePath,
   phone,
   settings,
-  tour,
   t,
 }: {
   setup: EditorSetup;
@@ -68,7 +66,6 @@ export function useEditorPopups({
   filePath: string | null;
   phone: boolean;
   settings: Settings;
-  tour: TourAi | null;
   t: Strings;
 }) {
   const { run, inlineChat } = setup;
@@ -105,7 +102,6 @@ export function useEditorPopups({
   useEditorWindowEvents({
     run,
     settings,
-    tour,
     triggerCompletion: setup.triggerCompletion,
     triggerGrammarCheck: setup.triggerGrammarCheck,
     toggleAgentConversation: chat.controls.toggleAgentConversation,

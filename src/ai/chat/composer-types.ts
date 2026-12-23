@@ -160,9 +160,6 @@ export interface ChatComposerProps {
   /** The panel and the detached window: the mode picked carries over to
    *  the next conversation. Quick Ask keeps its own. */
   carryMode?: boolean;
-  /** The tour's lesson's mode, put in place whenever it changes; the learner
-   *  can still pick another. Not carried over. */
-  tourMode?: AgentMode | null;
   selectionChip?: SelectionChipHandlers;
   /** The panel and the detached window: a selection rides with one message,
    *  so sending uses it up. Quick Ask's stays for its whole conversation. */

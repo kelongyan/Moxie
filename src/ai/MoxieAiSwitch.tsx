@@ -70,7 +70,7 @@ export function MoxieAiButton({
 }: {
   className: string;
   panelOpen: boolean;
-  /** The AI panel can be opened: chat is on, or the tour needs it. */
+  /** The AI panel can be opened: chat is on. */
   showPanel: boolean;
   /** The AI panel's shortcut, as shown in the tooltip. */
   shortcut: string;

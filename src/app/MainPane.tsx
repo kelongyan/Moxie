@@ -20,8 +20,6 @@ import {
 } from "../document/doc-tabs";
 import { tabReadOnly } from "../document/read-only";
 import type { Strings } from "../i18n/strings";
-import type { TourAi } from "../utils/events";
-import type { AgentMode } from "../prefs/SettingsContext";
 import { TabBar } from "./tabs/TabBar";
 import { tabBarLabels, tabMenuItems } from "./tabs/tab-menu";
 import { SplitDivider } from "./split/SplitDivider";
@@ -91,7 +89,6 @@ export function MainPane({
   previewTab,
   onChange,
   typewriter,
-  tour,
   t,
 }: {
   tabs: DocTab[];
@@ -115,9 +112,6 @@ export function MainPane({
   previewTab: TabBarProps["previewTab"];
   onChange: (tabId: string, markdown: string) => void;
   typewriter: boolean;
-  /** The tour's practice tab, its AI and the AI panel mode its lesson
-   *  needs, while the tour runs; else null. */
-  tour: { tabId: string; ai: TourAi; mode: AgentMode | null } | null;
   t: Strings;
 }) {
   const phone = usePhoneLayout();
@@ -295,8 +289,6 @@ export function MainPane({
                     initialValue={tab.content}
                     onChange={onChange}
                     isActive={tab.id === activeTabId}
-                    tour={tour && tab.id === tour.tabId ? tour.ai : null}
-                    tourMode={tour && tab.id === tour.tabId ? tour.mode : null}
                     readOnly={tabReadOnly(tab)}
                   />
                 </EditorKept>

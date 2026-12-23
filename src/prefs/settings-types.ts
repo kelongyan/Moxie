@@ -217,9 +217,6 @@ export interface Settings {
   /** The user's own Pandoc arguments by format ("all" for every one), as
    *  argv lists; never run through a shell. */
   pandocArgs: Partial<Record<PandocArgsFormat, string[]>>;
-  /// Set once the first-run tutorial has been shown or skipped, in case a
-  /// window closes mid-tutorial.
-  onboardingShown: boolean;
   /// Privacy toggles: each stops one kind of locally stored history going
   /// forward; turning one off does not clear what's already stored.
   enableChatHistory: boolean;
@@ -315,7 +312,6 @@ export const DEFAULT_SETTINGS: Settings = {
   exportBibliography: "",
   exportCsl: "",
   pandocArgs: {},
-  onboardingShown: false,
   enableChatHistory: true,
   enableDraftRecovery: true,
   keepUnsavedOnClose: false,

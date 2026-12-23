@@ -117,8 +117,7 @@ export function useLastCarets(
     const shown = new Set<string>();
     const remember = (tabId: string, caret: CaretPlace | null) => {
       const tab = known.current.get(tabId);
-      // A Help guide is bundled, not a file the user left.
-      if (!caret || !tab?.path || tab.helpDoc || tab.diskMtime === null) return;
+      if (!caret || !tab?.path || tab.diskMtime === null) return;
       shown.add(tabId);
       rememberCaret(tab.path, caret, tab.diskMtime);
     };

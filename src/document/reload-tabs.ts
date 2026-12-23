@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { tabIsDirty, type DocTab, type HelpDoc } from "./doc-tabs";
+import { tabIsDirty, type DocTab } from "./doc-tabs";
 import { finishStartupRestore, useStartupRestored } from "./startup-state";
 
 /**
@@ -19,7 +19,6 @@ const WRITE_MS = 1000;
  *  disk; one with unsaved text, or none of its own, with its text. */
 export interface KeptTab {
   path: string | null;
-  helpDoc?: HelpDoc;
   draftTitle?: string;
   sourceMode?: boolean;
   text?: { content: string; savedContent: string; diskMtime: number | null };
@@ -41,12 +40,10 @@ export function keptTabs(
     const needsText = !tab.path || tabIsDirty(tab);
     return {
       path: tab.path,
-      ...(tab.helpDoc && { helpDoc: tab.helpDoc }),
       ...(tab.draftTitle && { draftTitle: tab.draftTitle }),
       ...(tab.sourceMode && { sourceMode: true }),
       ...(withText &&
-        needsText &&
-        !tab.helpDoc && {
+        needsText && {
           text: {
             content: tab.content,
             savedContent: tab.savedContent,

@@ -152,7 +152,6 @@ test("the detached chat window's footer stays one row at its narrowest", async (
       JSON.stringify({
         language: "de",
         languageChosen: true,
-        onboardingShown: true,
       }),
     );
     (window as unknown as { __devInvokeResults: unknown }).__devInvokeResults =

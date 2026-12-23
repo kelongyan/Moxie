@@ -158,8 +158,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         // Desktop only: menus, windows, tab drag, detached chat, session restore, the
         // terminal command, export, folder pickers and file-manager reveals.
         #[cfg(desktop)]
-        take_pending_show_help,
-        #[cfg(desktop)]
         take_pending_menu_event,
         #[cfg(desktop)]
         take_pending_open_folder,
@@ -217,9 +215,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::native_edit::edit_natively,
         #[cfg(desktop)]
         commands::clipboard::clipboard_text,
-        commands::system_info::system_info,
         commands::fonts::system_font_families,
-        commands::system_info::send_problem_report,
         #[cfg(desktop)]
         background::background_status,
         #[cfg(desktop)]
@@ -265,10 +261,8 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::export::check_pandoc_args,
         #[cfg(desktop)]
         export_pdf_native,
-        commands::links::open_community_page,
         commands::links::open_about_link,
         commands::links::open_web_link,
-        commands::links::open_tutorials_page,
         commands::web_asset::web_asset,
         #[cfg(desktop)]
         open_pandoc_install_page,

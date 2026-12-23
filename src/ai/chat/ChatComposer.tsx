@@ -63,7 +63,6 @@ export function ChatComposer({
   defaultMode,
   freshDocument = false,
   carryMode = false,
-  tourMode = null,
   selectionChip,
   selectionPerMessage = false,
   compact = false,
@@ -95,7 +94,6 @@ export function ChatComposer({
     ...(onResearch ? (["research"] as const) : []),
   ];
   const { mode, setMode } = useComposerMode({
-    tourMode,
     carryMode,
     defaultMode,
     freshDocument,

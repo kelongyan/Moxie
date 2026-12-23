@@ -224,7 +224,6 @@ describe("file-backed settings", () => {
     expect(storage.settingsPatch).not.toHaveBeenCalled();
     const sent = vi.mocked(storage.settingsFillDefaults).mock.calls[0][0];
     expect(sent.languageChosen).toBe(false);
-    expect(sent.onboardingShown).toBe(false);
     await act(async () => {});
     expect(loadSettings().languageChosen).toBe(false);
   });
@@ -233,7 +232,7 @@ describe("file-backed settings", () => {
     // A window booted after a corrupt settings.json replays an empty snapshot on
     // every reload; Rust only fills missing fields and answers with the live ones.
     vi.mocked(storage.settingsFillDefaults).mockResolvedValue({
-      value: { theme: "dark", languageChosen: true, onboardingShown: true },
+      value: { theme: "dark", languageChosen: true },
       rev: 9,
     });
     boot({});

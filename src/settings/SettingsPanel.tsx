@@ -1,4 +1,3 @@
-import { GuidesSection } from "./sections/guides";
 import {
   useCallback,
   useDeferredValue,
@@ -32,10 +31,9 @@ import { useWindowEvent } from "../utils/hooks/useWindowEvent";
 import { TOGGLE_FIND_REPLACE_EVENT } from "../utils/events";
 import "./SettingsPanel.css";
 import { settingsPage, settingsPages } from "./settings-pages";
-import type { SettingsPageProps, HelpGuide, Subpage } from "./pages/types";
+import type { SettingsPageProps } from "./pages/types";
 import { useModalDialog } from "../ui/useModalDialog";
 import { usePresenceProps } from "../ui/usePresence";
-import { emitMenuEvent } from "../platform/menu-events";
 
 // The settings dialog shell: navigation, search and subpages, for every
 // platform. On a phone the same panel fills the screen as iOS's Settings
@@ -54,24 +52,6 @@ export interface SettingsPanelProps {
 }
 
 type Category = string;
-
-/** The subpages the search reads, by the category each is in. */
-const SEARCHED_SUBPAGES: [Subpage, Category][] = [["guides", "general"]];
-
-/** A searchable page's key: "editor" or "editor/themes". */
-const pageKey = (category: Category, subpage: Subpage | null) =>
-  subpage ? `${category}/${subpage}` : category;
-
-function pageOfKey(key: string): {
-  category: Category;
-  subpage: Subpage | null;
-} {
-  const [category, rest] = key.split("/");
-  return {
-    category: category as Category,
-    subpage: (rest as Subpage | undefined) ?? null,
-  };
-}
 
 export function SettingsPanel({
   onClose,
@@ -95,27 +75,17 @@ export function SettingsPanel({
   // Rendered inside a Presence: it goes the way it came.
   const presence = usePresenceProps<HTMLDivElement>();
   const nav = useSettingsNav(initialCategory);
-  const { category, subpage, setSubpage, content, setJump } = nav;
+  const { category, content, setJump } = nav;
   // A phone opened at General starts on the list instead.
   const atHome = phone && nav.home;
   const search = useSettingsSearch();
   const { query, setQuery, searching, setEntries, active, setActive } = search;
   const { matches, searchInput, listId } = search;
 
-  // The guides open as documents, behind this panel - so it gives way.
-  const openHelp = (doc: HelpGuide) => {
-    onClose();
-    emitMenuEvent(`help-doc:${doc}`);
-  };
-
   const categories = settingsPages().map((page) => ({
     id: page.id,
     label: page.label(t),
   }));
-
-  const subpageTitles: Record<Subpage, string> = {
-    guides: t.navGuides,
-  };
 
   const pageProps: SettingsPageProps = {
     t,
@@ -125,8 +95,6 @@ export function SettingsPanel({
     percent,
     marginAvailable,
     noMargin,
-    setSubpage,
-    openHelp,
     onOpenFile,
     docPath,
     onClose,
@@ -137,22 +105,12 @@ export function SettingsPanel({
     const page = settingsPage(c);
     return page ? <page.Page {...pageProps} indexing={indexing} /> : null;
   };
-  const renderSubpage = (s: Subpage) => (
-    <>
-      <h1 className="settings-category-title">{subpageTitles[s]}</h1>
-      <GuidesSection t={t} language={settings.language} openHelp={openHelp} />
-    </>
-  );
-
-  // Each category, with the subpages it holds after it.
-  const searchPages: SearchablePage[] = categories.flatMap((c) => [
-    { key: c.id, name: c.label, render: () => renderCategory(c.id, true) },
-    ...SEARCHED_SUBPAGES.filter(([, under]) => under === c.id).map(([s]) => ({
-      key: pageKey(c.id, s),
-      name: `${c.label} › ${subpageTitles[s]}`,
-      render: () => renderSubpage(s),
-    })),
-  ]);
+  // Each category is a page the search reads.
+  const searchPages: SearchablePage[] = categories.map((c) => ({
+    key: c.id,
+    name: c.label,
+    render: () => renderCategory(c.id, true),
+  }));
   const resultGroups = searchPages
     .map((page) => ({
       key: page.key,
@@ -166,15 +124,14 @@ export function SettingsPanel({
 
   const pick = (match: SearchMatch | undefined) => {
     if (!match) return;
-    const page = pageOfKey(match.entry.page);
     setQuery("");
-    nav.open(page.category, page.subpage);
+    nav.open(match.entry.page);
     setJump(match.entry);
   };
   const categoryLabel = categories.find((c) => c.id === category)?.label;
   // On a phone the bar names the page and goes back; Done stays.
   const pushed = phone && !atHome && !searching;
-  const backLabel = subpage ? categoryLabel : t.settingsTitle;
+  const backLabel = t.settingsTitle;
   // The phone's list leads to pages; it has no current one.
   const current = (id: Category) => !phone && !searching && category === id;
 
@@ -199,13 +156,7 @@ export function SettingsPanel({
               <ChevronIcon className="settings-back-chevron" />
             </button>
           )}
-          <span>
-            {pushed
-              ? subpage
-                ? subpageTitles[subpage]
-                : categoryLabel
-              : t.settingsTitle}
-          </span>
+          <span>{pushed ? categoryLabel : t.settingsTitle}</span>
           <button
             className="icon-button settings-close-button"
             aria-label={t.windowClose}
@@ -279,25 +230,7 @@ export function SettingsPanel({
                 onPick={pick}
               />
             </div>
-          ) : atHome ? null : subpage ? (
-            <div
-              ref={content}
-              className="settings-content"
-              key={subpage}
-              role="region"
-              aria-label={subpageTitles[subpage]}
-            >
-              <button
-                type="button"
-                className="text-button settings-back-button"
-                onClick={nav.back}
-              >
-                <ChevronIcon className="settings-back-chevron" />
-                {categories.find((c) => c.id === category)?.label}
-              </button>
-              {renderSubpage(subpage)}
-            </div>
-          ) : (
+          ) : atHome ? null : (
             <div
               ref={content}
               className="settings-content"
@@ -318,17 +251,16 @@ export function SettingsPanel({
   );
 }
 
-/** Which page Settings shows: a category, and possibly a subpage inside it
- *  with a way back. A picked search result sets `jump` to go to its row.
- *  `home` is the phone's list of categories, which General is opened from;
- *  `direction` says whether the last move went in or back. */
+/** Which page Settings shows: a category. A picked search result sets
+ *  `jump` to go to its row. `home` is the phone's list of categories, which
+ *  General is opened from; `direction` says whether the last move went in
+ *  or back. */
 function useSettingsNav(initialCategory: Category) {
   // "updates" is the standalone About page.
   const updates = initialCategory === "updates";
   const [category, setCategory] = useState<Category>(
     updates ? "about" : initialCategory,
   );
-  const [subpage, setSubpage] = useState<Subpage | null>(null);
   const [jump, setJump] = useState<SearchEntry | null>(null);
   const [home, setHome] = useState(initialCategory === "general");
   const [direction, setDirection] = useState<"push" | "pop" | null>(null);
@@ -353,26 +285,18 @@ function useSettingsNav(initialCategory: Category) {
     return () => cancelAnimationFrame(frame);
   }, [jump]);
 
-  const open = (id: Category, inner: Subpage | null = null) => {
+  const open = (id: Category) => {
     setCategory(id);
-    setSubpage(inner);
     setHome(false);
     setDirection("push");
   };
   const back = () => {
-    if (subpage) setSubpage(null);
-    else setHome(true);
+    setHome(true);
     setDirection("pop");
-  };
-  const goSubpage = (inner: Subpage | null) => {
-    setSubpage(inner);
-    setDirection(inner ? "push" : "pop");
   };
 
   return {
     category,
-    subpage,
-    setSubpage: goSubpage,
     content,
     setJump,
     home,

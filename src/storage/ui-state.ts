@@ -8,8 +8,6 @@ import { trackWrite } from "./pending-writes";
  * into open windows; values come back untrusted, so callers validate.
  */
 export interface UiState {
-  /** The onboarding tour's step. */
-  tutorialProgress: unknown;
   agentPanelOpen: boolean;
   agentPanelWidth: number;
   /** The sidebar's width as last dragged. */
@@ -103,11 +101,6 @@ const LOCAL: {
     key: "moxie-last-save-folder",
     decode: (raw) => raw,
     encode: (value) => value,
-  },
-  tutorialProgress: {
-    key: "moxie-tutorial-progress",
-    decode: (raw) => JSON.parse(raw),
-    encode: (value) => JSON.stringify(value),
   },
   agentPanelOpen: {
     key: "moxie-agent-panel-open",

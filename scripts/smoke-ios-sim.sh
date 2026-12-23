@@ -4,8 +4,8 @@
 # into Rust. A command registered on iOS whose state only the desktop
 # manages aborts the app here, as it does on a phone.
 #
-# The app starts as someone who has used it: past onboarding, so the
-# window loads its page and menus as it does at every later launch.
+# The app starts as someone who has used it: past the language picker, so
+# the window loads its page and menus as it does at every later launch.
 #
 # Usage: scripts/smoke-ios-sim.sh <Moxie.app built for the simulator>
 #                                 [--screenshot <out.png>]
@@ -35,7 +35,7 @@ support="$data/Library/Application Support/$id"
 mkdir -p "$support"
 cat >"$support/settings.json" <<'JSON'
 {"schemaVersion": 1, "settings": {"language": "en", "languageChosen": true,
- "onboardingShown": true, "levisImportOffered": true}}
+ "levisImportOffered": true}}
 JSON
 
 marker=$(mktemp)

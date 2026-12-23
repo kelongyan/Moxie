@@ -1,29 +1,10 @@
 import type { Strings } from "../i18n/strings";
 import { openedText } from "./tracked-file";
 import { basename } from "../utils/path";
-import { lazyModule } from "../lazy/lazy-module";
 import { fs } from "../platform/ipc";
 import { detectFormat, toEditorText, toFileText } from "./file-format";
 
-// Every bundled guide, by file name. A language without its own copy gets
-// the English one.
-const HELP_GUIDES = new Map(
-  Object.entries(
-    import.meta.glob<string>("../help/*-guide.*.md", {
-      query: "?raw",
-      import: "default",
-    }),
-  ).map(([path, load]) => [
-    path,
-    lazyModule(`help:${path.slice("../help/".length, -".md".length)}`, load),
-  ]),
-);
-
 // The document-tab data model.
-
-// Help doc ids, as the native Help menu sends them. "welcome" isn't one: it
-// starts the onboarding tour instead.
-export type HelpDoc = "markdown" | "agent";
 
 export interface DocTab {
   id: string;
@@ -40,9 +21,6 @@ export interface DocTab {
    *  sourceMode is on. */
   splitView?: boolean;
   reloadKey: number;
-  // A bundled Help document: a pathless draft titled after itself, one tab
-  // per doc.
-  helpDoc?: HelpDoc;
   /** The Word document this one was made from, until first saved. The Word
    *  file is never written. */
   importedFrom?: string;
@@ -64,24 +42,13 @@ export interface DetachedTabDoc {
   content: string;
   savedContent: string;
   diskMtime: number | null;
-  helpDoc?: HelpDoc;
   importedFrom?: string;
-}
-
-/** A bundled guide's text in `lang`, or in English without a copy in it. */
-export function helpDocContent(doc: HelpDoc, lang: string): Promise<string> {
-  return (
-    HELP_GUIDES.get(`../help/${doc}-guide.${lang}.md`) ??
-    HELP_GUIDES.get(`../help/${doc}-guide.en.md`)!
-  ).load();
 }
 
 // A tab's display name everywhere one is shown.
 export function tabTitle(tab: DocTab, t: Strings): string {
   if (tab.path) return basename(tab.path);
   if (showsStartPage(tab)) return t.startPageTab;
-  if (tab.helpDoc === "markdown") return t.markdownGuideTab;
-  if (tab.helpDoc === "agent") return t.agentGuideTab;
   if (tab.importedFrom)
     return basename(tab.importedFrom).replace(/\.docx$/i, "");
   if (tab.draftTitle) return tab.draftTitle;
@@ -117,7 +84,7 @@ export function tabIsDirty(tab: DocTab): boolean {
 /** A new Untitled tab nobody has written in, so opening something here
  *  loses nothing. */
 export function tabIsUntouchedDraft(tab: DocTab): boolean {
-  return !tab.path && !tab.helpDoc && tab.content === "" && !tabIsDirty(tab);
+  return !tab.path && tab.content === "" && !tabIsDirty(tab);
 }
 
 /** A window holding only untouched drafts - what a fresh window shows. Pass
@@ -152,7 +119,6 @@ export function floatingDragArgs(
       content: tab.content,
       savedContent: tab.savedContent,
       diskMtime: tab.diskMtime,
-      helpDoc: tab.helpDoc ?? null,
       importedFrom: tab.importedFrom ?? null,
     },
     title: tabTitle(tab, t),

@@ -31,8 +31,7 @@ export function AgentPanelDock({
   /** The active tab is in source mode or split view. */
   sourceMode: boolean;
   onToggleSourceMode: () => void;
-  /** Moxie AI is on. A panel opened anyway (a tour lesson) offers to turn
-   *  it back on. */
+  /** Moxie AI is on. A panel opened anyway offers to turn it back on. */
   aiOn: boolean;
   t: Strings;
 }) {

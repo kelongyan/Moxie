@@ -171,8 +171,13 @@ test("Escape closes the window menu, and the focus goes back", async ({
   await open(page);
   await page.locator(".window-bar-more").focus();
   await page.keyboard.press("Enter");
-  // The menu takes the focus, in its search box, so typing finds a command.
-  await expect(page.locator(".more-menu-input")).toBeFocused();
+  // The menu takes the focus for its rows.
+  await expect(page.locator(".more-menu-list")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(".more-menu-item").first()).toHaveAttribute(
+    "data-active",
+    "true",
+  );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(page.locator(".window-bar-more")).toBeFocused();

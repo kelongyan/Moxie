@@ -34,7 +34,6 @@ export function nativeMenuLabels(t: Strings): Record<string, string> {
     "menu:view": t.menuView,
     "menu:view-mode": t.menuViewMode,
     "menu:window": t.menuWindow,
-    "menu:help": t.menuHelp,
     "predefined:about": named(t.menuAbout),
     "check-updates": `${t.updateCheckButton}…`,
     "predefined:hide": named(t.menuHide),

@@ -37,7 +37,7 @@ async function open(page: Page, width: number) {
   });
   await pasteMarkdown(page, SAMPLE_DOC);
   // A second tab, for the tab bar.
-  await emit(page, "menu-open-help", "markdown");
+  await emit(page, "menu-new-file");
   await expect(page.locator(".tab-bar")).toBeVisible();
   await expect(page.locator(".agent-panel-header")).toBeVisible();
 }

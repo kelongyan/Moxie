@@ -53,28 +53,6 @@ export const IMAGE_ACTION_EVENT = "moxie:image-action";
 /// the right-click a phone doesn't have.
 export const EDITOR_MORE_EVENT = "moxie:editor-more";
 
-/// The AI of the tour's practice tab: "muted" keeps completion and the
-/// grammar check quiet; "live" is the real thing, as outside the tour.
-export type TourAi = "muted" | "live";
-
-/// What the learner did in the tour's practice tab that a lesson waits for.
-export type TourSignal =
-  /** A completion suggestion was taken (Tab, or a tap on a phone). */
-  | "completion-accepted"
-  /** An AI revision was accepted or rejected, all of it decided. */
-  | "revision-decided"
-  /** A command ran from the command palette. */
-  | "palette-command";
-
-/// detail: a TourSignal.
-export const TOUR_SIGNAL_EVENT = "moxie:tour-signal";
-
-export function sendTourSignal(signal: TourSignal): void {
-  window.dispatchEvent(
-    new CustomEvent<TourSignal>(TOUR_SIGNAL_EVENT, { detail: signal }),
-  );
-}
-
 /** Open a file in a new tab. detail: the absolute path, or an OpenFileInTab. */
 export const OPEN_FILE_IN_TAB_EVENT = "moxie:open-file-in-tab";
 

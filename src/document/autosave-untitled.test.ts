@@ -26,8 +26,7 @@ describe("which untitled tabs autosave gives a file", () => {
     expect(untitledAutosavable({ ...draft, content: "" })).toBe(false);
     expect(untitledAutosavable({ ...draft, content: " \n\t\n" })).toBe(false);
   });
-  it("leaves guides, Word imports and documents with a file alone", () => {
-    expect(untitledAutosavable({ ...draft, helpDoc: "markdown" })).toBe(false);
+  it("leaves Word imports and documents with a file alone", () => {
     expect(untitledAutosavable({ ...draft, importedFrom: "/w/a.docx" })).toBe(
       false,
     );

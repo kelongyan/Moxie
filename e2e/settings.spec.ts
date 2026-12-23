@@ -22,12 +22,10 @@ const t = {
   navAi: AI_NAME,
   navShortcuts: "Shortcuts",
   navPrivacy: "Privacy",
-  navGuides: "Guides",
   generalBasicsLabel: "Basics",
   settingsFilesGroup: "Files",
   settingsFileLabel: "Settings file",
   generalSystemLabel: "Application",
-  settingsHelpGroup: "Help",
   autosaveLabel: "Save automatically",
   autoSuggestFilenameLabel: "Suggest a filename when saving a new file",
   navTheme: "Theme",
@@ -496,7 +494,7 @@ test.describe("desktop", () => {
     await expect(panel).toHaveCount(0);
   });
 
-  test("each page's groups go from the most used to the links out", async ({
+  test("each page's groups go from the most used to the rest", async ({
     page,
   }) => {
     await openApp(page, { settings: { language: "en" } });
@@ -505,12 +503,10 @@ test.describe("desktop", () => {
     const open = (name: string) =>
       panel.getByRole("button", { name, exact: true }).click();
 
-    // Help is links out, not settings: last.
     await expect(titles).toHaveText([
       t.generalBasicsLabel,
       t.settingsFilesGroup,
       t.generalSystemLabel,
-      t.settingsHelpGroup,
     ]);
     // Saving, used daily, is a group of its own under the basics.
     const files = panel.locator(".settings-group", {
@@ -649,15 +645,12 @@ test.describe("phone", () => {
     await expect(items).toHaveCount(5);
     await expect(panel.locator(".settings-search")).toBeVisible();
 
-    // A page inside a page goes back to the one that held it.
+    // Every page goes back to the list under the settings title.
     await items.filter({ hasText: t.navGeneral }).tap();
-    await panel.getByRole("button", { name: t.navGuides }).tap();
-    await expect(header).toContainText(t.navGuides);
-    await header.getByRole("button", { name: t.navGeneral }).tap();
     await expect(header).toContainText(t.navGeneral);
-    await expect(
-      header.getByRole("button", { name: t.settingsTitle }),
-    ).toBeVisible();
+    await header.getByRole("button", { name: t.settingsTitle }).tap();
+    await expect(items).toHaveCount(5);
+    await expect(header).toContainText(t.settingsTitle);
   });
 
   test("a search result on the phone opens its page, with the way back to the list", async ({
@@ -718,7 +711,7 @@ test.describe("phone", () => {
       .getByRole("button", { name: t.settingsTitle });
     // No default editor row: iOS has no default app to set.
     await panel.getByRole("button", { name: t.navGeneral }).tap();
-    await expect(panel.getByText(t.navGuides)).toBeVisible();
+    await expect(panel.getByText(t.generalBasicsLabel)).toBeVisible();
     await expect(panel.getByText(t.defaultEditorLabel)).toHaveCount(0);
 
     // No PDF page number switch, with no PDF export.

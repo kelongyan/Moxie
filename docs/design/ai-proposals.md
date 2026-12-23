@@ -509,8 +509,8 @@ the answer to a per-window store (`useMarginAvailable`).
   cleared; other windows' drafts survive.
 - **Startup**, in priority order: a tab dragged in from another window
   (short-circuits everything), recovered drafts (path-backed drafts whose
-  disk content already matches are skipped; never steals focus), a Help doc
-  this window was spawned for, OS-handed file paths, first-run onboarding.
+  disk content already matches are skipped; never steals focus), and
+  OS-handed file paths.
 
 ## Undecided proposals outlive closing
 

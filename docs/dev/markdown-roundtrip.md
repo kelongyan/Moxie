@@ -148,9 +148,8 @@ npm run test:roundtrip -- --rounds 3                       # each edit kind thre
 The subset is part of `npm run check`: every construct in
 `save-roundtrip-snippets.ts` alone, the shapes the corpus run found bugs
 in and 250 documents mixed from the constructs (`save-roundtrip.test.ts`),
-and this repository's own `docs/` and `src/help/`
-(`save-roundtrip-docs.test.ts`, `save-roundtrip-help.test.ts`), three
-files so they run in parallel. All of it is ours, so it is committed.
+and this repository's own `docs/` (`save-roundtrip-docs.test.ts`). All of
+it is ours, so it is committed.
 
 The corpus is not: it is about 3,700 files, downloaded into
 `.cache/roundtrip-corpus/` (gitignored), and only read as text. The

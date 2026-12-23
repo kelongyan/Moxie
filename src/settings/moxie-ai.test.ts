@@ -29,10 +29,4 @@ describe("aiFeatures", () => {
       chat: false,
     });
   });
-
-  it("offers the tour its conversation with chat off, but not with Moxie AI off", () => {
-    const chatOff = { ...all, enableAskAi: false };
-    expect(aiFeatures(chatOff, true).chat).toBe(true);
-    expect(aiFeatures({ ...chatOff, moxieAi: false }, true).chat).toBe(false);
-  });
 });

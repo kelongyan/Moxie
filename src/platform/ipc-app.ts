@@ -2,8 +2,7 @@ import type {
   ChatHandoff,
   ChatHandoffState,
 } from "../ai/chat/window/chat-bridge";
-import type { DetachedTabDoc, HelpDoc } from "../document/doc-tabs";
-import type { Lang } from "../i18n/langs";
+import type { DetachedTabDoc } from "../document/doc-tabs";
 import type * as Generated from "./bindings/app";
 import {
   command,
@@ -18,7 +17,7 @@ import {
  */
 
 export interface FloatingDragArgs {
-  tab: Generated.DetachedTab_Deserialize & { helpDoc: HelpDoc | null };
+  tab: Generated.DetachedTab_Deserialize;
   title: string;
   dirty: boolean;
   destroySource: boolean;
@@ -27,7 +26,6 @@ export interface FloatingDragArgs {
 export type { WindowBounds } from "./bindings/app";
 
 export const windowIpc = {
-  // Rust carries the tab's help guide as a string; it is a HelpDoc id.
   takeDetachedTab: () =>
     desktopQueryCommand(
       "take_detached_tab",
@@ -51,8 +49,6 @@ export const windowIpc = {
     ),
   startWindowDragTracking: () =>
     desktopQueryCommand("start_window_drag_tracking", false),
-  takePendingShowHelp: () =>
-    desktopQueryCommand("take_pending_show_help", null),
   /** The menu event this window was opened to carry out (a macOS menu
    *  choice with no window open), if any; asks once. */
   takePendingMenuEvent: () =>
@@ -130,14 +126,10 @@ export const clipboardIpc = {
   text: () => desktopQueryCommand("clipboard_text", null),
 };
 
-/** Help > Report a Problem: the system, its version and the webview's,
- *  and sending the report to be filed. */
+/** The system's own resources the settings need. */
 export const systemIpc = {
-  info: () => command("system_info"),
   /** The font families installed here, for the text font setting. */
   fontFamilies: () => command("system_font_families"),
-  sendReport: (report: Generated.ProblemReport_Deserialize) =>
-    command("send_problem_report", report),
 };
 
 // Links and export
@@ -145,13 +137,6 @@ export const systemIpc = {
 /** Our own pages, opened in the system browser. URLs are fixed in Rust,
  *  except a document link, which Rust opens only if http(s) or mailto. */
 export const links = {
-  /** The website's community page, in the UI's language. */
-  openCommunityPage: (language: Lang) =>
-    command("open_community_page", language),
-  /** The website's video tutorials in the UI's language, at one lesson's
-   *  clip or from the top. */
-  openTutorialsPage: (language: Lang, clip?: string) =>
-    command("open_tutorials_page", clip ?? null, language),
   /** About's GitHub and Gitee links, by name. */
   openAboutLink: (page: "github" | "gitee") => command("open_about_link", page),
   /** A web or mail link Ctrl/Cmd+clicked in a document. */

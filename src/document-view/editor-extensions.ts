@@ -3,7 +3,6 @@ import { withEditorCore } from "../editor/editor-extensions";
 import { withAiPlugins, type PendingEditCallbacks } from "../ai/editor-plugins";
 import type { ReviewNote } from "../ai/margin/review-notes-plugin";
 import type { Settings } from "../prefs/SettingsContext";
-import type { TourAi } from "../utils/events";
 
 export type { PendingEditCallbacks };
 
@@ -22,8 +21,6 @@ export function withEditorExtensions(
     onMount: (el: HTMLElement) => void;
     onUnmount: (el: HTMLElement) => void;
   },
-  /** The tour's AI while this is its practice tab, else null. */
-  tour: { readonly current: TourAi | null },
   /** A pasted image failed to save: the localized message to show. */
   onImagePasteError: () => string,
   requestImageName: (stem: string, extension: string) => Promise<string | null>,
@@ -40,6 +37,6 @@ export function withEditorExtensions(
       onImagePasteError,
       requestImageName,
     }),
-    { settings, docPath, pendingEdits, quickAskWidget, tour, reviewNotes },
+    { settings, docPath, pendingEdits, quickAskWidget, reviewNotes },
   );
 }

@@ -56,10 +56,6 @@ export type NativeMenuId =
   | `export-pandoc:${string}`
   | `insert-block:${string}`
   | `toggle-mark:${string}`
-  | `help-doc:${string}`
-  | "help-community"
-  | "help-report"
-  | "help-tutorials"
   | "command-palette"
   // Phone menu only, with no native counterpart.
   | "share"
@@ -364,25 +360,6 @@ export function buildAppMenu(
           accel: shortcuts.toggleImmersive,
           action: { local: "immersive" },
         },
-      ],
-    },
-    {
-      label: t.menuHelp,
-      submenu: [
-        {
-          label: t.menuHelpWelcome,
-          action: { native: "help-doc:welcome" },
-        },
-        "separator",
-        { label: t.menuHelpMarkdown, action: { native: "help-doc:markdown" } },
-        { label: t.menuHelpAgent, action: { native: "help-doc:agent" } },
-        { label: t.menuHelpTutorials, action: { native: "help-tutorials" } },
-        "separator",
-        {
-          label: t.menuHelpCommunity,
-          action: { native: "help-community" },
-        },
-        { label: t.menuHelpReport, action: { native: "help-report" } },
       ],
     },
     "separator",

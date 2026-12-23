@@ -46,7 +46,7 @@ const BROWSER_NATIVE =
 /** What can change the save round trip's result, including the documents
  *  it reads. */
 const ROUNDTRIP =
-  /^(src\/editor\/|src\/document[^/]*\/|src\/utils\/markdown|src\/help\/|docs\/|package\.json$|package-lock\.json$|\.github\/workflows\/)/;
+  /^(src\/editor\/|src\/document[^/]*\/|src\/utils\/markdown|docs\/|package\.json$|package-lock\.json$|\.github\/workflows\/)/;
 
 /** Whether `files` can change what the save round trip finds. */
 export function reachesSaving({ files, push }) {

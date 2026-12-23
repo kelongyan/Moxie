@@ -20,7 +20,6 @@ export function EditorOverlays({
   popups,
   review,
   phone,
-  inTour,
   settings,
   t,
 }: {
@@ -29,7 +28,6 @@ export function EditorOverlays({
   popups: EditorPopups;
   review: EditorReview;
   phone: boolean;
-  inTour: boolean;
   settings: Settings;
   t: Strings;
 }) {
@@ -48,7 +46,6 @@ export function EditorOverlays({
         run={run}
         t={t}
         settings={settings}
-        inTour={inTour}
         openAgentConversation={chat.controls.openAgentConversation}
         illustrateParagraph={review.illustrateParagraph}
         triggerCompletion={setup.triggerCompletion}

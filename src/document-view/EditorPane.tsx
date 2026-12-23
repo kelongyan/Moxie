@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useSettings, type AgentMode } from "../prefs/SettingsContext";
+import { useSettings } from "../prefs/SettingsContext";
 import { KatexFirst } from "../editor/math/KatexFirst";
 import { elasticOverscroll } from "../ui/elastic-overscroll";
 import {
@@ -16,7 +16,6 @@ import {
   readingPlace,
   scrollToPlace,
 } from "./reading-place";
-import type { TourAi } from "../utils/events";
 import { lazyModule } from "../lazy/lazy-module";
 import { lazyComponent } from "../lazy/lazy-component";
 
@@ -43,10 +42,6 @@ interface EditorPaneProps {
   docTitle: string;
   /** Whether this is the tab the user is looking at. */
   isActive?: boolean;
-  /** The tour's AI, on its practice tab. */
-  tour?: TourAi | null;
-  /** The tour's AI panel mode, on its practice tab. */
-  tourMode?: AgentMode | null;
   /** View › Read Only, for this tab. */
   readOnly?: boolean;
 }
@@ -142,8 +137,6 @@ export const EditorPane = memo(function EditorPane({
   initialValue,
   onChange,
   isActive,
-  tour,
-  tourMode,
   readOnly,
 }: EditorPaneProps) {
   // No file yet: still an editable blank canvas. The path is not a remount
@@ -170,8 +163,6 @@ export const EditorPane = memo(function EditorPane({
               initialValue={initialValue}
               onChange={handleChange}
               isActive={isActive}
-              tour={tour}
-              tourMode={tourMode}
               readOnly={readOnly}
             />
           </KatexFirst>

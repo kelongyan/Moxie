@@ -41,21 +41,18 @@ function pauseResolved(tab: DocTab, pause: AutosavePause): boolean {
 }
 
 /** What becomes of untitled drafts: with a folder open (`toFile`) they get
- *  a file there, except the tour's practice tab. */
+ *  a file there. */
 export interface DraftRule {
   toFile: boolean;
-  practiceTabId: string | null;
 }
 
-const KEEP_DRAFTS: DraftRule = { toFile: false, practiceTabId: null };
+const KEEP_DRAFTS: DraftRule = { toFile: false };
 
 /** Whether autosave may write a tab at all: one with a file, or an untitled
  *  draft with something in it, which gets a file of its own. */
 function autosaveCovers(tab: DocTab, drafts: DraftRule): boolean {
   if (tab.path) return true;
-  return (
-    drafts.toFile && tab.id !== drafts.practiceTabId && untitledAutosavable(tab)
-  );
+  return drafts.toFile && untitledAutosavable(tab);
 }
 
 /** Whether autosave writes a tab: it is covered, has changed, and isn't
@@ -81,15 +78,12 @@ export function useAutosave(opts: {
   enabled: boolean;
   /** A folder is open, so untitled drafts get files in it. */
   untitledToFile?: boolean;
-  /** The onboarding tour's practice tab, never written to a file. */
-  practiceTabId?: string | null;
   autosaveTab: (tabId: string) => Promise<SaveOutcome>;
 }): (ids?: string[]) => Promise<void> {
   const { tabs, activeTabId, enabled, autosaveTab } = opts;
   const untitledToFile = opts.untitledToFile ?? false;
-  const practiceTabId = opts.practiceTabId ?? null;
   const draftsRef = useRef<DraftRule>(KEEP_DRAFTS);
-  draftsRef.current = { toFile: untitledToFile, practiceTabId };
+  draftsRef.current = { toFile: untitledToFile };
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
   const enabledRef = useRef(enabled);
@@ -124,11 +118,7 @@ export function useAutosave(opts: {
         // it hasn't reported, which autosaveTab pulls in before judging.
         // Nor for text: autosaveTab judges an untitled draft once pulled in.
         const drafts = draftsRef.current;
-        if (
-          !tab ||
-          (!tab.path && (!drafts.toFile || tab.id === drafts.practiceTabId))
-        )
-          return;
+        if (!tab || (!tab.path && !drafts.toFile)) return;
         const outcome = await saveRef.current(id);
         if (outcome === "conflict" || outcome === "failed") {
           const now = tabsRef.current.find((tb) => tb.id === id) ?? tab;
@@ -172,7 +162,7 @@ export function useAutosave(opts: {
       untitledTimers.cancelAll();
       return;
     }
-    const drafts = { toFile: untitledToFile, practiceTabId };
+    const drafts = { toFile: untitledToFile };
     for (const tab of tabs) {
       const wants = autosaveWants(tab, paused.current.get(tab.id), drafts);
       const slow = wants && !tab.path && !titleSettled(tab.content);
@@ -183,15 +173,7 @@ export function useAutosave(opts: {
       if (wants) use.schedule(tab.id, tab.content, () => void saveNow(tab.id));
       else use.cancel(tab.id);
     }
-  }, [
-    tabs,
-    enabled,
-    untitledToFile,
-    practiceTabId,
-    timers,
-    untitledTimers,
-    saveNow,
-  ]);
+  }, [tabs, enabled, untitledToFile, timers, untitledTimers, saveNow]);
 
   // Choosing another tab writes the one left behind.
   const previousActive = useRef(activeTabId);

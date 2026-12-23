@@ -22,11 +22,11 @@ const open = async (
   markdown: string,
   language: Settings["language"] = "en",
 ) => {
-  const t = await openView(
-    markdown,
-    { language, moxieAi: true, enableCompletion: true },
-    { ai: true },
-  );
+  const t = await openView(markdown, {
+    language,
+    moxieAi: true,
+    enableCompletion: true,
+  });
   vi.useFakeTimers();
   return t;
 };

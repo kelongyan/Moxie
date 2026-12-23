@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { emit, mockInvoke, openApp, pasteMarkdown } from "./helpers";
 
 /**
- * The window bar's menu: one card of grouped commands with a search box,
- * submenus opening inline under their row.
+ * The window bar's menu: one card of grouped commands, submenus opening
+ * inline under their row.
  */
 
 test("shows every group in one card and opens submenus inline", async ({
@@ -23,6 +23,7 @@ test("shows every group in one card and opens submenus inline", async ({
   await expect(more).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator(".more-menu")).toBeVisible();
   await expect(page.locator(".more-menu")).toHaveClass(/floating-surface/);
+  await expect(page.locator(".more-menu-input")).toHaveCount(0);
   // The card hangs from the button, its left edge aligned with the button's.
   await expect
     .poll(async () => {
@@ -66,6 +67,25 @@ test("shows every group in one card and opens submenus inline", async ({
   );
 });
 
+test("the arrow keys walk the rows and Enter runs one", async ({ page }) => {
+  await openApp(page, { settings: { language: "en" } });
+  const tabs = page.locator(".tab-pill");
+  const before = await tabs.count();
+
+  const more = page.locator(".window-bar-more");
+  await more.click();
+  await expect(page.locator(".more-menu-list")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  const first = page.locator(".more-menu-item").first();
+  await expect(first).toHaveAttribute("data-active", "true");
+  await expect(first).toContainText("New Tab");
+  await page.keyboard.press("Enter");
+
+  await expect(page.locator(".more-menu")).toHaveCount(0);
+  await expect(tabs).toHaveCount(before + 1);
+  await expect(more).toBeFocused();
+});
+
 test("Edit › Undo and Redo take back a paste, from the menu and from the macOS menu", async ({
   page,
 }) => {
@@ -88,44 +108,4 @@ test("Edit › Undo and Redo take back a paste, from the menu and from the macOS
   await expect(doc).not.toContainText("Pasted");
   await emit(page, "menu-redo");
   await expect(doc).toContainText("Pasted words");
-});
-
-test("search finds a command, walks the matches and runs one", async ({
-  page,
-}) => {
-  await openApp(page, { settings: { language: "en" } });
-  const doc = page.locator('[data-active-tab="true"] .ProseMirror');
-  await pasteMarkdown(page, "Pasted words");
-  await expect(doc).toContainText("Pasted words");
-
-  await page.locator(".window-bar-more").click();
-  const input = page.locator(".more-menu-input");
-  await expect(input).toBeFocused();
-  await input.fill("undo");
-  await expect(page.locator(".more-menu-item")).toHaveCount(1);
-  await expect(page.locator(".more-menu-item")).toContainText("Undo");
-  await page.keyboard.press("Enter");
-  await expect(doc).not.toContainText("Pasted");
-
-  // Arrow keys move the active row while typing stays in the box.
-  await page.locator(".window-bar-more").click();
-  await input.fill("save");
-  const rows = page.locator(".more-menu-item");
-  await expect(rows.first()).toContainText("Save");
-  await page.keyboard.press("ArrowDown");
-  await expect(rows.nth(1)).toHaveAttribute("data-active", "true");
-
-  // Clear puts the groups back; nonsense shows the empty state.
-  await page.locator(".more-menu-clear").click();
-  await expect(input).toHaveValue("");
-  await expect(input).toBeFocused();
-  await expect(page.locator(".app-menu-heading").first()).toHaveText(
-    "New and open",
-  );
-  await input.fill("zzzz");
-  await expect(page.locator(".more-menu-empty")).toContainText(
-    "No matching commands",
-  );
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".more-menu")).toHaveCount(0);
 });

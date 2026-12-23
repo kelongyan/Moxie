@@ -102,10 +102,6 @@ function readSettings(parsed: Raw | null): Settings {
     return {
       ...DEFAULT_SETTINGS,
       ...withoutRetiredSettings(parsed),
-      onboardingShown:
-        typeof parsed.onboardingShown === "boolean"
-          ? parsed.onboardingShown
-          : DEFAULT_SETTINGS.onboardingShown,
       languageChosen:
         typeof parsed.languageChosen === "boolean"
           ? parsed.languageChosen

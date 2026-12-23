@@ -41,7 +41,7 @@ test("Settings and source mode are warmed while the window is idle; Settings ope
 
 test("a language picked loads its strings and shows them", async ({ page }) => {
   await openApp(page, {
-    settings: { language: "en", languageChosen: false, onboardingShown: true },
+    settings: { language: "en", languageChosen: false },
   });
   const hint = page.locator('[data-active-tab="true"] .empty-doc-placeholder');
   await expect(hint).toHaveAttribute(

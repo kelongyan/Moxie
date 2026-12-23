@@ -24,14 +24,13 @@ import {
   FIND_NEXT_EVENT,
   INSERT_LINK_EVENT,
 } from "../../utils/events";
-import type { DocTab, HelpDoc } from "../../document/doc-tabs";
+import type { DocTab } from "../../document/doc-tabs";
 import type { Strings } from "../../i18n/strings";
 import type { PandocSettings } from "../../export/pandoc-options";
 import type { DiagramEngine, Shortcuts } from "../../prefs/SettingsContext";
 import { closeSplit, splitEditor } from "../split/split-layout";
 import { openCommandPalette } from "../command-palette-entry";
 import { copyPath } from "../../clipboard/copy-path";
-import { openReportProblem } from "../report/report-open";
 
 export interface MenuBridgeHandlers {
   activeTabId: string;
@@ -70,12 +69,6 @@ export interface MenuBridgeHandlers {
   requestCloseTab: (tabId: string) => void;
   /** File > Reopen Closed Tab (close-flow.ts). */
   reopenClosedTab: () => void;
-  openHelpTab: (doc: HelpDoc) => void;
-  startWelcomeTutorial: () => void;
-  /** Help > Join the Community: the website's page in the UI's language. */
-  openCommunity: () => void;
-  /** Help > Online Tutorials: the website's page in the UI's language. */
-  openTutorials: () => void;
   /** The phone menu's Documents. */
   onOpenDocuments: () => void;
   /** The phone menu's Share (iOS share sheet). */
@@ -124,7 +117,6 @@ export function useMenuBridge(handlers: MenuBridgeHandlers): void {
         h().openFolder(event.payload),
       ),
       listenToThisWindow("menu-close-folder", () => h().closeFolder()),
-      listenToThisWindow("menu-help-report", openReportProblem),
       listenToThisWindow("menu-documents", () => h().onOpenDocuments()),
       listenToThisWindow("menu-share", () => void h().shareActiveTab()),
       listenToThisWindow(
@@ -241,13 +233,6 @@ export function useMenuBridge(handlers: MenuBridgeHandlers): void {
         window.dispatchEvent(
           new CustomEvent(TOGGLE_MARK_EVENT, { detail: event.payload }),
         );
-      }),
-      listenToThisWindow("menu-open-community", () => h().openCommunity()),
-      listenToThisWindow("menu-open-tutorials", () => h().openTutorials()),
-      listenToThisWindow<string>("menu-open-help", (event) => {
-        if (event.payload === "welcome") h().startWelcomeTutorial();
-        else if (event.payload === "markdown" || event.payload === "agent")
-          h().openHelpTab(event.payload);
       }),
     );
   }, []);

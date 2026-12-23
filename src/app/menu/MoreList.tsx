@@ -1,136 +1,66 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { CheckIcon, ChevronIcon } from "../../ui/icons";
 import { formatCombo } from "../../utils/shortcuts";
 import type { MenuEntry, MenuNode } from "./app-menu-model";
 import type { MoreGroup } from "./more-menu-model";
-import {
-  moreRowId,
-  splitLabelMatch,
-  type MoreNavRow,
-  type MoreSearchItem,
-} from "./more-menu-search";
+import { moreRowId, type MoreNavRow } from "./more-menu-nav";
 
 /**
- * The menu's list: one scrollable column of groups in place, or flat matches
- * while searching. Rows never take focus from the search box; the active row
- * is the one `aria-activedescendant` points at.
+ * The menu's list: one scrollable column of groups. Rows never take focus
+ * from the list; the active row is the one `aria-activedescendant` points at.
  */
 export function MoreList({
   groups,
-  matches,
-  searching,
-  query,
   navIndex,
   activeIndex,
+  activeId,
   openSub,
-  emptyLabel,
   onHoverIndex,
   onActivate,
+  onKeyDown,
 }: {
   groups: MoreGroup[];
-  matches: MoreSearchItem[];
-  searching: boolean;
-  query: string;
   navIndex: Map<string, number>;
   activeIndex: number | null;
+  activeId: string | undefined;
   openSub: string | null;
-  emptyLabel: string;
   onHoverIndex: (index: number) => void;
   onActivate: (row: MoreNavRow) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     listRef.current
       ?.querySelector<HTMLElement>('[data-active="true"]')
       ?.scrollIntoView({ block: "nearest" });
-  }, [activeIndex, query, openSub]);
+  }, [activeIndex, openSub]);
+  useEffect(() => {
+    listRef.current?.focus({ preventScroll: true });
+  }, []);
 
   return (
     <div
-      id="more-menu-list"
       ref={listRef}
       className="more-menu-list"
       role="menu"
+      tabIndex={-1}
+      aria-activedescendant={activeId}
+      onKeyDown={onKeyDown}
     >
-      {searching ? (
-        matches.length === 0 ? (
-          <div className="more-menu-empty">{emptyLabel}</div>
-        ) : (
-          <SearchRows
-            matches={matches}
-            query={query}
-            navIndex={navIndex}
-            activeIndex={activeIndex}
-            onHoverIndex={onHoverIndex}
-            onActivate={onActivate}
-          />
-        )
-      ) : (
-        <GroupRows
-          groups={groups}
-          query={query}
-          navIndex={navIndex}
-          activeIndex={activeIndex}
-          openSub={openSub}
-          onHoverIndex={onHoverIndex}
-          onActivate={onActivate}
-        />
-      )}
+      <GroupRows
+        groups={groups}
+        navIndex={navIndex}
+        activeIndex={activeIndex}
+        openSub={openSub}
+        onHoverIndex={onHoverIndex}
+        onActivate={onActivate}
+      />
     </div>
-  );
-}
-
-function SearchRows({
-  matches,
-  query,
-  navIndex,
-  activeIndex,
-  onHoverIndex,
-  onActivate,
-}: {
-  matches: MoreSearchItem[];
-  query: string;
-  navIndex: Map<string, number>;
-  activeIndex: number | null;
-  onHoverIndex: (index: number) => void;
-  onActivate: (row: MoreNavRow) => void;
-}) {
-  // Every row of a list that holds checks keeps the trailing slot, so the
-  // shortcuts stay in one line whether a mark is showing or not.
-  const checkColumn = matches.some((item) => item.entry.checked !== undefined);
-  return (
-    <>
-      {matches.map((item, i) => {
-        const key = `s:${i}`;
-        const index = navIndex.get(key);
-        return (
-          <MoreRow
-            key={key}
-            entry={item.entry}
-            path={item.path}
-            query={query}
-            select
-            checkColumn={checkColumn}
-            navIndex={index}
-            active={
-              index !== undefined &&
-              activeIndex !== null &&
-              index === activeIndex
-            }
-            onHoverIndex={onHoverIndex}
-            onActivate={() =>
-              onActivate({ kind: "action", key, entry: item.entry, depth: 0 })
-            }
-          />
-        );
-      })}
-    </>
   );
 }
 
 function GroupRows({
   groups,
-  query,
   navIndex,
   activeIndex,
   openSub,
@@ -138,7 +68,6 @@ function GroupRows({
   onActivate,
 }: {
   groups: MoreGroup[];
-  query: string;
   navIndex: Map<string, number>;
   activeIndex: number | null;
   openSub: string | null;
@@ -167,7 +96,6 @@ function GroupRows({
                 key={`${gi}:${ri}`}
                 node={node}
                 rowKey={`${gi}:${ri}`}
-                query={query}
                 openSub={openSub}
                 navIndex={navIndex}
                 activeIndex={activeIndex}
@@ -186,7 +114,6 @@ function GroupRows({
 function GroupNode({
   node,
   rowKey,
-  query,
   openSub,
   navIndex,
   activeIndex,
@@ -196,7 +123,6 @@ function GroupNode({
 }: {
   node: MenuNode;
   rowKey: string;
-  query: string;
   openSub: string | null;
   navIndex: Map<string, number>;
   activeIndex: number | null;
@@ -217,7 +143,6 @@ function GroupNode({
       <>
         <MoreRow
           entry={node}
-          query={query}
           toggle
           open={open}
           checkColumn={false}
@@ -248,7 +173,6 @@ function GroupNode({
                 <MoreRow
                   key={childKey}
                   entry={child}
-                  query={query}
                   checkColumn={subCheck}
                   navIndex={childIndex}
                   active={
@@ -278,7 +202,6 @@ function GroupNode({
   return (
     <MoreRow
       entry={node}
-      query={query}
       checkColumn={checkColumn}
       navIndex={index}
       active={
@@ -294,9 +217,6 @@ function GroupNode({
 
 function MoreRow({
   entry,
-  path,
-  query,
-  select = false,
   toggle = false,
   open = false,
   checkColumn,
@@ -307,11 +227,6 @@ function MoreRow({
   onActivate,
 }: {
   entry: MenuEntry;
-  path?: string;
-  query: string;
-  /** Search results are a list typed into: the keys' row is selected. In
-   *  the groups a row under the pointer or keys is hovered. */
-  select?: boolean;
   toggle?: boolean;
   open?: boolean;
   checkColumn: boolean;
@@ -335,17 +250,14 @@ function MoreRow({
       title={entry.title}
       className={`app-menu-item more-menu-item${
         depth > 0 ? " more-menu-item-sub" : ""
-      }${active ? (select ? " is-active" : " is-hovered") : ""}`}
+      }${active ? " is-hovered" : ""}`}
       onMouseEnter={() => {
         if (navIndex !== undefined) onHoverIndex(navIndex);
       }}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onActivate}
     >
-      <span className="more-menu-label">
-        <Label text={entry.label} query={query} />
-      </span>
-      {path && <span className="more-menu-path">{path}</span>}
+      <span className="more-menu-label">{entry.label}</span>
       {entry.accel && (
         <span className="more-menu-accel">{formatCombo(entry.accel)}</span>
       )}
@@ -360,17 +272,5 @@ function MoreRow({
         />
       )}
     </button>
-  );
-}
-
-function Label({ text, query }: { text: string; query: string }) {
-  const parts = splitLabelMatch(text, query);
-  if (!parts) return <>{text}</>;
-  return (
-    <>
-      {parts[0]}
-      <span className="more-menu-match">{parts[1]}</span>
-      {parts[2]}
-    </>
   );
 }

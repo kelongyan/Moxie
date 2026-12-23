@@ -159,8 +159,6 @@ export function createGhostTextPlugin(options: {
   /** The app's language: what a completion is written in when the text
    *  around the caret has too little prose to tell. */
   uiLanguage: () => string;
-  /** A suggestion was taken (Tab, a tap) - the tour's completion lesson. */
-  onAccept?: () => void;
 }) {
   const debounced = createDebouncedTask(DEBOUNCE_MS);
   // Set by an accept: inserting the suggestion isn't typing, and shouldn't
@@ -212,7 +210,6 @@ export function createGhostTextPlugin(options: {
               markChangeSource(tr, "ai");
               accepted = true;
               view.dispatch(tr);
-              options.onAccept?.();
               return true;
             },
             compositionstart(view) {
@@ -296,7 +293,6 @@ export function createGhostTextPlugin(options: {
             markChangeSource(tr, "ai");
             accepted = true;
             view.dispatch(tr);
-            options.onAccept?.();
             return true;
           },
         },

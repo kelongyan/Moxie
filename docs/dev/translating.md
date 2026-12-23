@@ -33,16 +33,13 @@ For a language `{code}`:
 | File                                         | What it holds                                                                                                                                                                               |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/i18n/locales/{code}.ts`                 | The UI's strings: any of `en.ts`'s keys, translated. `complete = true` once every key is there; then a missing key fails the tests.                                                         |
-| `src/help/markdown-guide.{code}.md`          | The Markdown guide (Help > Markdown Guide, Settings > General). New file: translate `markdown-guide.en.md`.                                                                                 |
-| `src/help/agent-guide.{code}.md`             | The AI features guide (Help > AI Features Guide). New file: translate `agent-guide.en.md`.                                                                                                  |
 | `src-tauri/src/ai/ui-names/{code}.txt`       | What the AI is told your UI calls things, so its answers point at labels that exist. Exists already, comment only. One line per line of `en.txt`: `English name = yours`.                   |
 | `src-tauri/src/ai/style-headings/{code}.txt` | The headings "Learn my style" gives a style profile written in your language. Exists already, comment only. One line: title and seven sections, separated by `/`.                           |
 | `src-tauri/src/ai/rules/messages/{code}.txt` | What the grammar check and the conventions check say when a rule for every language fires on text in your language (a space before a comma, a doubled word). One line per line of `en.txt`. |
 
 Anything a file leaves out falls back to English, so a half-done language
-still works - but only a language whose seven files are all filled in is
-done. The app finds the guides by their file names; nothing has to be
-registered.
+still works - but only a language whose four files are all filled in is
+done.
 
 Do not edit `src/i18n/langs.ts`, `strings.ts`, `names.ts`, another
 language's files, or code. If a string can't be translated well without a
@@ -112,44 +109,6 @@ export default {
 
 - Name concepts as your strings do (the library, the style profile).
 
-### The tutorial
-
-The first-run tour is a short card per lesson: a title, one sentence, and
-the things to do, one line each. Keep them that short in your language.
-
-- Each `...Body` is one sentence; every task line (the lesson's other keys)
-  one line, without a final full stop. Text in backticks is what the
-  learner types, shown as code; to show backticks inside it, open and close
-  with two (``` `` `Act I` `` ```), as in Markdown. `{title}` is the
-  practice notes' title, `{slip}` their grammar lesson's sentence,
-  `{shortcut}` a keyboard shortcut, `{path}` where in Settings an AI is
-  connected.
-- The practice notes (`src/onboarding/practice-notes.ts`, one entry per
-  language) quote the classic the website shows for your language
-  (`site/content/classics/<code>.json` in the website repository) and add
-  the reader's own notes. The lines the learner types (characters, a
-  quote, the prompts to the AI) come from the same work. The AI lessons
-  only ever change the notes, never the quoted text.
-- Name controls as your strings do: the menu path (`menuView` ›
-  `menuToggleSidebar`), `outlineTab`, `proposalAccept`, `proposalReject`,
-  `grammarApply`, `agentTabProject`.
-- Lesson titles follow the website's names for the features
-  (`site/i18n/<code>.mjs` in the
-  [website repository](https://github.com/CatVinci-Studio/textus-website/tree/main/site/i18n),
-  its `writing` and `ai` sections).
-
-`src/onboarding/tutorial-copy.test.ts` checks these: one sentence per body,
-one line per task, code spans that close, and the controls' names.
-
-### The help guides
-
-Translate the whole guide. Keep every heading, at the same level and in the
-same order (the test compares the outline with English's), the code blocks,
-the Markdown samples (`#`, `**`, `$...$`, the Mermaid diagrams) and the
-links. The product's and the AI's names are written out here, as in the
-English guide. Name every control exactly as your `locales/{code}.ts` does;
-the AI is told to send users to these names.
-
 ### `rules/messages/`
 
 `messages/{code}.txt`: every `key = message` line of `en.txt`, translated,
@@ -208,7 +167,7 @@ languages:
 ## Checking a translation
 
 ```sh
-npm test            # every language: keys, placeholders, plurals, tutorial, guides
+npm test            # every language: keys, placeholders, plurals
 npm run check       # the same plus types, lint and formatting
 cd src-tauri && cargo test   # ai-names and style-headings against your strings and guide
 ```
@@ -216,18 +175,14 @@ cd src-tauri && cargo test   # ai-names and style-headings against your strings 
 `src/i18n/strings.test.ts` fails on a key English doesn't have, a value of
 the wrong kind, an empty string, a placeholder kept or added wrongly, a
 missing or unknown plural form, or - once `complete = true` - any key not
-translated. The tests in
-`src/help/help-guides.test.ts` compare your guides' outline with
-English's, and `src/i18n/ai-concepts.test.ts` checks the starter files and
-the Settings paths. In `src-tauri`,
-`the_prompt_names_things_exactly_as_the_ui_does`
+translated. `src/i18n/ai-concepts.test.ts` checks the starter files and the
+Settings paths. In `src-tauri`, `the_prompt_names_things_exactly_as_the_ui_does`
 (`src/ai/agent/tests.rs`) checks every line of your `ui-names` file
-against your strings and guide, and
+against your strings, and
 `learned_profiles_use_the_template_headings` (`src/ai/project/tests.rs`)
 your style headings.
 
 Then look at it: `npm run tauri dev` (or `npm run dev` for the app in a
 browser), pick the language in Settings > General, and
-go through Settings (on a narrow window too), the AI panel, Quick Ask, the
-tutorial (Help > Welcome and Tutorial) and both guides. Nothing should be
-cut off, overlap, or push a button out of view.
+go through Settings (on a narrow window too), the AI panel and Quick Ask.
+Nothing should be cut off, overlap, or push a button out of view.

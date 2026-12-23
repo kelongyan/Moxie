@@ -91,7 +91,7 @@ export function useSidePanels(aiOn: boolean) {
   const sidebarClosing = sidebarPresence.state === "closing";
   const agentPresence = usePresence(agentPanel.open, { exitMs: 250 });
   const agentClosing = agentPresence.state === "closing";
-  // What the find bar and the tutorial card keep clear of on the right.
+  // What the find bar keeps clear of on the right.
   const dockedWidth = agentPresence.mounted && !isIOSApp ? agentPanel.width : 0;
   useLayoutEffect(() => setDockedPanelWidth(dockedWidth), [dockedWidth]);
   // Remembered on the desktop like the open state; on iOS it starts on

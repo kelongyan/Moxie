@@ -173,7 +173,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await scan(page, `margin ${colorScheme}`);
     });
 
-    test("every page of Settings, and About", async ({ page }) => {
+    test("every page of Settings", async ({ page }) => {
       await open(page, colorScheme);
       await emit(page, "menu-open-settings");
       const nav = page.locator(".settings-nav-item");
@@ -183,10 +183,6 @@ for (const colorScheme of ["light", "dark"] as const) {
         await expect(nav.nth(i)).toHaveAttribute("aria-current", "page");
         await scan(page, `settings ${i} ${colorScheme}`);
       }
-      await nav.first().click();
-      await page.getByRole("button", { name: "About Moxie" }).click();
-      await expect(page.getByRole("region", { name: "About" })).toBeVisible();
-      await scan(page, `about ${colorScheme}`);
     });
 
     test("a dialog", async ({ page }) => {

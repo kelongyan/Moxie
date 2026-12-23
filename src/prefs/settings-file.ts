@@ -20,7 +20,6 @@ const FORMAT = "moxie-settings";
  *  it has already been through. */
 export const DEVICE_SETTINGS = [
   "agentWorkspaceRoot",
-  "onboardingShown",
   "languageChosen",
   "moxieAiResumeAt",
   "proxyType",

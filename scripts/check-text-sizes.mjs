@@ -25,7 +25,6 @@ const ALLOWED_FILES = {
 const GLYPHS = {
   "src/ai/margin/ReviewMargin.css": ["8.5px", "9.5px", "8px", "12px"],
   "src/ai/chat/inline-chat.css": ["10.5px"],
-  "src/onboarding/TutorialOverlay.css": ["8px"],
   "src/editor/diagram-zoom.css": ["1.2rem", "1.5rem"],
 };
 

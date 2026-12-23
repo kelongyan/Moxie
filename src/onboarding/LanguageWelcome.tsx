@@ -17,7 +17,7 @@ export function LanguageWelcome({
   // In the language being picked, so the choice reads back at once.
   const t = resolveStrings(language);
   const modal = useModalDialog(() => {}, true, ".language-welcome-continue");
-  // Continue fades it out over the tutorial arriving.
+  // Continue fades it out once the language is chosen.
   const presence = usePresenceProps<HTMLDivElement>();
   return (
     <div {...presence} className="language-welcome-backdrop">
@@ -29,7 +29,9 @@ export function LanguageWelcome({
         aria-labelledby="language-welcome-title"
       >
         <img className="language-welcome-mark" src={appIcon} alt="" />
-        <div className="language-welcome-eyebrow">{t.tutorialWelcomeTitle}</div>
+        <div className="language-welcome-eyebrow">
+          {t.languageWelcomeEyebrow}
+        </div>
         <h1 id="language-welcome-title">{t.languageWelcomeTitle}</h1>
         <p>{t.languageWelcomeBody}</p>
         {/* A dropdown, not a row of buttons: ten languages don't fit a
@@ -51,7 +53,7 @@ export function LanguageWelcome({
           className="language-welcome-continue"
           onClick={onContinue}
         >
-          {t.tutorialNext}
+          {t.languageWelcomeContinue}
           <span aria-hidden>→</span>
         </button>
       </div>

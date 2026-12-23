@@ -81,7 +81,6 @@ it("loads each chat on first open without hiding the editor or replacing its con
     review: { notes: {} },
     filePath: "/note.md",
     phone: false,
-    tourMode: null,
     settings: { ...DEFAULT_SETTINGS, moxieAi: true },
     t: en,
   } as unknown as Props;

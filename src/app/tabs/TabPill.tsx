@@ -13,7 +13,7 @@ import { isIOSApp } from "../../platform/capabilities";
 
 export interface TabInfo {
   id: string;
-  // Display name: filename, "Untitled", or a Help document's title.
+  // Display name: filename, "Untitled", or a draft's title.
   title: string;
   dirty: boolean;
   /** Opened to look (DocTab.preview): its title in italics. */

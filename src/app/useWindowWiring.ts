@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { setReadOnlyShown } from "../document/read-only-state";
-import { links } from "../platform/ipc";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
 import { useNavHistory } from "./useNavHistory";
 import { useExternalChangeReload } from "../document/useExternalChangeReload";
@@ -20,11 +19,6 @@ import {
   useClosePrompt,
   useWindowCloseGuard,
 } from "./close-flow";
-import {
-  usePracticeNotes,
-  useTutorialTabRecovery,
-  useWriteLesson,
-} from "./onboarding-wiring";
 import { setDocumentDrop } from "../ui/document-drop";
 import { fileDropOnDocuments } from "./split/split-drop";
 import type { WindowShell } from "./useWindowShell";
@@ -46,7 +40,7 @@ export function useWindowWiring({
   setSettings: ReturnType<typeof useSettings>["setSettings"];
   t: Strings;
 }) {
-  const { tabState, tutorial, moxieAi, panels, setPendingClose } = shell;
+  const { tabState, moxieAi, panels, setPendingClose } = shell;
   const { tabsRef, activeTabId, setActiveTabId, setTabs, liveTabs } = tabState;
   const { activeTab, openFolder, openFile, openPathInTab } = docs;
 
@@ -69,25 +63,14 @@ export function useWindowWiring({
 
   useNavHistory({ tabsRef, activeTabId, setActiveTabId });
 
-  useTutorialTabRecovery(tutorial, tabState, docs.claimPracticeTab);
-  usePracticeNotes({
-    tutorial,
-    tabState,
-    language: settings.language,
-    evaluate: shell.evaluateTutorialDocumentChange,
-  });
-
   // What opens at launch (OS-opened files, recovered drafts, a dragged-in
-  // tab, a Help doc). Runs only once, at mount.
+  // tab). Runs only once, at mount.
   useStartupRestore({
     activeTabId,
     enableDraftRecovery: settings.enableDraftRecovery,
     newDocumentMode: settings.newDocumentMode,
-    language: settings.language,
-    onboardingShown: settings.onboardingShown,
     setTabs,
     setDraftsRestoredCount: shell.setDraftsRestoredCount,
-    markOnboardingShown: () => setSettings({ onboardingShown: true }),
     openPathInTab,
     openFile,
     restoreRemaining: docs.restoreRemaining,
@@ -95,8 +78,6 @@ export function useWindowWiring({
     restoreCarets: settings.restoreSessionOnStartup,
     launchStartPage:
       settings.startPageOnLaunch && !settings.restoreSessionOnStartup,
-    startTutorial: tutorial.start,
-    stopTutorial: tutorial.exit,
   });
 
   // The same, pushed to an already-running window.
@@ -187,18 +168,8 @@ export function useWindowWiring({
       );
       if (path) void openPathInTab(path, { restoreCaret: true });
     },
-    openHelpTab: docs.openHelpTab,
-    startWelcomeTutorial: docs.startWelcomeTutorial,
-    openCommunity: () => void links.openCommunityPage(settings.language),
-    openTutorials: () => void links.openTutorialsPage(settings.language),
     onOpenDocuments: () => actions.setDocumentsOpen(true),
     shareActiveTab: actions.shareActiveTab,
-  });
-
-  useWriteLesson({
-    tutorial,
-    languageChosen: settings.languageChosen,
-    agentPanelOpen: panels.agentPanel.open,
   });
 
   const close = useClosePrompt({

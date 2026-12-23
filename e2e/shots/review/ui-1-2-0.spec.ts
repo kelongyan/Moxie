@@ -75,8 +75,8 @@ for (const language of ["en", "de", "zh"])
         },
       });
       await pasteMarkdown(page, SAMPLE_DOC);
-      await emit(page, "menu-open-help", "markdown");
-      await emit(page, "menu-open-help", "agent");
+      await emit(page, "menu-new-file");
+      await emit(page, "menu-new-file");
       await page.locator(".tab-pill").first().click();
       await page.locator(".sidebar-tab").nth(1).click();
       await expect(page.locator(".sidebar .outline-row").first()).toBeVisible();

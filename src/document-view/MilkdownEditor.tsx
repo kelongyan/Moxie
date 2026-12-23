@@ -6,8 +6,7 @@ import { EditorMarginLayer } from "./EditorMarginLayer";
 import { EditorOverlays } from "./EditorOverlays";
 import { EditorChatPortals } from "./EditorChatPortals";
 import { usePhoneLayout } from "../ui/usePhoneLayout";
-import { useSettings, type AgentMode } from "../prefs/SettingsContext";
-import type { TourAi } from "../utils/events";
+import { useSettings } from "../prefs/SettingsContext";
 import { Milkdown, MilkdownProvider } from "@milkdown/react";
 import "@milkdown/kit/prose/view/style/prosemirror.css";
 import "../theme/content-base.css";
@@ -21,16 +20,11 @@ interface MilkdownEditorProps {
   initialValue: string;
   onChange: (markdown: string) => void;
   /** The tab's display name, for the detached chat's title. Passed down:
-   *  `filePath` is null for the bundled Help documents. */
+   *  `filePath` is null for untitled drafts. */
   docTitle: string;
   /** Whether this is the tab the user is looking at; every tab stays
    *  mounted, and the detached chat follows the active one. */
   isActive?: boolean;
-  /** The tour's AI on its practice tab, else null: muted, completion and
-   *  the grammar check go quiet. */
-  tour?: TourAi | null;
-  /** The AI panel's mode the tour's lesson needs, on its practice tab. */
-  tourMode?: AgentMode | null;
   /** Nothing may change the document (View › Read Only). */
   readOnly?: boolean;
 }
@@ -55,8 +49,6 @@ function EditorContents({
   initialValue,
   onChange,
   isActive = true,
-  tour = null,
-  tourMode = null,
   readOnly = false,
 }: MilkdownEditorProps) {
   // iPhone: Quick Ask docks at the bottom of the screen instead.
@@ -69,7 +61,6 @@ function EditorContents({
     docTitle,
     initialValue,
     onChange,
-    tour,
     readOnly,
     ...context,
   });
@@ -81,8 +72,8 @@ function EditorContents({
     initialValue,
     typewriter: settings.typewriterMode,
   });
-  const popups = useEditorPopups({ setup, chat, tour, ...context });
-  const review = useEditorReview({ setup, chat, tour, ...context });
+  const popups = useEditorPopups({ setup, chat, ...context });
+  const review = useEditorReview({ setup, chat, ...context });
   const { grammar, lastTouchRef } = popups;
   const { notes } = review;
 
@@ -123,7 +114,6 @@ function EditorContents({
         popups={popups}
         review={review}
         phone={phone}
-        inTour={tour !== null}
         settings={settings}
         t={t}
       />
@@ -133,7 +123,6 @@ function EditorContents({
         review={review}
         filePath={filePath}
         phone={phone}
-        tourMode={tourMode}
         settings={settings}
         t={t}
       />

@@ -38,9 +38,7 @@ export function wantsAiTitle(markdown: string): boolean {
 
 /** A plain untitled draft the AI may name. */
 function namable(tab: DocTab): boolean {
-  return (
-    !tab.path && !tab.helpDoc && !tab.importedFrom && wantsAiTitle(tab.content)
-  );
+  return !tab.path && !tab.importedFrom && wantsAiTitle(tab.content);
 }
 
 /** What a title was asked for: a draft is named again only once its first

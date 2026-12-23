@@ -88,9 +88,9 @@ describe("which CI jobs a pull request needs", () => {
     ).toEqual(NATIVE);
   });
 
-  it("runs e2e for the Markdown the frontend imports", () => {
+  it("runs e2e for the Markdown under src/", () => {
     expect(
-      edit(["src/help/markdown-guide.en.md", "src/playground/samples/zh.md"]),
+      edit(["src/playground/samples/en.md", "src/playground/samples/zh.md"]),
     ).toEqual(E2E);
   });
 
@@ -265,7 +265,6 @@ describe("the save round trip in CI", () => {
 
   it("runs for a change to the documents it reads", () => {
     expect(runs("docs/design/ai-eval.md")).toBe(true);
-    expect(runs("src/help/markdown-guide.en.md")).toBe(true);
   });
 
   it("skips a change that can't reach saving", () => {

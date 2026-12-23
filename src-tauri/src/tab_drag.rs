@@ -25,10 +25,6 @@ pub struct DetachedTab {
     /// external-change detection keeps its baseline.
     #[serde(rename = "diskMtime")]
     disk_mtime: Option<f64>,
-    /// Bundled Help doc id when the dragged tab is a Help document, keeping its
-    /// title and dedupe in the new window.
-    #[serde(rename = "helpDoc", default, skip_serializing_if = "Option::is_none")]
-    help_doc: Option<String>,
     /// The Word document an unsaved tab was opened from.
     #[serde(
         rename = "importedFrom",

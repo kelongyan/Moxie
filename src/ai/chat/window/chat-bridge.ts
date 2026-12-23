@@ -56,7 +56,7 @@ export interface ChatContext {
   selectionMarkdown: string | null;
   docPath: string | null;
   /** The tab's display name, for the window title. Sent, not derived from
-   *  `docPath`: a Help doc has no path. */
+   *  `docPath`: a draft has no path. */
   docTitle: string;
   /** Window label of the editor that sent this; the chat replies here. */
   editorLabel: string;

@@ -52,8 +52,6 @@ export interface ChatBodyProps {
   defaultMode: AgentMode;
   /** The document the chat is for has nothing in it yet. */
   emptyDocument?: boolean;
-  /** The tour's lesson's mode. */
-  tourMode?: AgentMode | null;
   defaultWebSearch: boolean;
   labels: ChatBodyLabels;
   proposalStatus: (callId: string) => PendingStatus;

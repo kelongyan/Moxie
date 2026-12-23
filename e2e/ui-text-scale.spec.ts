@@ -38,7 +38,7 @@ test("Interface Text Size scales the sidebar, the tabs, the AI panel and the ico
   });
   await pasteMarkdown(page, SAMPLE_DOC);
   // A second tab, for the tab bar.
-  await emit(page, "menu-open-help", "markdown");
+  await emit(page, "menu-new-file");
   await page.locator(".tab-pill").first().click();
   await page.getByRole("button", { name: "Outline" }).click();
   await expect(page.locator(".sidebar .outline-row").first()).toBeVisible();
@@ -94,7 +94,6 @@ test("the detached chat window follows Interface Text Size too", async ({
       JSON.stringify({
         language: "en",
         languageChosen: true,
-        onboardingShown: true,
         uiTextScale: 1.25,
       }),
     );

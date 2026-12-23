@@ -13,7 +13,6 @@ import { useLatest } from "../utils/hooks/useLatest";
 import type { ReviewNote } from "../ai/margin/review-notes-plugin";
 import type { Settings } from "../prefs/SettingsContext";
 import type { Strings } from "../i18n/strings";
-import type { TourAi } from "../utils/events";
 import { configureEditorRoot } from "../editor/editor-extensions";
 /** Ref-indirected callbacks the plugin chain reads at call time: the chain
  *  is built once on mount, before the hooks that own them exist. */
@@ -36,7 +35,6 @@ export function useMoxieEditor({
   reporting,
   settingsRef,
   filePathRef,
-  tourRef,
   tRef,
   setQuickAskEl,
   requestImageName,
@@ -46,7 +44,6 @@ export function useMoxieEditor({
   // The chain is built once, so plugins read live values through these refs.
   settingsRef: { readonly current: Settings };
   filePathRef: { readonly current: string | null };
-  tourRef: { readonly current: TourAi | null };
   tRef: { readonly current: Strings };
   setQuickAskEl: Dispatch<SetStateAction<HTMLElement | null>>;
   requestImageName: (stem: string, extension: string) => Promise<string | null>;
@@ -127,7 +124,6 @@ export function useMoxieEditor({
           onUnmount: (el) =>
             setQuickAskEl((current) => (current === el ? null : current)),
         },
-        tourRef,
         () => tRef.current.imagePasteFailedMessage,
         requestImageName,
         {

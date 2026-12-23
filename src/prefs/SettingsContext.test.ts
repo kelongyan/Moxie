@@ -10,9 +10,8 @@ describe("newcomer guide eligibility", () => {
   beforeAll(installTestLocalStorage);
   beforeEach(() => localStorage.clear());
 
-  it("marks a brand-new installation as needing onboarding", () => {
+  it("marks a brand-new installation as needing a language choice", () => {
     const settings = loadSettings();
-    expect(settings.onboardingShown).toBe(false);
     expect(settings.languageChosen).toBe(false);
     expect(settings.autoSuggestFilename).toBe(true);
   });
@@ -40,24 +39,19 @@ describe("newcomer guide eligibility", () => {
     expect(loadSettings().pandocArgs).toEqual({ docx: ["-V", "lang=de"] });
   });
 
-  it("keeps the guide and the welcome due while the settings don't say otherwise", () => {
+  it("keeps the welcome due while the settings don't say otherwise", () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ language: "zh" }));
-    expect(loadSettings().onboardingShown).toBe(false);
     expect(loadSettings().languageChosen).toBe(false);
     localStorage.setItem(
       SETTINGS_KEY,
-      JSON.stringify({ onboardingShown: "yes", languageChosen: true }),
+      JSON.stringify({ languageChosen: "yes" }),
     );
-    expect(loadSettings().onboardingShown).toBe(false);
-    expect(loadSettings().languageChosen).toBe(true);
-  });
-
-  it("preserves a deferred first-use guide until it is actually shown", () => {
+    expect(loadSettings().languageChosen).toBe(false);
     localStorage.setItem(
       SETTINGS_KEY,
-      JSON.stringify({ language: "zh", onboardingShown: false }),
+      JSON.stringify({ languageChosen: true }),
     );
-    expect(loadSettings().onboardingShown).toBe(false);
+    expect(loadSettings().languageChosen).toBe(true);
   });
 });
 

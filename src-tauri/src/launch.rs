@@ -137,18 +137,6 @@ pub(crate) fn paths_from_argv(
         .collect()
 }
 
-/// A Help menu doc clicked while no window could receive the event: the fresh
-/// window spawned for it drains this on mount.
-#[cfg(desktop)]
-pub(crate) static PENDING_SHOW_HELP: Mutex<Option<String>> = Mutex::new(None);
-
-#[cfg(desktop)]
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub(crate) fn take_pending_show_help() -> Option<String> {
-    PENDING_SHOW_HELP.lock().unwrap().take()
-}
-
 /// A menu command that needs a window, chosen while none was open (macOS): the
 /// fresh window opened for it runs it once mounted.
 #[cfg(desktop)]
