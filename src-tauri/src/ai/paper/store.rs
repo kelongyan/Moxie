@@ -5,7 +5,7 @@
 use super::research::ResearchProgress;
 use super::{Dossier, Outline, Paper};
 use crate::ai::scratch::ATTACHED;
-use crate::ai::workspace::project_dir;
+use crate::ai::workspace::project_path;
 use serde::{de::DeserializeOwned, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -68,12 +68,14 @@ pub(crate) fn paper_root(
     id: Option<&str>,
 ) -> Result<PathBuf, String> {
     let project = crate::ai::workspace::project_root(doc_path, workspace_root);
-    let base = project.map(|root| match crate::ai::workspace::global_agent_dir(app) {
+    let base = project.and_then(|root| match crate::ai::workspace::global_agent_dir(app) {
         Ok(global) => {
             crate::ai::project_data::adopt(&global, &root, PAPERS_FOLDER);
-            crate::ai::project_data::dir(&global, &root)
+            Some(crate::ai::project_data::dir(&global, &root))
         }
-        Err(_) => project_dir(&root),
+        Err(_) => project_path(&root, PAPERS_FOLDER)
+            .ok()
+            .and_then(|path| path.parent().map(Path::to_path_buf)),
     });
     root_in(&crate::ai::scratch::research_dir()?, base, id)
 }

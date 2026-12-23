@@ -63,16 +63,7 @@ impl reqwest::dns::Resolve for PublicOnly {
 }
 
 fn client() -> reqwest::Client {
-    let redirects = reqwest::redirect::Policy::custom(|attempt| {
-        if attempt.previous().len() >= 3 {
-            attempt.error("too many redirects")
-        } else if let Err(why) = check_url(attempt.url()) {
-            attempt.error(format!("redirected to an address refused because {why}"))
-        } else {
-            attempt.follow()
-        }
-    });
-    let builder = reqwest::Client::builder().redirect(redirects);
+    let builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none());
     let builder = match crate::http::proxy() {
         Some(proxy) => builder.proxy(proxy),
         None if cfg!(test) => builder,
@@ -81,6 +72,24 @@ fn client() -> reqwest::Client {
     crate::http::with_timeouts(builder)
         .build()
         .unwrap_or_default()
+}
+
+fn redirect_target(
+    current: &reqwest::Url,
+    location: &str,
+    through_proxy: bool,
+) -> Result<reqwest::Url, String> {
+    let next = upgraded(current.join(location).map_err(|e| e.to_string())?);
+    check_url(&next)?;
+    if through_proxy {
+        let same_origin = current.scheme() == next.scheme()
+            && current.host_str() == next.host_str()
+            && current.port_or_known_default() == next.port_or_known_default();
+        if !same_origin {
+            return Err("redirected to another site through the proxy".into());
+        }
+    }
+    Ok(next)
 }
 
 /// The picture at `url`, at most [`MAX_IMAGE_BYTES`] of it.
@@ -92,13 +101,14 @@ pub(crate) async fn download(url: &str) -> Result<Vec<u8>, ImageError> {
             "The service sent a picture address Textus won't open ({why})."
         ))
     };
-    let url = reqwest::Url::parse(url).map_err(|e| refused(e.to_string()))?;
-    let url = upgraded(url);
+    let mut url = reqwest::Url::parse(url).map_err(|e| refused(e.to_string()))?;
+    url = upgraded(url);
     check_url(&url).map_err(refused)?;
+    let through_proxy = crate::http::proxy().is_some();
     // Through a proxy the resolver is the proxy's: resolve and check the
     // name here first, so a public-looking name can't point into the local
     // network.
-    if crate::http::proxy().is_some() {
+    if through_proxy {
         if let Some(url::Host::Domain(name)) = url.host() {
             let port = url.port_or_known_default().unwrap_or(443);
             let found: Vec<std::net::SocketAddr> = tokio::net::lookup_host((name, port))
@@ -110,11 +120,28 @@ pub(crate) async fn download(url: &str) -> Result<Vec<u8>, ImageError> {
             }
         }
     }
-    let res = client()
-        .get(url)
-        .send()
-        .await
-        .map_err(|e| ImageError::Failed(format!("Downloading the picture failed: {e}")))?;
+    let client = client();
+    let mut redirects = 0;
+    let res = loop {
+        let response = client
+            .get(url.clone())
+            .send()
+            .await
+            .map_err(|e| ImageError::Failed(format!("Downloading the picture failed: {e}")))?;
+        if !matches!(response.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
+            break response;
+        }
+        if redirects >= 3 {
+            return Err(refused("too many redirects".into()));
+        }
+        let location = response
+            .headers()
+            .get(reqwest::header::LOCATION)
+            .and_then(|value| value.to_str().ok())
+            .ok_or_else(|| refused("the redirect has no location".into()))?;
+        url = redirect_target(&url, location, through_proxy).map_err(refused)?;
+        redirects += 1;
+    };
     if !res.status().is_success() {
         return Err(ImageError::Failed(format!(
             "Downloading the picture failed ({})",
@@ -186,5 +213,46 @@ mod tests {
         );
         let other = reqwest::Url::parse("http://cdn.example.com/a.png").unwrap();
         assert_eq!(upgraded(other).scheme(), "http");
+    }
+
+    #[test]
+    fn a_proxy_download_refuses_a_cross_origin_redirect() {
+        let current = reqwest::Url::parse("https://cdn.example.com/a.png").unwrap();
+        let error = redirect_target(&current, "https://other.example.com/b.png", true).unwrap_err();
+        assert!(error.contains("another site"));
+        assert!(redirect_target(&current, "https://cdn.example.com/b.png", true).is_ok());
+        assert!(redirect_target(&current, "http://cdn.example.com/b.png", true).is_err());
+    }
+
+    #[test]
+    fn a_redirect_is_followed_after_checking_the_new_address() {
+        use std::io::{Read, Write};
+        let target = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let target_addr = target.local_addr().unwrap();
+        let target_server = std::thread::spawn(move || {
+            let (mut socket, _) = target.accept().unwrap();
+            let mut request = [0u8; 2048];
+            let _ = socket.read(&mut request);
+            let _ = socket
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\npng");
+        });
+        let redirect = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let redirect_addr = redirect.local_addr().unwrap();
+        let redirect_server = std::thread::spawn(move || {
+            let (mut socket, _) = redirect.accept().unwrap();
+            let mut request = [0u8; 2048];
+            let _ = socket.read(&mut request);
+            let _ = socket.write_all(
+                format!(
+                    "HTTP/1.1 302 Found\r\nLocation: http://{target_addr}/a.png\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                )
+                .as_bytes(),
+            );
+        });
+
+        let bytes = crate::block_on(download(&format!("http://{redirect_addr}/a.png"))).unwrap();
+        assert_eq!(bytes, b"png");
+        redirect_server.join().unwrap();
+        target_server.join().unwrap();
     }
 }

@@ -4,6 +4,63 @@
 
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
+use std::io::Read;
+use std::path::Path;
+
+use super::{MAX_ARCHIVE_ENTRY_BYTES, MAX_ARCHIVE_UNPACKED_BYTES};
+
+const ARCHIVE_TOO_LARGE: &str = "This document expands to too much data to read.";
+
+pub(super) struct ZipBudget {
+    used: u64,
+    failed: bool,
+}
+
+impl ZipBudget {
+    pub(super) fn new() -> Self {
+        Self {
+            used: 0,
+            failed: false,
+        }
+    }
+
+    fn reserve(&mut self, bytes: u64) -> bool {
+        if self.failed
+            || bytes > MAX_ARCHIVE_ENTRY_BYTES
+            || self.used.saturating_add(bytes) > MAX_ARCHIVE_UNPACKED_BYTES
+        {
+            self.failed = true;
+            return false;
+        }
+        self.used += bytes;
+        true
+    }
+
+    pub(super) fn failed(&self) -> bool {
+        self.failed
+    }
+
+    pub(super) fn error_or(&self, message: &str) -> String {
+        if self.failed {
+            ARCHIVE_TOO_LARGE.to_string()
+        } else {
+            message.to_string()
+        }
+    }
+}
+
+/// Checks a whole archive's declared expansion before a library parser such
+/// as calamine starts reading it.
+pub(super) fn archive_within_budget(path: &Path) -> Result<bool, String> {
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+    let mut budget = ZipBudget::new();
+    for i in 0..archive.len() {
+        let entry = archive.by_index(i).map_err(|e| e.to_string())?;
+        budget.reserve(entry.size());
+    }
+    Ok(!budget.failed())
+}
 
 pub(crate) struct Tag {
     pub name: String,
@@ -229,11 +286,20 @@ pub(super) fn resolve_part(dir: &str, target: &str) -> String {
 pub(super) fn zip_entry<R: std::io::Read + std::io::Seek>(
     zip: &mut zip::ZipArchive<R>,
     name: &str,
+    budget: &mut ZipBudget,
 ) -> Option<Vec<u8>> {
-    use std::io::Read;
-    let mut entry = zip.by_name(name).ok()?;
+    let entry = zip.by_name(name).ok()?;
+    let declared = entry.size();
+    if !budget.reserve(declared) {
+        return None;
+    }
     let mut bytes = Vec::new();
-    entry.read_to_end(&mut bytes).ok()?;
+    let limit = declared.min(MAX_ARCHIVE_ENTRY_BYTES);
+    let read = entry.take(limit.saturating_add(1)).read_to_end(&mut bytes);
+    if read.is_err() || bytes.len() as u64 > limit || bytes.len() as u64 > declared {
+        budget.failed = true;
+        return None;
+    }
     Some(bytes)
 }
 
@@ -271,5 +337,19 @@ mod tests {
             "OEBPS/text/ch1.xhtml"
         );
         assert_eq!(resolve_part("", "ch1.xhtml"), "ch1.xhtml");
+    }
+
+    #[test]
+    fn zip_budget_refuses_an_oversized_entry_or_archive() {
+        let mut entry = ZipBudget::new();
+        assert!(!entry.reserve(MAX_ARCHIVE_ENTRY_BYTES + 1));
+        assert!(entry.failed());
+
+        let mut archive = ZipBudget::new();
+        for _ in 0..4 {
+            assert!(archive.reserve(MAX_ARCHIVE_ENTRY_BYTES));
+        }
+        assert!(!archive.reserve(1));
+        assert!(archive.failed());
     }
 }

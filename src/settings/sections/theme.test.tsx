@@ -10,7 +10,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveStrings } from "../../i18n/strings";
 import { ThemeSection } from "./theme";
-import { fs, themes } from "../../platform/ipc";
+import { exportDoc, fs, themes } from "../../platform/ipc";
 
 const mock = vi.hoisted(() => ({
   setSettings: vi.fn(),
@@ -33,9 +33,9 @@ vi.mock("../../theme/builtin-themes", () => ({
 }));
 
 vi.mock("../../platform/ipc", () => ({
-  fs: { openCssFileDialog: vi.fn() },
+  fs: { openCssFileDialog: vi.fn(), writeTextFile: vi.fn() },
   themes: { deleteTheme: vi.fn(), saveThemeCss: vi.fn() },
-  exportDoc: { exportSaveDialog: vi.fn() },
+  exportDoc: { exportSaveDialog: vi.fn(), revealInDir: vi.fn() },
 }));
 
 vi.mock("../../theme/theme-import", () => ({
@@ -102,5 +102,16 @@ describe("theme settings", () => {
       "Read-only folder",
     );
     expect(mock.setSettings).not.toHaveBeenCalled();
+  });
+
+  it("shows a failed theme export through the row's error state", async () => {
+    const t = resolveStrings("en");
+    vi.mocked(exportDoc.exportSaveDialog).mockRejectedValueOnce(
+      new Error("dialog failed"),
+    );
+    render(<ThemeSection t={t} />);
+    fireEvent.click(screen.getByRole("button", { name: t.themeExportButton }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("dialog failed");
+    expect(exportDoc.exportSaveDialog).toHaveBeenCalledOnce();
   });
 });

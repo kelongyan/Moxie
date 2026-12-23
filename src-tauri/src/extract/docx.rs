@@ -3,7 +3,8 @@
 //! map, as MarkItDown (MIT) does, but reads the parts directly.
 
 use super::markdown::{self, Blocks, Inline, Marks};
-use super::xml::{resolve_part, zip_entry, Node, Pull, Rels, Tag};
+use super::xml::{resolve_part, zip_entry, Node, Pull, Rels, Tag, ZipBudget};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -37,9 +38,12 @@ fn convert(path: &Path, save_image: Option<&mut SaveImage<'_>>) -> Result<String
     let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
     let mut zip = zip::ZipArchive::new(file)
         .map_err(|_| "This .docx is not a readable Word file.".to_string())?;
-    let body = zip_entry(&mut zip, "word/document.xml")
-        .ok_or_else(|| "This .docx has no document body.".to_string())?;
-    let part = |zip: &mut zip::ZipArchive<_>, name: &str| zip_entry(zip, name).unwrap_or_default();
+    let budget = RefCell::new(ZipBudget::new());
+    let body = zip_entry(&mut zip, "word/document.xml", &mut budget.borrow_mut());
+    let body = body.ok_or_else(|| budget.borrow().error_or("This .docx has no document body."))?;
+    let part = |zip: &mut zip::ZipArchive<_>, name: &str| {
+        zip_entry(zip, name, &mut budget.borrow_mut()).unwrap_or_default()
+    };
     let styles = Styles::parse(&part(&mut zip, "word/styles.xml"));
     let numbering = Numbering::parse(&part(&mut zip, "word/numbering.xml"));
     let notes: Vec<_> = ["footnote", "endnote"]
@@ -55,6 +59,7 @@ fn convert(path: &Path, save_image: Option<&mut SaveImage<'_>>) -> Result<String
     // The pictures are read out of the file as the text reaches them; one
     // used twice is saved once.
     let mut saved: HashMap<String, Option<String>> = HashMap::new();
+    let budget_ref = &budget;
     let mut picture = save_image.map(|save| {
         move |target: &str| -> Option<String> {
             if let Some(src) = saved.get(target) {
@@ -62,7 +67,8 @@ fn convert(path: &Path, save_image: Option<&mut SaveImage<'_>>) -> Result<String
             }
             let entry = resolve_part("word", target);
             let name = entry.rsplit('/').next().unwrap_or_default().to_string();
-            let src = zip_entry(&mut zip, &entry).and_then(|bytes| save(&name, &bytes));
+            let src = zip_entry(&mut zip, &entry, &mut budget_ref.borrow_mut())
+                .and_then(|bytes| save(&name, &bytes));
             saved.insert(target.to_string(), src.clone());
             src
         }
@@ -92,6 +98,10 @@ fn convert(path: &Path, save_image: Option<&mut SaveImage<'_>>) -> Result<String
         if let Some(note) = doc.notes.get(&(*kind, id.clone())) {
             text.push_str(&format!("\n\n[^{}]: {note}", number + 1));
         }
+    }
+    let budget = budget.borrow();
+    if budget.failed() {
+        return Err(budget.error_or(""));
     }
     Ok(text.trim().to_string())
 }

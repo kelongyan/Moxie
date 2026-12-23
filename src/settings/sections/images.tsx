@@ -18,6 +18,7 @@ import {
 import { Select } from "../../ui/Select";
 import { RowHelp, SecretInput, SettingRow, VERBATIM_INPUT } from "./controls";
 import { explainError } from "../../utils/error-explain";
+import { useSettingsIndexing } from "../indexing";
 
 /** Settings > Images: one choice - this computer or an image host - and
  *  then only what that choice needs. */
@@ -62,7 +63,9 @@ export function ImageStorageSection({
  *  wins over Settings there; null when it sets none. */
 function useProjectPictures(docPath: string | null, t: Strings): string | null {
   const [found, setFound] = useState<string | null>(null);
+  const indexing = useSettingsIndexing();
   useEffect(() => {
+    if (indexing) return;
     setFound(null);
     if (!docPath) return;
     let current = true;
@@ -81,7 +84,7 @@ function useProjectPictures(docPath: string | null, t: Strings): string | null {
     return () => {
       current = false;
     };
-  }, [docPath, t]);
+  }, [docPath, t, indexing]);
   return found;
 }
 
@@ -274,6 +277,7 @@ function ImageHostTokenRow({ host, t }: { host: ImageHost; t: Strings }) {
   const [token, setToken] = useState("");
   const [tokenConfigured, setTokenConfigured] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const indexing = useSettingsIndexing();
   // What each host calls its token, and whether it can do without one.
   const { label, help, optional } = {
     picgo: {
@@ -299,11 +303,12 @@ function ImageHostTokenRow({ host, t }: { host: ImageHost; t: Strings }) {
   }[host];
 
   useEffect(() => {
+    if (indexing) return;
     imageHostAuth
       .tokenStatus(host)
       .then(setTokenConfigured)
       .catch(() => {});
-  }, [host]);
+  }, [host, indexing]);
 
   async function saveToken() {
     if (!token.trim()) return;

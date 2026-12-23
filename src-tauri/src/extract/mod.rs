@@ -27,6 +27,10 @@ pub(crate) const DOCUMENT_EXTENSIONS: &[&str] = &[
 /// Sanity bound on what is read off disk. Generous: each caller caps the
 /// extracted text itself.
 pub(crate) const MAX_SOURCE_BYTES: u64 = 64 * 1024 * 1024;
+/// A compressed document can expand far beyond its file size. These bounds
+/// keep one entry and one archive from exhausting memory while it is read.
+pub(crate) const MAX_ARCHIVE_ENTRY_BYTES: u64 = 64 * 1024 * 1024;
+pub(crate) const MAX_ARCHIVE_UNPACKED_BYTES: u64 = 256 * 1024 * 1024;
 
 /// Images go to the provider as base64 (4/3 larger) and providers cap request
 /// size, so reject early with a clear message.
@@ -59,6 +63,19 @@ pub(crate) fn extension_of(path: &Path) -> String {
 /// The Markdown of a document in one of DOCUMENT_EXTENSIONS, or why there
 /// is none. None when `ext` (lowercase) is none of them.
 pub(crate) fn document_text(path: &Path, ext: &str) -> Option<Result<String, String>> {
+    if !DOCUMENT_EXTENSIONS.contains(&ext) {
+        return None;
+    }
+    let size = match std::fs::metadata(path) {
+        Ok(meta) => meta.len(),
+        Err(error) => return Some(Err(error.to_string())),
+    };
+    if size > MAX_SOURCE_BYTES {
+        return Some(Err(format!(
+            "This file is too large to read (maximum {} MB).",
+            MAX_SOURCE_BYTES / (1024 * 1024)
+        )));
+    }
     let text = match ext {
         "pdf" => pdf_text(path),
         "docx" => docx::docx_markdown(path),
@@ -69,7 +86,7 @@ pub(crate) fn document_text(path: &Path, ext: &str) -> Option<Result<String, Str
         "html" | "htm" | "xhtml" => std::fs::read(path)
             .map(|bytes| html_to_markdown(&String::from_utf8_lossy(&bytes)))
             .map_err(|e| e.to_string()),
-        _ => return None,
+        _ => unreachable!("ext was checked against DOCUMENT_EXTENSIONS"),
     };
     Some(text)
 }
@@ -132,6 +149,16 @@ fn tidy_lines(text: &str) -> String {
 fn spreadsheet_text(path: &Path) -> Result<String, String> {
     use calamine::{open_workbook_auto, Reader};
 
+    if matches!(
+        extension_of(path).as_str(),
+        "xlsx" | "xlsm" | "xlsb" | "ods"
+    ) {
+        let fits = xml::archive_within_budget(path)
+            .map_err(|_| "This spreadsheet can't be read.".to_string())?;
+        if !fits {
+            return Err("This spreadsheet is too large to read.".to_string());
+        }
+    }
     let mut workbook =
         open_workbook_auto(path).map_err(|_| "This spreadsheet can't be read.".to_string())?;
     let mut out = String::new();
@@ -238,6 +265,18 @@ mod tests {
         for ext in DOCUMENT_EXTENSIONS {
             assert!(document_text(&path, ext).is_some(), "no arm for `{ext}`");
         }
+    }
+
+    #[test]
+    fn document_text_refuses_a_source_over_the_shared_size_bound() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("large.html");
+        let file = std::fs::File::create(&path).unwrap();
+        file.set_len(MAX_SOURCE_BYTES + 1).unwrap();
+
+        let error = document_text(&path, "html").unwrap().unwrap_err();
+
+        assert!(error.contains("too large"));
     }
 
     #[test]

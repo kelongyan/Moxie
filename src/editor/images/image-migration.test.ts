@@ -57,6 +57,7 @@ describe("migrateDraftImages", () => {
     );
     expect(migrate).toHaveBeenCalledWith("/B/b.md", [pasted], "assets", null);
     expect(result.content).toBe("![](<assets/image-1.png>)\n");
+    expect(result.sources).toEqual([pasted]);
   });
 
   it("reads a percent-encoded name as the file's and writes a new one encoded", async () => {
@@ -85,6 +86,7 @@ describe("migrateDraftImages", () => {
       content: "![](pics/p.png)\n",
       migrated: false,
       failed: ["pics/p.png"],
+      sources: [],
     });
   });
 });

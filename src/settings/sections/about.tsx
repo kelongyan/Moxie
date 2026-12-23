@@ -7,6 +7,7 @@ import { UpdateButton } from "./update-controls";
 import { LinkRow } from "./controls";
 import { SettingsGroup } from "../pages/SettingsGroup";
 import appIcon from "../../../src-tauri/icons/128x128@2x.png";
+import { useSettingsIndexing } from "../indexing";
 
 /** Settings › About: the app, its version and updates, its code, where to
  *  talk with us, and who made it. */
@@ -19,12 +20,14 @@ export function AboutSection({
   checkNow?: boolean;
 }) {
   const [version, setVersion] = useState("");
+  const indexing = useSettingsIndexing();
 
   useEffect(() => {
+    if (indexing) return;
     appVersion()
       .then(setVersion)
       .catch(() => setVersion(""));
-  }, []);
+  }, [indexing]);
 
   return (
     <>

@@ -3,6 +3,7 @@
 //! the writer's revision choices kept beside it.
 
 use super::*;
+use crate::ai::workspace::project_path;
 
 impl MemoryDirs {
     /// `global_dir`: the global config folder; `root`: the project folder.
@@ -36,11 +37,11 @@ impl MemoryDirs {
                 let project = self.project.as_ref()?;
                 Some(match &self.personal {
                     Some(global) => crate::ai::project_data::adopt(global, project, MEMORY_FOLDER),
-                    None => project_dir(project).join(MEMORY_FOLDER),
+                    None => project_path(project, MEMORY_FOLDER).ok()?,
                 })
             }
             (Scope::Project, LIBRARY_FOLDER) => {
-                Some(project_dir(self.project.as_ref()?).join(LIBRARY_FOLDER))
+                project_path(self.project.as_ref()?, LIBRARY_FOLDER).ok()
             }
             _ => None,
         }

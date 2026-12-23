@@ -32,6 +32,22 @@ struct PrepareUpdate {
     failed: bool,
 }
 
+fn installer_in_update_dir(path: &Path) -> Result<PathBuf, String> {
+    let canonical = path
+        .canonicalize()
+        .map_err(|_| "安装包文件不存在".to_string())?;
+    let temp = std::env::temp_dir()
+        .join(UPDATE_DIR)
+        .canonicalize()
+        .map_err(|_| "更新目录不存在".to_string())?;
+    if !canonical.starts_with(&temp)
+        || canonical.extension().and_then(|ext| ext.to_str()) != Some("exe")
+    {
+        return Err("安装包路径不在更新目录中".to_string());
+    }
+    Ok(canonical)
+}
+
 impl UpdateDownloadRuntime {
     pub(super) fn begin(
         &self,
@@ -63,18 +79,7 @@ impl UpdateDownloadRuntime {
     }
 
     pub(crate) fn remember_ready(&self, path: &Path, sha256: &str) -> Result<(), String> {
-        let canonical = path
-            .canonicalize()
-            .map_err(|_| "安装包文件不存在".to_string())?;
-        let temp = std::env::temp_dir()
-            .join(UPDATE_DIR)
-            .canonicalize()
-            .map_err(|_| "更新目录不存在".to_string())?;
-        if !canonical.starts_with(&temp)
-            || canonical.extension().and_then(|ext| ext.to_str()) != Some("exe")
-        {
-            return Err("安装包路径不在更新目录中".to_string());
-        }
+        let canonical = installer_in_update_dir(path)?;
         *self.ready.lock().map_err(|e| e.to_string())? = Some(ReadyInstaller {
             path: canonical,
             sha256: sha256.to_ascii_lowercase(),
@@ -83,18 +88,7 @@ impl UpdateDownloadRuntime {
     }
 
     pub(super) fn ready_for(&self, path: &Path) -> Result<ReadyInstaller, String> {
-        let canonical = path
-            .canonicalize()
-            .map_err(|_| "安装包文件不存在".to_string())?;
-        let temp = std::env::temp_dir()
-            .join(UPDATE_DIR)
-            .canonicalize()
-            .map_err(|_| "更新目录不存在".to_string())?;
-        if !canonical.starts_with(&temp)
-            || canonical.extension().and_then(|ext| ext.to_str()) != Some("exe")
-        {
-            return Err("安装包路径不在更新目录中".to_string());
-        }
+        let canonical = installer_in_update_dir(path)?;
         let ready = self
             .ready
             .lock()

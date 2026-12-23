@@ -2,7 +2,7 @@
 //! `pending/`, never in the user's folder. The contents are the frontend's
 //! opaque JSON; made pictures go beside it in `<file>.pictures/`.
 
-use crate::ai::workspace::project_dir;
+use crate::ai::workspace::{project_dir, project_path};
 use sha2::{Digest, Sha256};
 use std::path::{Component, Path, PathBuf};
 use tauri::Manager;
@@ -43,7 +43,8 @@ fn older_kept_file(doc: &Path, workspace_root: Option<&str>) -> Option<PathBuf> 
     if !rel.components().all(|c| matches!(c, Component::Normal(_))) {
         return None;
     }
-    let base = project_dir(&root).join(PENDING_FOLDER).join(rel);
+    let rel = rel.to_string_lossy().replace('\\', "/");
+    let base = project_path(&root, &format!("{PENDING_FOLDER}/{rel}")).ok()?;
     let mut name = base.file_name()?.to_os_string();
     name.push(".json");
     Some(base.with_file_name(name))
@@ -83,15 +84,9 @@ fn kept_pictures(dir: &Path) -> Vec<(String, PathBuf)> {
         .collect()
 }
 
-/// Keeps the made pictures among `ids` in `dir` and lets go of the rest. One
-/// still being made is kept on a later write. Only picture files are ever
-/// removed, and the folder once empty.
-fn keep_pictures(dir: &Path, ids: &[String]) -> std::io::Result<()> {
-    for (id, path) in kept_pictures(dir) {
-        if !ids.contains(&id) {
-            std::fs::remove_file(path)?;
-        }
-    }
+/// Writes any made pictures among `ids` that aren't on disk yet. One still
+/// being made is kept on a later write.
+fn ensure_pictures(dir: &Path, ids: &[String]) -> std::io::Result<()> {
     let have: Vec<String> = kept_pictures(dir).into_iter().map(|(id, _)| id).collect();
     for id in ids.iter().filter(|id| valid_id(id) && !have.contains(id)) {
         if let Some((bytes, ext)) = crate::ai::images::ready_bytes(id) {
@@ -99,10 +94,28 @@ fn keep_pictures(dir: &Path, ids: &[String]) -> std::io::Result<()> {
             crate::atomic::write_sync(&dir.join(format!("{id}.{ext}")), bytes)?;
         }
     }
+    Ok(())
+}
+
+/// Removes picture files outside `ids`, and the folder once empty. Only
+/// picture files are ever removed.
+fn prune_pictures(dir: &Path, ids: &[String]) -> std::io::Result<()> {
+    for (id, path) in kept_pictures(dir) {
+        if !ids.contains(&id) {
+            std::fs::remove_file(path)?;
+        }
+    }
     if dir.is_dir() && std::fs::read_dir(dir)?.next().is_none() {
         std::fs::remove_dir(dir)?;
     }
     Ok(())
+}
+
+/// Keeps the made pictures among `ids` in `dir` and lets go of the rest.
+#[cfg(test)]
+fn keep_pictures(dir: &Path, ids: &[String]) -> std::io::Result<()> {
+    ensure_pictures(dir, ids)?;
+    prune_pictures(dir, ids)
 }
 
 /// Puts the pictures kept in `dir` back among the waiting ones, under
@@ -155,27 +168,43 @@ pub async fn kept_proposals_write(
         .ok_or_else(|| "not a document path".to_string())?;
     let dir = pictures_dir(&file);
     let ids = if kept.is_some() { pictures } else { Vec::new() };
-    tauri::async_runtime::spawn_blocking(move || keep_pictures(&dir, &ids))
+    write_kept(&file, &dir, kept, ids).await
+}
+
+async fn write_kept(
+    file: &Path,
+    dir: &Path,
+    kept: Option<serde_json::Value>,
+    ids: Vec<String>,
+) -> Result<(), String> {
+    let ensure_dir = dir.to_path_buf();
+    let ensure_ids = ids.clone();
+    tauri::async_runtime::spawn_blocking(move || ensure_pictures(&ensure_dir, &ensure_ids))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())?;
     match kept {
         Some(kept) => {
-            if let Some(dir) = file.parent() {
-                tokio::fs::create_dir_all(dir)
+            if let Some(parent) = file.parent() {
+                tokio::fs::create_dir_all(parent)
                     .await
                     .map_err(|e| e.to_string())?;
             }
             let json = serde_json::to_vec(&kept).map_err(|e| e.to_string())?;
-            crate::atomic::write(&file, json)
+            crate::atomic::write(file, json)
                 .await
-                .map_err(|e| e.to_string())
+                .map_err(|e| e.to_string())?;
         }
-        None => match tokio::fs::remove_file(&file).await {
+        None => match tokio::fs::remove_file(file).await {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
             _ => Ok(()),
-        },
-    }
+        }?,
+    };
+    let prune_dir = dir.to_path_buf();
+    tauri::async_runtime::spawn_blocking(move || prune_pictures(&prune_dir, &ids))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -273,6 +302,25 @@ mod tests {
         assert!(pictures.join("notes.txt").exists());
         assert!(!pictures.join("abc123.png").exists());
         assert!(!valid_id("../x") && !valid_id("A1") && valid_id("k3f9z0"));
+    }
+
+    #[tokio::test]
+    async fn failed_json_changes_leave_the_old_pictures_in_place() {
+        for kept in [Some(serde_json::json!({"kept": true})), None] {
+            let dir = tempfile::tempdir().unwrap();
+            let file = dir.path().join("doc.json");
+            // A directory at the JSON path makes the commit fail after the
+            // picture phase has run.
+            std::fs::create_dir_all(&file).unwrap();
+            let pictures = pictures_dir(&file);
+            std::fs::create_dir_all(&pictures).unwrap();
+            std::fs::write(pictures.join("oldpic.png"), b"old").unwrap();
+
+            assert!(write_kept(&file, &pictures, kept, Vec::new())
+                .await
+                .is_err());
+            assert!(pictures.join("oldpic.png").exists());
+        }
     }
 
     #[test]

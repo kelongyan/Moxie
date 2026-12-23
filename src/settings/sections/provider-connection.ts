@@ -4,6 +4,7 @@ import type { ProviderCatalogEntry } from "../../ai/provider-catalog";
 import { auth } from "../../platform/ipc";
 import type { AiProvider } from "../../prefs/SettingsContext";
 import { useCustomEndpoint } from "../../ai/custom-models";
+import { useSettingsIndexing } from "../indexing";
 
 /** Whether each AI provider is connected (by account, key or custom
  *  endpoint), and its name as Settings shows it. */
@@ -58,11 +59,12 @@ export function useConnectedProviders(
   activeId: AiProvider,
   onActiveConnectedChange?: (connected: boolean) => void,
 ) {
+  const indexing = useSettingsIndexing();
   const [connections, setConnected] = useState<
     Partial<Record<AiProvider, ConnectedState>>
   >({});
   const custom = catalog.find((entry) => entry.auth.includes("custom"));
-  const customEndpoint = useCustomEndpoint(!!custom);
+  const customEndpoint = useCustomEndpoint(!!custom && !indexing);
   const connected = custom
     ? {
         ...connections,
@@ -80,17 +82,19 @@ export function useConnectedProviders(
   }, []);
 
   useEffect(() => {
+    if (indexing) return;
     for (const entry of catalog) {
       if (!entry.auth.includes("custom")) refreshConnected(entry);
     }
-  }, [catalog, refreshConnected]);
+  }, [catalog, refreshConnected, indexing]);
 
   const activeConnected = connected[activeId];
   const activeKnown = activeConnected !== undefined;
   const isConnected = !!(activeConnected?.oauth || activeConnected?.apiKey);
   useEffect(() => {
+    if (indexing) return;
     onActiveConnectedChange?.(isConnected);
-  }, [isConnected, onActiveConnectedChange]);
+  }, [isConnected, onActiveConnectedChange, indexing]);
 
   return {
     connected,

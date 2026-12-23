@@ -3,7 +3,7 @@
 //! `<config>/textus/projects/<key>/`. The project's `.moxie/` keeps only
 //! what the user writes (agent.md, style profile, library).
 
-use crate::ai::workspace::project_dir;
+use crate::ai::workspace::project_path;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
@@ -34,7 +34,9 @@ pub(crate) fn dir(global: &Path, root: &Path) -> PathBuf {
 /// moved it is copied, and the original left as it was.
 pub(crate) fn adopt(global: &Path, root: &Path, sub: &str) -> PathBuf {
     let to = dir(global, root).join(sub);
-    let from = project_dir(root).join(sub);
+    let Ok(from) = project_path(root, sub) else {
+        return to;
+    };
     if from.is_dir() && !to.exists() {
         if let Err(e) = move_dir(&from, &to) {
             eprintln!(
@@ -74,6 +76,7 @@ pub(crate) fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ai::workspace::project_dir;
 
     #[test]
     fn keys_read_like_the_path_and_never_collide_on_lookalikes() {

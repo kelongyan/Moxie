@@ -226,7 +226,7 @@
 }
 
 .agent-panel-empty-starter {
-  padding: 6px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--ui-border);
   border-radius: var(--shape-control);
   background: transparent;

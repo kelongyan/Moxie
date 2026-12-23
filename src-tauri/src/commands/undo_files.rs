@@ -57,22 +57,40 @@ pub(crate) fn load_in(dir: &Path, path: &str, hash: &str) -> Option<String> {
         .map(|f| f.history)
 }
 
+fn moved_path(path: &str, from: &str, to: &str) -> Option<String> {
+    if path == from {
+        return Some(to.to_string());
+    }
+    let slash = if to.contains('\\') { '\\' } else { '/' };
+    let normalize = |value: &str| value.replace('\\', "/").trim_end_matches('/').to_string();
+    let from = normalize(from);
+    let path = normalize(path);
+    let rest = path.strip_prefix(&format!("{from}/"))?;
+    let prefix = if slash == '\\' {
+        to.replace('/', "\\")
+    } else {
+        to.to_string()
+    };
+    let prefix = prefix.trim_end_matches(slash);
+    let rest = if slash == '\\' {
+        rest.replace('/', "\\")
+    } else {
+        rest.to_string()
+    };
+    Some(format!("{prefix}{slash}{rest}"))
+}
+
 /// The history of the document `from`, or of every document in the folder
 /// `from`, moved to `to`.
 pub(crate) fn move_in(dir: &Path, from: &str, to: &str) -> Result<(), String> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Ok(());
     };
-    let inside = format!("{}/", from.trim_end_matches('/'));
     for entry in entries.flatten() {
         let Some(mut kept) = read(&entry.path()) else {
             continue;
         };
-        let moved = if kept.path == from {
-            to.to_string()
-        } else if let Some(rest) = kept.path.strip_prefix(&inside) {
-            format!("{}/{rest}", to.trim_end_matches('/'))
-        } else {
+        let Some(moved) = moved_path(&kept.path, from, to) else {
             continue;
         };
         let old = file_for(dir, &kept.path);
@@ -179,6 +197,18 @@ mod tests {
         move_in(dir.path(), "/notes", "/kept").unwrap();
         assert_eq!(
             load_in(dir.path(), "/kept/b.md", "h1").as_deref(),
+            Some("[[1]]")
+        );
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn history_follows_a_windows_folder_move() {
+        let dir = tempfile::tempdir().unwrap();
+        save_in(dir.path(), r"C:\notes\a.md", "h1", "[[1]]").unwrap();
+        move_in(dir.path(), r"C:\notes", r"D:\kept").unwrap();
+        assert_eq!(
+            load_in(dir.path(), r"D:\kept\a.md", "h1").as_deref(),
             Some("[[1]]")
         );
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);

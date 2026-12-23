@@ -58,6 +58,11 @@ export const commands = {
 	 */
 	migrate_draft_images: (docPath: string, srcs: string[], folder: string, sourceDocPath: string | null) => __TAURI_INVOKE<ImageMigration_Serialize[]>("migrate_draft_images", { docPath, srcs, folder, sourceDocPath }),
 	/**
+	 *  Removes the draft-assets originals after the saved Markdown has been
+	 *  rewritten to its new relative image paths.
+	 */
+	discard_draft_images: (paths: string[]) => __TAURI_INVOKE<null>("discard_draft_images", { paths }),
+	/**
 	 *  Moves a picture that an accepted AI picture replaced to the Trash, once the
 	 *  user said so; never deletes it.
 	 */
@@ -122,8 +127,8 @@ export const commands = {
 	add_recent_folder: (path: string) => __TAURI_INVOKE<void>("add_recent_folder", { path }),
 	save_draft_snapshot: (tabId: string, path: string | null, content: string) => __TAURI_INVOKE<null>("save_draft_snapshot", { tabId, path, content }),
 	/**
-	 *  Takes every pending draft, removing its file, so at most one window claims
-	 *  each. Only the `main` window's first call gets anything (see DRAFTS_CLAIMED).
+	 *  Offers every pending draft to the first main-window launch, without
+	 *  deleting it. The frontend acknowledges each snapshot once it is restored.
 	 */
 	take_draft_snapshots: () => __TAURI_INVOKE<DraftSnapshot_Serialize[]>("take_draft_snapshots"),
 	clear_draft_snapshot: (tabId: string) => __TAURI_INVOKE<null>("clear_draft_snapshot", { tabId }),

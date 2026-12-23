@@ -6,6 +6,7 @@ import {
   type CustomEndpointConfig,
   type CustomEndpointModel,
 } from "../platform/ipc";
+import { useSettingsIndexing } from "../settings/indexing";
 
 /** A model in the Settings list, with whether it is enabled for the pickers. */
 export type CustomModelChoice = CustomEndpointModel & { selected: boolean };
@@ -72,8 +73,9 @@ export function useCustomEndpoint(
   enabled: boolean,
 ): CustomEndpointConfig | null {
   const [endpoint, setEndpoint] = useState<CustomEndpointConfig | null>(null);
+  const indexing = useSettingsIndexing();
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || indexing) return;
     let live = true;
     let readId = 0;
     const refresh = () => {
@@ -101,6 +103,6 @@ export function useCustomEndpoint(
         () => {},
       );
     };
-  }, [enabled]);
+  }, [enabled, indexing]);
   return enabled ? endpoint : null;
 }

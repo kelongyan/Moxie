@@ -7,13 +7,16 @@ import {
 } from "../../platform/ipc";
 import { listenToThisWindow, unlistenAll } from "../../platform/events";
 import { useSettings } from "../../prefs/SettingsContext";
+import { useSettingsIndexing } from "../indexing";
 import { ToggleRow } from "./controls";
 
 /** Rust's view of the tray: asked once, then kept current by the event it
  *  sends every window after each change. */
 function useBackgroundStatus(): BackgroundStatus | null {
   const [status, setStatus] = useState<BackgroundStatus | null>(null);
+  const indexing = useSettingsIndexing();
   useEffect(() => {
+    if (indexing) return;
     let alive = true;
     void background
       .status()
@@ -30,7 +33,7 @@ function useBackgroundStatus(): BackgroundStatus | null {
       alive = false;
       unlisten();
     };
-  }, []);
+  }, [indexing]);
   return status;
 }
 

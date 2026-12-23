@@ -17,6 +17,9 @@ const shards = Number(
   arg("shards", Math.max(1, Math.floor(availableParallelism() / 2))),
 );
 const rounds = arg("rounds", "1");
+if (!Number.isInteger(shards) || shards < 1) {
+  throw new Error("--shards must be a positive integer");
+}
 
 if (!existsSync(join(root, ".cache/roundtrip-corpus/manifest.json")))
   console.warn(
@@ -25,6 +28,12 @@ if (!existsSync(join(root, ".cache/roundtrip-corpus/manifest.json")))
 
 const runShard = (shard) =>
   new Promise((resolve) => {
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      resolve({ shard, ...result });
+    };
     const child = spawn(
       process.execPath,
       [
@@ -44,19 +53,40 @@ const runShard = (shard) =>
         },
       },
     );
-    child.on("exit", resolve);
+    child.on("error", (error) =>
+      finish({ code: null, signal: null, error: error.message }),
+    );
+    child.on("exit", (code, signal) => finish({ code, signal }));
   });
 
 const started = Date.now();
-await Promise.all(Array.from({ length: shards }, (_, i) => runShard(i + 1)));
+const shardResults = await Promise.all(
+  Array.from({ length: shards }, (_, i) => runShard(i + 1)),
+);
 
 const reports = {};
+const shardIssues = [];
 for (let shard = 1; shard <= shards; shard++) {
+  const result = shardResults[shard - 1];
   const path = join(reportDir, `shard-${shard}-of-${shards}.json`);
   // A shard that crashed left an older run's report, or none.
-  if (existsSync(path) && statSync(path).mtimeMs >= started)
+  const fresh = existsSync(path) && statSync(path).mtimeMs >= started;
+  if (result.error) {
+    shardIssues.push(`shard ${shard}: could not start (${result.error})`);
+  } else if (result.signal) {
+    shardIssues.push(`shard ${shard}: exited on signal ${result.signal}`);
+  } else if (result.code !== 0) {
+    shardIssues.push(`shard ${shard}: exited with code ${result.code}`);
+  }
+  if (!fresh) {
+    shardIssues.push(`shard ${shard}: wrote no fresh report`);
+    continue;
+  }
+  try {
     Object.assign(reports, JSON.parse(readFileSync(path, "utf8")));
-  else console.warn(`Shard ${shard} wrote no report: see its output above.`);
+  } catch (error) {
+    shardIssues.push(`shard ${shard}: unreadable report (${error.message})`);
+  }
 }
 
 const failures = {};
@@ -98,6 +128,10 @@ for (const [kind, list] of Object.entries(failures)) {
     );
 }
 if (!Object.keys(failures).length) console.log("  none");
+if (shardIssues.length) {
+  console.log("\nShard failures:");
+  for (const issue of shardIssues) console.log(`  ${issue}`);
+}
 console.log(
   `\nKnown, each a case docs/dev/markdown-roundtrip.md explains: ${known.length}`,
 );
@@ -125,9 +159,10 @@ writeFileSync(
       failures,
       known,
       serializeOnly,
+      shardIssues,
     },
     null,
     2,
   ),
 );
-process.exitCode = Object.keys(failures).length ? 1 : 0;
+process.exitCode = Object.keys(failures).length || shardIssues.length ? 1 : 0;

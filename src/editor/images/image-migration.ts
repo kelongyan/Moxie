@@ -70,9 +70,15 @@ export async function migrateDraftImages(
   content: string,
   folder: string,
   sourceDocPath: string | null = null,
-): Promise<{ content: string; migrated: boolean; failed: string[] }> {
+): Promise<{
+  content: string;
+  migrated: boolean;
+  failed: string[];
+  sources: string[];
+}> {
   const candidates = extractImageSrcs(content, sourceDocPath !== null);
-  if (candidates.size === 0) return { content, migrated: false, failed: [] };
+  if (candidates.size === 0)
+    return { content, migrated: false, failed: [], sources: [] };
 
   const written = new Map(
     [...candidates].map(([src, path]) => [path, src] as const),
@@ -85,14 +91,18 @@ export async function migrateDraftImages(
   );
   const moved = new Map<string, string>();
   const failed: string[] = [];
+  const sources: string[] = [];
   for (const { old, new: replacement } of results) {
     const src = written.get(old) ?? old;
-    if (replacement) moved.set(src, replacement);
-    else failed.push(src);
+    if (replacement) {
+      moved.set(src, replacement);
+      sources.push(old);
+    } else failed.push(src);
   }
   return {
     content: moved.size > 0 ? rewriteImageSrcs(content, moved) : content,
     migrated: moved.size > 0,
     failed,
+    sources,
   };
 }

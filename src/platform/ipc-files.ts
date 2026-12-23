@@ -152,6 +152,8 @@ export const fs = {
     folder: string,
     sourceDocPath: string | null,
   ) => command("migrate_draft_images", docPath, srcs, folder, sourceDocPath),
+  discardDraftImages: (paths: string[]) =>
+    command("discard_draft_images", paths),
   writeTextFile: (path: string, contents: string): Promise<void> =>
     isScopedUrl(path)
       ? iosFiles.writeText(path, contents)

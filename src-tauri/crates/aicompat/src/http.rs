@@ -42,13 +42,35 @@ pub fn proxy_url() -> Option<String> {
 }
 
 fn builder() -> reqwest::ClientBuilder {
-    with_timeouts(reqwest::Client::builder())
+    with_timeouts(reqwest::Client::builder().redirect(redirects()))
 }
 
 fn streaming_builder() -> reqwest::ClientBuilder {
     reqwest::Client::builder()
         .connect_timeout(CONNECT_TIMEOUT)
         .read_timeout(STREAM_READ_TIMEOUT)
+        .redirect(redirects())
+}
+
+/// Provider requests carry API keys in headers, including custom headers
+/// reqwest does not know how to strip. Keep every redirect on the same origin
+/// and scheme instead of handing those headers to another host.
+fn redirects() -> reqwest::redirect::Policy {
+    reqwest::redirect::Policy::custom(|attempt| {
+        if attempt.previous().len() > 10 {
+            return attempt.error("too many redirects");
+        }
+        let next = attempt.url();
+        if let Some(previous) = attempt.previous().last() {
+            let same_origin = previous.scheme() == next.scheme()
+                && previous.host_str() == next.host_str()
+                && previous.port_or_known_default() == next.port_or_known_default();
+            if !same_origin {
+                return attempt.error("cross-origin redirect refused");
+            }
+        }
+        attempt.follow()
+    })
 }
 
 fn with_proxy(build: impl Fn() -> reqwest::ClientBuilder) -> reqwest::Client {
@@ -92,6 +114,7 @@ pub(crate) fn long_client(timeout: Duration) -> reqwest::Client {
         reqwest::Client::builder()
             .connect_timeout(CONNECT_TIMEOUT)
             .timeout(timeout)
+            .redirect(redirects())
     };
     with_proxy(builder)
 }
@@ -379,5 +402,38 @@ mod tests {
     fn strips_crlf_line_endings() {
         let mut buffer = SseLineBuffer::default();
         assert_eq!(collect(&mut buffer, b"data: [DONE]\r\n"), vec!["[DONE]"]);
+    }
+
+    #[test]
+    fn provider_redirects_stay_on_the_same_origin_and_scheme() {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            let mut request = [0u8; 2048];
+            let _ = socket.read(&mut request);
+            let _ = socket.write_all(
+                b"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:1/\r\nContent-Length: 0\r\n\r\n",
+            );
+        });
+        let client = reqwest::Client::builder()
+            .redirect(redirects())
+            .build()
+            .unwrap();
+
+        let result = crate::block_on(async { client.get(format!("http://{addr}/")).send().await });
+        let error = result.unwrap_err();
+        let mut message = error.to_string();
+        let mut source = std::error::Error::source(&error);
+        while let Some(cause) = source {
+            message.push_str(&cause.to_string());
+            source = cause.source();
+        }
+        assert!(
+            message.contains("cross-origin redirect refused"),
+            "{message}"
+        );
+        server.join().unwrap();
     }
 }

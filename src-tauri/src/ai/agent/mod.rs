@@ -49,6 +49,10 @@ fn with_web_section(instructions: String, web: &WebPlan) -> String {
 /// File reads and web searches consume steps.
 pub(crate) const MAX_STEPS: usize = 12;
 
+fn may_fallback(falls_back: bool, had_effects: bool) -> bool {
+    falls_back && !had_effects
+}
+
 /// Sends one user message and returns the new turns for the frontend's
 /// history, racing the request against its cancel signal (`ai::cancel`).
 // Each parameter is a distinct invoke() payload key.
@@ -203,6 +207,9 @@ async fn ai_agent_message_inner(
     let agent = session.provider(thinking, web.native).await?;
     let result = match agent {
         Some(agent) => {
+            let had_effects = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let tracking = TrackingSink::new(on_event, Arc::clone(&had_effects));
+            let channel: &dyn EventSink = &tracking;
             let instructions = with_web_section(
                 build_instructions(&workspace, &document, true, mode, &focus, &ui_language),
                 web,
@@ -241,7 +248,7 @@ async fn ai_agent_message_inner(
                 conventions: &conventions,
                 tools: &helper_tools,
                 tool_ctx: &tool_ctx,
-                channel: on_event,
+                channel,
                 helpers: &helpers,
             };
             let mut tools = ToolRegistry::builtin(
@@ -275,7 +282,7 @@ async fn ai_agent_message_inner(
                         this_request: &tool_ctx.proposed,
                         undecided: &undecided,
                     },
-                    on_event,
+                    channel,
                 ));
             }
             for tool in web.tools(&focus) {
@@ -288,14 +295,16 @@ async fn ai_agent_message_inner(
             let tool_specs = tools.specs();
             let step = |turns: Arc<Vec<AgentTurn>>| {
                 let (agent, instructions, tool_specs) = (&agent, &instructions, &tool_specs);
-                let channel = on_event;
+                let seen = Arc::clone(&had_effects);
                 let inline = inline.as_ref();
                 let (document, conventions) = (&document, &conventions);
                 async move {
                     // Edits and comments as lists to the model, one call per item past it.
                     let lists = lists::ListStream::default();
-                    let sink =
-                        |e: ProviderEvent<'_>| lists.feed(e, &|e| forward(channel, web, inline, e));
+                    let sink = |e: ProviderEvent<'_>| {
+                        seen.store(true, std::sync::atomic::Ordering::Relaxed);
+                        lists.feed(e, &|e| forward(channel, web, inline, e));
+                    };
                     let turns = lists::join_calls(&turns);
                     let result = agent
                         .step_watched(instructions, &turns, tool_specs, &sink)
@@ -306,20 +315,29 @@ async fn ai_agent_message_inner(
                     })
                 }
             };
+            let tool_effects = Arc::clone(&had_effects);
             match run_agent_loop(
                 Arc::clone(&history),
                 user_turn,
                 MAX_STEPS,
                 step,
-                |call| tools.execute(&tool_ctx, call),
+                |call| {
+                    tool_effects.store(true, std::sync::atomic::Ordering::Relaxed);
+                    tools.execute(&tool_ctx, call)
+                },
                 |name| tools.how_to_run(name),
-                report(on_event),
+                report(channel),
             )
             .await
             {
                 // A server that doesn't implement `tools` properly gets a single
                 // tool-less completion instead of failing the request.
-                Err(_) if agent.falls_back_to_plain_chat() => {
+                Err(_)
+                    if may_fallback(
+                        agent.falls_back_to_plain_chat(),
+                        had_effects.load(std::sync::atomic::Ordering::Relaxed),
+                    ) =>
+                {
                     let instructions = build_instructions(
                         &workspace,
                         &document,

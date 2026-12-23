@@ -12,6 +12,7 @@ import {
   CustomModelSelection,
   type ModelChoice,
 } from "./custom-model-selection";
+import { useSettingsIndexing } from "../indexing";
 
 interface EndpointDraft {
   baseUrl: string;
@@ -46,8 +47,10 @@ export function CustomProviderPanel({ t }: { t: Strings }) {
     text: string;
   } | null>(null);
   const strings = useLatest(t);
+  const indexing = useSettingsIndexing();
 
   useEffect(() => {
+    if (indexing) return;
     let live = true;
     void auth.customEndpointStatus().then(
       (saved) => {
@@ -65,7 +68,7 @@ export function CustomProviderPanel({ t }: { t: Strings }) {
     return () => {
       live = false;
     };
-  }, [strings]);
+  }, [strings, indexing]);
 
   const baseUrl = draft.baseUrl.trim();
   const apiKey = draft.apiKey.trim() || null;

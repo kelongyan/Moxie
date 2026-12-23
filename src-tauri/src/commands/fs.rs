@@ -391,11 +391,9 @@ pub(super) async fn migrate_images(
             if path.parent() != Some(draft_assets_dir) {
                 continue;
             }
-            let moved = copy_image(path, &folder.dir).await;
-            if moved.is_some() {
-                let _ = fs::remove_file(path).await;
-            }
-            moved
+            // Keep the draft's original until the rewritten Markdown has
+            // reached disk. A failed second write must not break the draft.
+            copy_image(path, &folder.dir).await
         } else {
             let Some(from) = source_dir.map(|dir| dir.join(path)) else {
                 continue;
@@ -411,6 +409,29 @@ pub(super) async fn migrate_images(
         });
     }
     Ok(results)
+}
+
+pub(super) async fn discard_draft_images_in(dir: &Path, paths: Vec<String>) -> Result<(), String> {
+    for path in paths {
+        let path = Path::new(&path);
+        if path.parent() != Some(dir) {
+            continue;
+        }
+        match fs::remove_file(path).await {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+    Ok(())
+}
+
+/// Removes the draft-assets originals after the saved Markdown has been
+/// rewritten to its new relative image paths.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn discard_draft_images(app: tauri::AppHandle, paths: Vec<String>) -> Result<(), String> {
+    discard_draft_images_in(&draft_assets_dir(&app)?, paths).await
 }
 
 #[tauri::command]

@@ -112,7 +112,8 @@ pub(crate) fn load_layers(
         ws.style = crate::ai::project::read_style(root);
         ws.conventions = crate::ai::project::style_conventions(ws.style.as_deref());
         ws.library = crate::ai::project::read_library(root);
-        ws.project_instructions = read_instructions(&project_dir(root)).into_iter().next();
+        ws.project_instructions =
+            project_file(root, "agent.md").and_then(|path| read_instruction_file(&path));
     }
     ws.memories = crate::ai::memory::MemoryDirs::new(global_dir, root.as_deref()).load();
 
@@ -120,9 +121,13 @@ pub(crate) fn load_layers(
 }
 
 fn read_instructions(dir: &Path) -> Vec<String> {
-    let Some((raw, cut)) = read_capped_chars(&dir.join("agent.md"), MAX_INSTRUCTIONS_CHARS) else {
-        return Vec::new();
-    };
+    read_instruction_file(&dir.join("agent.md"))
+        .into_iter()
+        .collect()
+}
+
+fn read_instruction_file(path: &Path) -> Option<String> {
+    let (raw, cut) = read_capped_chars(path, MAX_INSTRUCTIONS_CHARS)?;
     let mut text = strip_html_comments(&raw).trim().to_string();
     if cut || text.chars().count() > MAX_INSTRUCTIONS_CHARS {
         text = text
@@ -133,7 +138,7 @@ fn read_instructions(dir: &Path) -> Vec<String> {
             .to_string();
         text.push_str("\n\n[Writing instructions truncated at 12000 characters.]");
     }
-    (!text.is_empty()).then_some(text).into_iter().collect()
+    (!text.is_empty()).then_some(text)
 }
 
 /// Guarantees the global config folder exists with its starter agent.md;

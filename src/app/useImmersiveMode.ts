@@ -31,13 +31,18 @@ export function useImmersiveMode() {
   // Whether this mode is the reason the window is full screen: leaving must
   // give back the windowed state, and only if it took the window over.
   const tookFullScreen = useRef(false);
+  const desired = useRef(false);
+  const generation = useRef(0);
+  const queue = useRef(Promise.resolve());
 
-  const goFullScreen = useCallback(async (on: boolean) => {
+  const applyFullScreen = useCallback(async (on: boolean, request: number) => {
     if (!canToggleFullscreen) return;
     const win = thisWindow();
     try {
+      const full = await win.isFullscreen();
+      if (request !== generation.current || desired.current !== on) return;
       if (on) {
-        if (await win.isFullscreen()) return;
+        if (full) return;
         tookFullScreen.current = true;
         await win.setFullscreen(true);
       } else if (tookFullScreen.current) {
@@ -51,10 +56,14 @@ export function useImmersiveMode() {
 
   const setMode = useCallback(
     (on: boolean) => {
+      desired.current = on;
       setImmersive(on);
-      void goFullScreen(on);
+      const request = ++generation.current;
+      queue.current = queue.current
+        .then(() => applyFullScreen(on, request))
+        .catch(() => {});
     },
-    [goFullScreen],
+    [applyFullScreen],
   );
   const toggleImmersive = useCallback(
     () => setMode(!immersive),
@@ -87,10 +96,19 @@ export function useImmersiveMode() {
   useEffect(() => {
     if (!appDrawsWindowFrame || !canToggleFullscreen) return;
     let alive = true;
+    const request = generation.current;
     void thisWindow()
       .isFullscreen()
       .then((on) => {
-        if (on === true && alive) setImmersive(true);
+        if (
+          on === true &&
+          alive &&
+          request === generation.current &&
+          !desired.current
+        ) {
+          desired.current = true;
+          setImmersive(true);
+        }
       })
       .catch(() => {});
     return () => {
@@ -111,7 +129,7 @@ export function useImmersiveMode() {
         .then((on) => {
           if (!alive || on) return;
           tookFullScreen.current = false;
-          setImmersive(false);
+          setMode(false);
         })
         .catch(() => {});
     };
@@ -131,7 +149,7 @@ export function useImmersiveMode() {
       clearTimeout(timer);
       stop?.();
     };
-  }, [immersive]);
+  }, [immersive, setMode]);
 
   useEffect(() => {
     if (!immersive) return;

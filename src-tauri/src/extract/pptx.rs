@@ -4,13 +4,14 @@
 
 use super::docx::image_alt;
 use super::markdown::{self, Blocks, Inline, Marks};
-use super::xml::{resolve_part, zip_entry, Node, Pull, Rels};
+use super::xml::{resolve_part, zip_entry, Node, Pull, Rels, ZipBudget};
 use std::path::Path;
 
 pub(super) fn pptx_markdown(path: &Path) -> Result<String, String> {
     let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
     let mut zip = zip::ZipArchive::new(file)
         .map_err(|_| "This .pptx is not a readable PowerPoint file.".to_string())?;
+    let mut budget = ZipBudget::new();
 
     // Slides sort wrong as strings (slide10 before slide2), so order by number.
     let mut slides: Vec<(u32, String)> = zip
@@ -26,17 +27,17 @@ pub(super) fn pptx_markdown(path: &Path) -> Result<String, String> {
 
     let mut out = Vec::new();
     for (number, name) in slides {
-        let Some(xml) = zip_entry(&mut zip, &name) else {
+        let Some(xml) = zip_entry(&mut zip, &name, &mut budget) else {
             continue;
         };
         let rels_name = format!("ppt/slides/_rels/slide{number}.xml.rels");
-        let rels = Rels::parse(&zip_entry(&mut zip, &rels_name).unwrap_or_default());
+        let rels = Rels::parse(&zip_entry(&mut zip, &rels_name, &mut budget).unwrap_or_default());
         let (title, body) = read_slide(&xml, &rels, true);
 
         let notes = rels
             .of_kind("notesSlide")
             .map(|target| resolve_part("ppt/slides", target))
-            .and_then(|notes| zip_entry(&mut zip, &notes))
+            .and_then(|notes| zip_entry(&mut zip, &notes, &mut budget))
             .map(|xml| read_slide(&xml, &Rels::default(), false).1)
             .unwrap_or_default();
 
@@ -58,6 +59,9 @@ pub(super) fn pptx_markdown(path: &Path) -> Result<String, String> {
         out.push(slide);
     }
 
+    if budget.failed() {
+        return Err(budget.error_or(""));
+    }
     if out.is_empty() {
         return Err("This presentation has no extractable text.".to_string());
     }

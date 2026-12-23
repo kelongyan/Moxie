@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import {
   afterEach,
   beforeAll,
@@ -17,6 +17,11 @@ const ipc = vi.hoisted(() => ({
   takePendingOpenPaths: vi.fn(),
   takePendingWindowPaths: vi.fn(),
   takeDraftSnapshots: vi.fn(),
+  clearDraftSnapshot: vi.fn(),
+}));
+const readState = vi.hoisted(() => ({
+  unreadable: new Set<string>(),
+  pending: new Map<string, Promise<{ content: string; diskMtime: number }>>(),
 }));
 
 vi.mock("../platform/ipc", () => ({
@@ -25,7 +30,10 @@ vi.mock("../platform/ipc", () => ({
     takePendingOpenPaths: ipc.takePendingOpenPaths,
     takePendingWindowPaths: ipc.takePendingWindowPaths,
   },
-  drafts: { takeDraftSnapshots: ipc.takeDraftSnapshots },
+  drafts: {
+    takeDraftSnapshots: ipc.takeDraftSnapshots,
+    clearDraftSnapshot: ipc.clearDraftSnapshot,
+  },
 }));
 // Desktop unless a test says otherwise.
 const platform = vi.hoisted(() => ({
@@ -48,10 +56,12 @@ vi.mock("../platform/capabilities", () => ({
 vi.mock("./ios-recents", () => ({ lastIOSDocument }));
 vi.mock("./doc-tabs", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./doc-tabs")>()),
-  readDocFromDisk: vi.fn(async (path: string) => ({
-    content: `# ${path}\n`,
-    diskMtime: 1,
-  })),
+  readDocFromDisk: vi.fn(async (path: string) => {
+    if (readState.unreadable.has(path)) throw new Error("unreadable");
+    const pending = readState.pending.get(path);
+    if (pending) return pending;
+    return { content: `# ${path}\n`, diskMtime: 1 };
+  }),
 }));
 
 const INITIAL: DocTab = {
@@ -115,6 +125,9 @@ beforeEach(() => {
   ipc.takePendingOpenPaths.mockResolvedValue([]);
   ipc.takePendingWindowPaths.mockResolvedValue([]);
   ipc.takeDraftSnapshots.mockResolvedValue([]);
+  ipc.clearDraftSnapshot.mockResolvedValue(undefined);
+  readState.unreadable.clear();
+  readState.pending.clear();
 });
 afterEach(cleanup);
 
@@ -225,6 +238,59 @@ describe("startup restore into the initial tab", () => {
         reloadKey: 1,
       }),
     ]);
+  });
+
+  it("keeps an unreadable snapshot as an untitled draft and acknowledges it", async () => {
+    readState.unreadable.add("/docs/gone.md");
+    ipc.takeDraftSnapshots.mockResolvedValue([
+      {
+        tabId: "old-gone",
+        path: "/docs/gone.md",
+        content: "unsaved after the drive went away",
+      },
+    ]);
+    const { tabs } = await restore();
+    await waitFor(() =>
+      expect(tabs()[0]).toEqual(
+        expect.objectContaining({
+          id: "initial",
+          path: null,
+          content: "unsaved after the drive went away",
+          draftTitle: "gone.md",
+        }),
+      ),
+    );
+    expect(ipc.clearDraftSnapshot).toHaveBeenCalledWith("old-gone");
+  });
+
+  it("does not acknowledge a snapshot while its source read is pending", async () => {
+    let finish!: (value: { content: string; diskMtime: number }) => void;
+    readState.pending.set(
+      "/docs/slow.md",
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    ipc.takeDraftSnapshots.mockResolvedValue([
+      { tabId: "old-slow", path: "/docs/slow.md", content: "unsaved" },
+    ]);
+    const { tabs } = await restore();
+    await waitFor(() => expect(ipc.takeDraftSnapshots).toHaveBeenCalled());
+    expect(ipc.clearDraftSnapshot).not.toHaveBeenCalled();
+    await act(async () => {
+      finish({ content: "on disk", diskMtime: 1 });
+      await Promise.resolve();
+    });
+    await waitFor(() =>
+      expect(ipc.clearDraftSnapshot).toHaveBeenCalledWith("old-slow"),
+    );
+    expect(tabs()[0]).toEqual(
+      expect.objectContaining({
+        path: "/docs/slow.md",
+        content: "unsaved",
+        savedContent: "on disk",
+      }),
+    );
   });
 
   // After a crash, each reopened document opens once, with its recovered

@@ -183,7 +183,7 @@ async fn save_as_in_the_same_folder_leaves_relative_images_alone() {
 }
 
 #[tokio::test]
-async fn a_drafts_pasted_image_moves_into_the_image_folder() {
+async fn a_drafts_pasted_image_is_copied_and_kept_until_acknowledged() {
     let (root, _, new) = two_folders();
     let drafts = root.path().join("drafts");
     std::fs::create_dir_all(&drafts).unwrap();
@@ -194,7 +194,30 @@ async fn a_drafts_pasted_image_moves_into_the_image_folder() {
         .await
         .unwrap();
     assert_eq!(moved[0].new.as_deref(), Some("image-1.png"));
-    assert!(!pasted.exists());
+    assert!(pasted.exists());
     let b = new.parent().unwrap();
     assert_eq!(std::fs::read(b.join("image-1.png")).unwrap(), b"pasted");
+}
+
+#[tokio::test]
+async fn discarding_draft_images_only_removes_files_in_the_draft_assets_folder() {
+    let root = tempfile::tempdir().unwrap();
+    let drafts = root.path().join("drafts");
+    let outside = root.path().join("outside.png");
+    std::fs::create_dir_all(&drafts).unwrap();
+    std::fs::write(drafts.join("image-1.png"), b"draft").unwrap();
+    std::fs::write(&outside, b"outside").unwrap();
+
+    discard_draft_images_in(
+        &drafts,
+        vec![
+            drafts.join("image-1.png").to_string_lossy().to_string(),
+            outside.to_string_lossy().to_string(),
+        ],
+    )
+    .await
+    .unwrap();
+
+    assert!(!drafts.join("image-1.png").exists());
+    assert!(outside.exists());
 }

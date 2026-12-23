@@ -3,7 +3,7 @@
 //! found at launch is unresolved.
 
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager};
 use tokio::fs;
@@ -58,20 +58,12 @@ pub async fn save_draft_snapshot(
 /// tab, and a new window would duplicate it.
 static DRAFTS_CLAIMED: AtomicBool = AtomicBool::new(false);
 
-/// Takes every pending draft, removing its file, so at most one window claims
-/// each. Only the `main` window's first call gets anything (see DRAFTS_CLAIMED).
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn take_draft_snapshots(
-    app: AppHandle,
-    window: tauri::Window,
-) -> Result<Vec<DraftSnapshot>, String> {
-    if window.label() != "main" || DRAFTS_CLAIMED.swap(true, Ordering::SeqCst) {
-        return Ok(Vec::new());
-    }
-    let dir = drafts_dir(&app)?;
-    let mut reader = match fs::read_dir(&dir).await {
-        Ok(r) => r,
+/// Reads every pending draft without removing it. The frontend clears each
+/// snapshot only after the recovered text is in a tab, so a failed source
+/// read or a crash during restore does not destroy the only copy.
+async fn read_snapshots(dir: &Path) -> Result<Vec<DraftSnapshot>, String> {
+    let mut reader = match fs::read_dir(dir).await {
+        Ok(reader) => reader,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(e.to_string()),
     };
@@ -81,15 +73,28 @@ pub async fn take_draft_snapshots(
         if path.extension().and_then(|e| e.to_str()) != Some("json") {
             continue;
         }
-        // A snapshot that fails to parse (cut off by a crash) is dropped.
-        if let Ok(raw) = fs::read_to_string(&path).await {
-            if let Ok(snapshot) = serde_json::from_str::<DraftSnapshot>(&raw) {
-                snapshots.push(snapshot);
-            }
+        let Ok(raw) = fs::read_to_string(&path).await else {
+            continue;
+        };
+        if let Ok(snapshot) = serde_json::from_str::<DraftSnapshot>(&raw) {
+            snapshots.push(snapshot);
         }
-        let _ = fs::remove_file(&path).await;
     }
     Ok(snapshots)
+}
+
+/// Offers every pending draft to the first main-window launch, without
+/// deleting it. The frontend acknowledges each snapshot once it is restored.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn take_draft_snapshots(
+    app: AppHandle,
+    window: tauri::Window,
+) -> Result<Vec<DraftSnapshot>, String> {
+    if window.label() != "main" || DRAFTS_CLAIMED.swap(true, Ordering::SeqCst) {
+        return Ok(Vec::new());
+    }
+    read_snapshots(&drafts_dir(&app)?).await
 }
 
 #[tauri::command]
@@ -112,5 +117,28 @@ pub async fn clear_all_drafts(app: AppHandle) -> Result<(), String> {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(e.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn taking_a_snapshot_leaves_the_recovery_file_for_the_frontend_to_acknowledge() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("tab-1.json");
+        fs::write(
+            &file,
+            br#"{"tabId":"tab-1","path":null,"content":"unsaved"}"#,
+        )
+        .await
+        .unwrap();
+
+        let snapshots = read_snapshots(dir.path()).await.unwrap();
+
+        assert_eq!(snapshots.len(), 1);
+        assert_eq!(snapshots[0].tab_id, "tab-1");
+        assert!(file.exists());
     }
 }

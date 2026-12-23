@@ -125,4 +125,52 @@ describe("immersive mode", () => {
     // The last two changes, in order: in, then out.
     expect(seen.slice(-2)).toEqual([true, false]);
   });
+
+  it("does not enter full screen after the mode was left during the read", async () => {
+    const { result } = renderHook(() => useImmersiveMode());
+    await settle();
+    let finish!: (full: boolean) => void;
+    isFullscreen.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    act(() => result.current.toggleImmersive());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    act(() => result.current.toggleImmersive());
+    await act(async () => {
+      finish(false);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await settle(2);
+    expect(result.current.immersive).toBe(false);
+    expect(setFullscreen).not.toHaveBeenCalled();
+  });
+
+  it("gives back full screen when leaving while entering is still in flight", async () => {
+    const { result } = renderHook(() => useImmersiveMode());
+    await settle();
+    let finish!: () => void;
+    setFullscreen.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    act(() => result.current.toggleImmersive());
+    await settle();
+    expect(setFullscreen).toHaveBeenCalledWith(true);
+    act(() => result.current.toggleImmersive());
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await settle(2);
+    expect(setFullscreen).toHaveBeenLastCalledWith(false);
+  });
 });

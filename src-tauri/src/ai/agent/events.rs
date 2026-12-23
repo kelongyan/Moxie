@@ -3,6 +3,7 @@
 //! they stand for, and each finished turn.
 
 use super::*;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// One live fragment of an in-flight `ai_agent_message`. Display only: the
 /// command still resolves with the complete turn list, so a dropped event costs
@@ -46,6 +47,26 @@ pub enum StreamEvent {
 pub(crate) trait EventSink: Send + Sync {
     /// Never fails the request: a closed window only stops the show.
     fn send(&self, event: StreamEvent);
+}
+
+/// A sink that remembers whether anything was shown to the user, so a
+/// provider fallback cannot replay a request after visible or tool effects.
+pub(crate) struct TrackingSink<'a> {
+    inner: &'a dyn EventSink,
+    seen: Arc<AtomicBool>,
+}
+
+impl<'a> TrackingSink<'a> {
+    pub(crate) fn new(inner: &'a dyn EventSink, seen: Arc<AtomicBool>) -> Self {
+        Self { inner, seen }
+    }
+}
+
+impl EventSink for TrackingSink<'_> {
+    fn send(&self, event: StreamEvent) {
+        self.seen.store(true, Ordering::Relaxed);
+        self.inner.send(event);
+    }
 }
 
 impl EventSink for Channel<StreamEvent> {

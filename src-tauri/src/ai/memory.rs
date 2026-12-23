@@ -5,8 +5,7 @@
 
 use crate::ai::project::{read_library, LibraryEntry};
 use crate::ai::workspace::{
-    global_agent_dir, project_dir, project_root, safe_file_stem, split_frontmatter,
-    strip_html_comments,
+    global_agent_dir, project_root, safe_file_stem, split_frontmatter, strip_html_comments,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

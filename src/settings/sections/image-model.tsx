@@ -12,6 +12,7 @@ import {
   useImageService,
   type ImageProviderEntry,
 } from "../../ai/image-models";
+import { useSettingsIndexing } from "../indexing";
 
 // Settings › Moxie AI › Image model: which service makes the pictures, and
 // with which model. Defaults to the chat provider's own; a key is asked for
@@ -47,7 +48,9 @@ export function ImageModelSection({ t }: { t: Strings }) {
   // Whether this service had no key when it was chosen: the key row stays
   // until the choice changes, so a key just saved shows as saved.
   const [askKey, setAskKey] = useState(false);
+  const indexing = useSettingsIndexing();
   useEffect(() => {
+    if (indexing) return;
     let live = true;
     setAskKey(false);
     if (!entry || !entry.keyId) return;
@@ -62,7 +65,7 @@ export function ImageModelSection({ t }: { t: Strings }) {
     return () => {
       live = false;
     };
-  }, [entry]);
+  }, [entry, indexing]);
 
   const model =
     entry && entry.models.includes(settings.imageModel)

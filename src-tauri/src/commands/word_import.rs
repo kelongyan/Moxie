@@ -155,7 +155,13 @@ mod tests {
             files_under(&docs),
             ["Report.docx".to_string(), "Report.md".to_string(), picture]
         );
-        // The draft copy moved, rather than staying behind.
+        // The draft copy stays until the rewritten Markdown is committed.
+        assert_eq!(files_under(&assets).len(), 1);
+        tauri::async_runtime::block_on(super::super::fs::discard_draft_images_in(
+            &assets,
+            vec![src],
+        ))
+        .unwrap();
         assert_eq!(files_under(&assets), Vec::<String>::new());
     }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ai, type WebSearchStatus } from "../platform/ipc";
 import { useSettings } from "../prefs/SettingsContext";
+import { useSettingsIndexing } from "../settings/indexing";
 
 /**
  * Structural facts about each AI provider, fetched from the backend catalog
@@ -94,14 +95,16 @@ export function useActiveProvider(): ProviderCatalogEntry | undefined {
 export function useProviderCatalog(): ProviderCatalogEntry[] {
   const [catalog, setCatalog] =
     useState<ProviderCatalogEntry[]>(FALLBACK_CATALOG);
+  const indexing = useSettingsIndexing();
 
   useEffect(() => {
+    if (indexing) return;
     fetchProviderCatalog()
       .then((list) => {
         if (list?.length) setCatalog(list);
       })
       .catch(() => {});
-  }, []);
+  }, [indexing]);
 
   return catalog;
 }
@@ -121,14 +124,17 @@ export function useWebSearchStatus(): WebSearchStatus | null {
   const provider = settings.aiProvider;
   const model = settings.agentModels[provider] || null;
   const { searchService, searxngUrl } = settings;
+  const indexing = useSettingsIndexing();
   const [status, setStatus] = useState<WebSearchStatus | null>(null);
   const [setups, setSetups] = useState(0);
   useEffect(() => {
+    if (indexing) return;
     const bump = () => setSetups((n) => n + 1);
     window.addEventListener(WEB_SEARCH_SETUP, bump);
     return () => window.removeEventListener(WEB_SEARCH_SETUP, bump);
-  }, []);
+  }, [indexing]);
   useEffect(() => {
+    if (indexing) return;
     let live = true;
     ai.webSearchStatus(provider, model, searchService, searxngUrl)
       .then((s) => {
@@ -140,6 +146,6 @@ export function useWebSearchStatus(): WebSearchStatus | null {
     return () => {
       live = false;
     };
-  }, [provider, model, searchService, searxngUrl, setups]);
+  }, [provider, model, searchService, searxngUrl, setups, indexing]);
   return status;
 }

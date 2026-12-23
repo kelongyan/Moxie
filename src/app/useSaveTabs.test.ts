@@ -17,6 +17,7 @@ vi.mock("../platform/ipc", () => ({
     writeTextFile: vi.fn(),
     saveFileDialog: vi.fn(),
     migrateDraftImages: vi.fn(),
+    discardDraftImages: vi.fn(),
     renameEntry: vi.fn(),
   },
   session: { addRecentFile: vi.fn() },
@@ -40,6 +41,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fs.readTextFile).mockResolvedValue("original\r\n");
   vi.mocked(fs.writeTextFile).mockResolvedValue(undefined);
+  vi.mocked(fs.discardDraftImages).mockResolvedValue(undefined);
 });
 afterEach(cleanup);
 
@@ -295,6 +297,28 @@ describe("saveTabAs", () => {
       content: "![](assets/p.png)\n",
       reloadKey: 1,
     });
+    expect(fs.discardDraftImages).toHaveBeenCalledWith(["pics/p.png"]);
+  });
+
+  it("keeps the tab dirty when the migrated write fails", async () => {
+    vi.mocked(fs.fileMtimeMs).mockResolvedValue(3);
+    vi.mocked(fs.saveFileDialog).mockResolvedValue("/elsewhere/b.md");
+    vi.mocked(fs.migrateDraftImages).mockResolvedValue([
+      { old: "pics/p.png", new: "assets/p.png" },
+    ]);
+    vi.mocked(fs.writeTextFile)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce("disk full");
+    const result = setup({ ...doc, content: "![](pics/p.png)\n" });
+    await act(async () => {
+      expect(await result.current.saveTabAs("a")).toBe(false);
+    });
+    expect(result.current.tabState.tabs[0]).toMatchObject({
+      path: "/notes/a.md",
+      content: "![](pics/p.png)\n",
+      savedContent: "original",
+    });
+    expect(fs.discardDraftImages).not.toHaveBeenCalled();
   });
 });
 

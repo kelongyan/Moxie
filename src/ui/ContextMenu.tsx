@@ -363,6 +363,8 @@ function SubMenu({
     if (e.key === "ArrowDown") next = rows[(at + 1) % rows.length];
     else if (e.key === "ArrowUp")
       next = rows[(at - 1 + rows.length) % rows.length];
+    else if (e.key === "Home") next = rows[0];
+    else if (e.key === "End") next = rows[rows.length - 1];
     else if (e.key === "ArrowLeft" || e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();

@@ -34,6 +34,7 @@ import { settingsPage, settingsPages } from "./settings-pages";
 import type { SettingsPageProps } from "./pages/types";
 import { useModalDialog } from "../ui/useModalDialog";
 import { usePresenceProps } from "../ui/usePresence";
+import { SettingsIndexingContext } from "./indexing";
 
 // The settings dialog shell: navigation, search and subpages, for every
 // platform. On a phone the same panel fills the screen as iOS's Settings
@@ -103,7 +104,11 @@ export function SettingsPanel({
   };
   const renderCategory = (c: Category, indexing = false) => {
     const page = settingsPage(c);
-    return page ? <page.Page {...pageProps} indexing={indexing} /> : null;
+    return page ? (
+      <SettingsIndexingContext.Provider value={indexing}>
+        <page.Page {...pageProps} indexing={indexing} />
+      </SettingsIndexingContext.Provider>
+    ) : null;
   };
   // Each category is a page the search reads.
   const searchPages: SearchablePage[] = categories.map((c) => ({

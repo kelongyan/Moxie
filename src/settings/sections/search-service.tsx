@@ -12,6 +12,7 @@ import {
 import { auth } from "../../platform/ipc";
 import { Select } from "../../ui/Select";
 import { SecretInput, SettingRow, VERBATIM_INPUT } from "./controls";
+import { useSettingsIndexing } from "../indexing";
 
 /** Settings › Moxie AI › Web search: the service Moxie searches with when
  *  the model has none of its own, and its key. */
@@ -124,8 +125,10 @@ function SearchKeyRow({
 }) {
   const [saved, setSaved] = useState(false);
   const [input, setInput] = useState("");
+  const indexing = useSettingsIndexing();
   const label = t.apiKeyLabelTemplate.replace("{name}", name);
   useEffect(() => {
+    if (indexing) return;
     let live = true;
     auth
       .providerApiKeyStatus(keyId)
@@ -136,7 +139,7 @@ function SearchKeyRow({
     return () => {
       live = false;
     };
-  }, [keyId]);
+  }, [keyId, indexing]);
   async function save() {
     if (!input.trim()) return;
     await auth.setProviderApiKey(keyId, input.trim());

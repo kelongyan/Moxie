@@ -29,6 +29,7 @@ fn groups() -> Vec<(&'static str, Builder<tauri::Wry>)> {
                 crate::commands::fs::write_text_file,
                 crate::commands::fs::save_pasted_image,
                 crate::commands::fs::migrate_draft_images,
+                crate::commands::fs::discard_draft_images,
                 crate::commands::fs::move_picture_to_trash,
                 crate::commands::folder::index_folder,
                 crate::commands::folder::folder_documents,

@@ -19,7 +19,7 @@ import { useZenMode } from "./useZenMode";
 import { useImmersiveMode } from "./useImmersiveMode";
 import { useSourceModes } from "./useSourceModes";
 import { useTabRemoval } from "./close-flow";
-import { folderTabsToClose } from "./close-folder";
+import { activeAfterClosingFolder, folderTabsToClose } from "./close-folder";
 import { setWindowFolderSource } from "../platform/window-folder";
 import type { WindowShell } from "./useWindowShell";
 import type { Settings } from "../prefs/SettingsContext";
@@ -171,10 +171,23 @@ export function useWindowDocuments({
   const closeFolder = useCallback(() => {
     forgetFolder();
     if (!folder) return;
-    const { close, blank } = folderTabsToClose(liveTabs(), folder);
+    const tabs = liveTabs();
+    const { close, blank } = folderTabsToClose(tabs, folder);
+    const nextActive = activeAfterClosingFolder(tabs, close, activeTabId);
     if (blank) addStartTab();
     for (const id of close) removeTab(id);
-  }, [folder, forgetFolder, liveTabs, addStartTab, removeTab]);
+    // removeTab reads the render-time tab list for each call. Put the
+    // batch's final active tab back after those stale calculations.
+    if (!blank && nextActive) setActiveTabId(nextActive);
+  }, [
+    folder,
+    forgetFolder,
+    liveTabs,
+    addStartTab,
+    removeTab,
+    setActiveTabId,
+    activeTabId,
+  ]);
 
   // Tabs moving between windows, in both directions.
   const { dragHoverPreview, handleTabDetach, moveTabToNewWindow } =

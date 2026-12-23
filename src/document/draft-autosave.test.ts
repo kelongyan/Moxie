@@ -8,6 +8,7 @@ vi.mock("../platform/ipc", () => ({
   drafts: {
     saveDraftSnapshot: vi.fn().mockResolvedValue(undefined),
     clearDraftSnapshot: vi.fn().mockResolvedValue(undefined),
+    clearAllDrafts: vi.fn().mockResolvedValue(undefined),
   },
 }));
 const tab: DocTab = {
@@ -52,6 +53,33 @@ describe("draft recovery scheduling", () => {
     unmount();
     advance(4000);
     expect(drafts.saveDraftSnapshot).not.toHaveBeenCalled();
+  });
+  it("clears old snapshots when recovery is disabled", () => {
+    renderHook(() => useDraftAutosave([tab], false));
+    expect(drafts.clearAllDrafts).toHaveBeenCalled();
+  });
+  it("waits for an in-flight write before clearing snapshots on disable", async () => {
+    let finish!: () => void;
+    vi.mocked(drafts.saveDraftSnapshot).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { rerender } = renderHook(
+      ({ enabled }) => useDraftAutosave([tab], enabled),
+      { initialProps: { enabled: true } },
+    );
+    advance(3000);
+    expect(drafts.saveDraftSnapshot).toHaveBeenCalled();
+    rerender({ enabled: false });
+    expect(drafts.clearAllDrafts).not.toHaveBeenCalled();
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(drafts.clearAllDrafts).toHaveBeenCalled();
   });
   it("flushes by 30 seconds even during uninterrupted typing", () => {
     const { rerender } = renderHook(

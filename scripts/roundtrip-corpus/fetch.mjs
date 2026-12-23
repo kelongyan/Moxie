@@ -207,21 +207,37 @@ function git(args, cwd) {
   });
 }
 
-/** A fresh folder for `name`; an older download is moved aside, not
- *  deleted. */
+/** A fresh folder for `name`; an older download is moved aside, not deleted. */
 function freshFolder(name) {
   const dir = join(sources, name);
+  let previous = null;
   if (existsSync(dir)) {
     const old = join(cache, "old", `${name}-${Date.now()}`);
     mkdirSync(dirname(old), { recursive: true });
     renameSync(dir, old);
+    previous = old;
   }
   mkdirSync(dir, { recursive: true });
-  return dir;
+  return { dir, previous };
 }
 
-function clone(source) {
-  const dir = freshFolder(source.name);
+function restoreFolder(name, dir, previous) {
+  if (!previous) return false;
+  try {
+    if (existsSync(dir)) {
+      const failed = join(cache, "old", `${name}-failed-${Date.now()}`);
+      mkdirSync(dirname(failed), { recursive: true });
+      renameSync(dir, failed);
+    }
+    renameSync(previous, dir);
+    return true;
+  } catch (error) {
+    console.warn(`could not restore ${name}: ${error.message}`);
+    return false;
+  }
+}
+
+function clone(source, dir) {
   const checkout = join(dir, "repo");
   const config = [
     "-c",
@@ -308,16 +324,19 @@ const manifestPath = join(cache, "manifest.json");
 const manifest = existsSync(manifestPath)
   ? JSON.parse(readFileSync(manifestPath, "utf8"))
   : { sources: {} };
+let failedSources = 0;
 for (const source of SOURCES) {
   if (only.length && !only.includes(source.name)) continue;
   process.stdout.write(`${source.name} ... `);
   let files;
+  let prepared = null;
   try {
+    prepared = freshFolder(source.name);
     if (source.repo) {
-      const checkout = clone(source);
+      const checkout = clone(source, prepared.dir);
       files = markdownFiles(checkout, source.extensions ?? [".md"]);
     } else {
-      const dir = freshFolder(source.name);
+      const dir = prepared.dir;
       const texts = source.examples
         ? specExamples(await download(source.url))
         : await Promise.all(
@@ -332,7 +351,11 @@ for (const source of SOURCES) {
       });
     }
   } catch (error) {
+    failedSources += 1;
     console.log(`failed (${error.message})`);
+    const restored =
+      prepared && restoreFolder(source.name, prepared.dir, prepared.previous);
+    if (!restored) delete manifest.sources[source.name];
     continue;
   }
   files = evenly(files, source.take);
@@ -349,3 +372,16 @@ const total = Object.values(manifest.sources).reduce(
   0,
 );
 console.log(`${total} files in ${relative(root, manifestPath)}`);
+const missing = Object.values(manifest.sources).flatMap((source) =>
+  source.files.filter((file) => !existsSync(join(cache, file))),
+);
+if (missing.length > 0) {
+  console.error(
+    `${missing.length} manifest file(s) are missing from the cache.`,
+  );
+  process.exitCode = 1;
+}
+if (failedSources > 0) {
+  console.error(`${failedSources} source(s) failed to refresh.`);
+  process.exitCode = 1;
+}

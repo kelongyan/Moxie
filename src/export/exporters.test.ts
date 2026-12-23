@@ -34,6 +34,7 @@ import {
   exportPdf,
   pdfLayoutCss,
 } from "./exporters";
+import { finishExportPage } from "./export-step";
 import { MAC_PAGE, WINDOWS_PAGE } from "./paginate";
 
 function editor(html: string): HTMLElement {
@@ -90,6 +91,18 @@ describe("cloneEditorContent", () => {
       ),
     );
     expect(html).toContain('<a href="https://x.org">a</a>');
+  });
+
+  it("drops executable link schemes from exported links", () => {
+    const html = cloneEditorContent(
+      editor(
+        '<p><a data-type="link">[click](javascript:alert(1))</a></p>' +
+          '<p><a data-type="link">[safe](https://x.org/a)</a></p>',
+      ),
+    );
+    expect(html).not.toContain('href="javascript:');
+    expect(html).toContain("[click](javascript:alert(1))");
+    expect(html).toContain('<a href="https://x.org/a">safe</a>');
   });
 
   it("drops a colour code's swatch, keeping the code", () => {
@@ -254,6 +267,49 @@ describe("buildStandaloneHtml", () => {
       root.removeAttribute("data-theme");
       root.removeAttribute("data-content-theme");
     }
+  });
+
+  it("escapes a closing style tag from user CSS and layout CSS", () => {
+    const style = document.createElement("style");
+    style.textContent = '.x { content: "</style><script>alert(1)</script>"; }';
+    document.head.append(style);
+    try {
+      const html = buildStandaloneHtml(
+        "a",
+        "<p>x</p>",
+        '.y { content: "</STYLE><script>alert(2)</script>"; }',
+      );
+      expect(html).not.toContain("</style><script>");
+      expect(html).not.toContain("</STYLE><script>");
+      expect(html).toContain("<\\/style>");
+    } finally {
+      style.remove();
+    }
+  });
+});
+
+describe("finishExportPage", () => {
+  it("removes active content while keeping rendered diagrams and maths", async () => {
+    const { html } = await finishExportPage({
+      format: "html",
+      path: null,
+      html:
+        '<p onclick="steal()">Text</p>' +
+        '<a href="javascript:steal()">link</a>' +
+        "<script>steal()</script>" +
+        '<svg><foreignObject><div onclick="steal()">Label</div></foreignObject>' +
+        "<style>.node { fill: red; }</style><text>Node</text></svg>" +
+        "<math><semantics><mrow><mi>x</mi></mrow>" +
+        '<annotation encoding="application/x-tex">x</annotation></semantics></math>',
+    });
+    expect(html).not.toContain("onclick");
+    expect(html).not.toContain("javascript:");
+    expect(html).not.toContain("<script");
+    expect(html).toContain("<foreignObject");
+    expect(html).toContain("Label");
+    expect(html).toContain(".node { fill: red; }");
+    expect(html).toContain("<semantics>");
+    expect(html).toContain("<annotation");
   });
 });
 

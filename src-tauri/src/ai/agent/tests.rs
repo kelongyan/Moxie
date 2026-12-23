@@ -48,6 +48,13 @@ fn history_images_are_counted_and_dropped_for_a_provider_without_vision() {
     assert!(turn_chars(&result) > HISTORY_BUDGET);
 }
 
+#[test]
+fn a_provider_fallback_never_replays_after_visible_or_tool_effects() {
+    assert!(may_fallback(true, false));
+    assert!(!may_fallback(true, true));
+    assert!(!may_fallback(false, false));
+}
+
 /// The whole tool path a writing request takes, with a scripted model:
 /// read the section it was asked about, propose an edit quoting it,
 /// get told when a quote doesn't match, retry with the right one.

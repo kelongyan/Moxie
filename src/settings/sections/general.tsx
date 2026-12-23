@@ -8,6 +8,7 @@ import {
 } from "../../platform/ipc";
 import { SettingRow } from "./controls";
 import { explainError } from "../../utils/error-explain";
+import { useSettingsIndexing } from "../indexing";
 
 const CLI_STATUS: Record<CliStatus, (t: Strings) => [string, string]> = {
   installed: (t) => [t.cliCommandInstalled, t.cliCommandReinstallButton],
@@ -24,10 +25,12 @@ export function CliCommandSection({ t }: { t: Strings }) {
   const [status, setStatus] = useState<CliStatus>("missing");
   const [phase, setPhase] = useState<"idle" | "installing" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
+  const indexing = useSettingsIndexing();
 
   useEffect(() => {
+    if (indexing) return;
     cli.cliCommandStatus().then(setStatus);
-  }, []);
+  }, [indexing]);
 
   async function install() {
     setPhase("installing");
@@ -69,8 +72,10 @@ export function DefaultEditorSection({ t }: { t: Strings }) {
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const indexing = useSettingsIndexing();
 
   useEffect(() => {
+    if (indexing) return;
     const refresh = () =>
       void defaultEditor
         .status()
@@ -79,7 +84,7 @@ export function DefaultEditorSection({ t }: { t: Strings }) {
     refresh();
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
-  }, []);
+  }, [indexing]);
 
   async function makeDefault() {
     setBusy(true);
@@ -95,6 +100,7 @@ export function DefaultEditorSection({ t }: { t: Strings }) {
     }
   }
 
+  if (indexing) return <SettingRow label={t.defaultEditorLabel} />;
   if (!status) return null;
   if (!status.supported)
     return (

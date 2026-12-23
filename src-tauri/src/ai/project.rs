@@ -3,7 +3,9 @@
 //! goes to the model only when `always`, or when its name or an alias comes up.
 
 use crate::ai::memory::Remembered;
-use crate::ai::workspace::{project_dir, project_file, strip_html_comments, WORKSPACE_DIR_NAME};
+use crate::ai::workspace::{
+    project_dir, project_file, project_path, strip_html_comments, WORKSPACE_DIR_NAME,
+};
 use base64::Engine;
 use serde::Serialize;
 use std::io::BufRead;
@@ -114,7 +116,8 @@ pub async fn ensure_project_file(
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let root = project_root(doc_path.as_deref(), workspace_root.as_deref())?;
-        let path = project_file_path(&root, &rel)?;
+        project_file_path(&root, &rel)?;
+        let path = project_path(&root, &rel)?;
         if !path.exists() {
             if let Some(parent) = path.parent() {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -248,12 +251,13 @@ pub async fn learn_style(
     if profile.is_empty() {
         return Err("The model returned an empty profile.".to_string());
     }
-    let path = style_path(&root);
+    let path = project_path(&root, "style.md")?;
+    let previous_path = project_path(&root, "style.previous.md")?;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     if let Some(previous) = project_file(&root, "style.md") {
-        let _ = std::fs::copy(&previous, path.with_file_name("style.previous.md"));
+        let _ = std::fs::copy(previous, previous_path);
     }
     crate::atomic::write(&path, format!("{profile}\n"))
         .await

@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { iosFiles } from "../platform/ios-files";
+import { undoFiles } from "../platform/ipc";
 import { forgetIOSDocument } from "../document/ios-recents";
 import { moveConversations } from "../ai/chat/chat-history";
 import { tabIsDirty } from "../document/doc-tabs";
@@ -35,6 +36,7 @@ export function useDocumentActions(opts: {
         prev.map((tab) => (tab.path === from ? { ...tab, path: to } : tab)),
       );
       moveConversations(from, to);
+      void undoFiles.move(from, to).catch(() => {});
     },
     [setTabs],
   );
@@ -47,6 +49,7 @@ export function useDocumentActions(opts: {
           : path && isInside(path, from)
             ? to + path.slice(from.length)
             : null;
+      void undoFiles.move(from, to).catch(() => {});
       for (const tab of tabsRef.current) {
         const next = moved(tab.path);
         if (tab.path && next) moveConversations(tab.path, next);

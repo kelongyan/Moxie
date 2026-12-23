@@ -7,6 +7,25 @@ fn strips_comments_leaving_instructions() {
 }
 
 #[test]
+fn a_linked_moxie_folder_cannot_escape_the_project() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("project");
+    let outside = dir.path().join("outside");
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::write(outside.join("agent.md"), "outside instructions").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&outside, root.join(WORKSPACE_DIR_NAME)).unwrap();
+    #[cfg(windows)]
+    if std::os::windows::fs::symlink_dir(&outside, root.join(WORKSPACE_DIR_NAME)).is_err() {
+        return;
+    }
+
+    assert!(project_path(&root, "agent.md").is_err());
+    assert!(project_file(&root, "agent.md").is_none());
+}
+
+#[test]
 fn unterminated_comment_swallows_rest() {
     assert_eq!(strip_html_comments("keep <!-- open forever"), "keep ");
 }

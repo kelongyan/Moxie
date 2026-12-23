@@ -81,15 +81,47 @@ function Invoke-GiteeJson {
 
 function Get-GiteeList {
   param([Parameter(Mandatory = $true)][string]$Uri)
-  $items = @()
-  foreach ($entry in (Invoke-Gitee -Method Get -Uri $Uri)) {
-    if ($entry -is [System.Array]) {
-      $items += $entry
-    } else {
-      $items += $entry
+  return @(Invoke-Gitee -Method Get -Uri $Uri)
+}
+
+$preparedAssets = @()
+$notes = $null
+if (-not $CodeOnly) {
+  if (-not $Tag) {
+    throw "-Tag is required unless -CodeOnly is used."
+  }
+  if ($Tag -notmatch '^[A-Za-z0-9][A-Za-z0-9._+-]*$') {
+    throw "Invalid release tag: $Tag"
+  }
+  if ($Assets.Count -eq 0) {
+    throw "-Assets requires at least one installer file."
+  }
+  $seenAssetNames = @{}
+  foreach ($asset in $Assets) {
+    if ([string]::IsNullOrWhiteSpace($asset)) {
+      throw "An asset path is empty."
+    }
+    if (-not (Test-Path -LiteralPath $asset -PathType Leaf)) {
+      throw "Asset not found: $asset"
+    }
+    $resolved = (Resolve-Path -LiteralPath $asset).Path
+    $file = Get-Item -LiteralPath $resolved
+    if ($seenAssetNames.ContainsKey($file.Name)) {
+      throw "The same asset name was given twice: $($file.Name)"
+    }
+    $seenAssetNames[$file.Name] = $true
+    $preparedAssets += [pscustomobject]@{
+      File = $file
+      Hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $resolved).Hash.ToLowerInvariant()
     }
   }
-  return $items
+  $notes = "Moxie $Tag"
+  if ($NotesFile) {
+    if (-not (Test-Path -LiteralPath $NotesFile -PathType Leaf)) {
+      throw "Notes file not found: $NotesFile"
+    }
+    $notes = Get-Content -LiteralPath $NotesFile -Raw
+  }
 }
 
 Write-Host "[sync] pushing main and tags to Gitee ..." -ForegroundColor Cyan
@@ -102,90 +134,72 @@ if ($CodeOnly) {
   return
 }
 
-  if (-not $Tag) {
-    throw "-Tag is required unless -CodeOnly is used."
+$releases = Get-GiteeList -Uri "$api/releases?per_page=100"
+$release = $releases | Where-Object { $_.tag_name -eq $Tag } | Select-Object -First 1
+if ($release) {
+  Write-Host "[sync] Release $Tag already exists (id $($release.id)); reusing it" -ForegroundColor Cyan
+} else {
+  $tags = Get-GiteeList -Uri "$api/tags"
+  $tagInfo = $tags | Where-Object { $_.name -eq $Tag } | Select-Object -First 1
+  $tagSha = $tagInfo.commit.sha
+  if (-not $tagSha) {
+    throw "Gitee does not have tag $Tag after git push."
   }
-  if ($Assets.Count -eq 0) {
-    throw "-Assets requires at least one installer file."
+  $prerelease = $Tag -match "-"
+  $payload = @{
+    tag_name         = $Tag
+    target_commitish = $tagSha
+    name             = "Moxie $Tag"
+    body             = $notes
+    prerelease       = $prerelease
+  } | ConvertTo-Json -Depth 4
+  $release = Invoke-GiteeJson -Method Post -Uri "$api/releases" -Body $payload
+  if (-not $release.id) {
+    throw "Gitee did not return a release id for $Tag."
   }
+  Write-Host "[ok] created Release $Tag (id $($release.id))" -ForegroundColor Green
+}
 
-  $releases = Get-GiteeList -Uri "$api/releases?per_page=100"
-  $release = $releases | Where-Object { $_.tag_name -eq $Tag } | Select-Object -First 1
-  if ($release) {
-    Write-Host "[sync] Release $Tag already exists (id $($release.id)); reusing it" -ForegroundColor Cyan
-  } else {
-    $tags = Get-GiteeList -Uri "$api/tags"
-    $tagInfo = $tags | Where-Object { $_.name -eq $Tag } | Select-Object -First 1
-    $tagSha = $tagInfo.commit.sha
-    if (-not $tagSha) {
-      throw "Gitee does not have tag $Tag after git push."
-    }
-    $notes = "Moxie $Tag"
-    if ($NotesFile) {
-      if (-not (Test-Path -LiteralPath $NotesFile)) {
-        throw "Notes file not found: $NotesFile"
-      }
-      $notes = Get-Content -LiteralPath $NotesFile -Raw
-    }
-    $prerelease = $Tag -match "-"
-    $payload = @{
-      tag_name         = $Tag
-      target_commitish = $tagSha
-      name             = "Moxie $Tag"
-      body             = $notes
-      prerelease       = $prerelease
-    } | ConvertTo-Json -Depth 4
-    $release = Invoke-GiteeJson -Method Post -Uri "$api/releases" -Body $payload
-    if (-not $release.id) {
-      throw "Gitee did not return a release id for $Tag."
-    }
-    Write-Host "[ok] created Release $Tag (id $($release.id))" -ForegroundColor Green
-  }
-
-  foreach ($asset in $Assets) {
-    if (-not (Test-Path -LiteralPath $asset)) {
-      throw "Asset not found: $asset"
-    }
-    $resolved = (Resolve-Path -LiteralPath $asset).Path
-    $file = Get-Item -LiteralPath $resolved
-    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $resolved).Hash.ToLowerInvariant()
-    $existing = Get-GiteeList -Uri "$api/releases/$($release.id)/attach_files"
-    foreach ($old in $existing) {
-      if (
-        $old.name -eq $file.Name -or
-        $old.name -eq "$($file.Name).sha256" -or
-        $old.name -like "$($file.Name).*.sha256"
-      ) {
-        Invoke-Gitee -Method Delete -Uri "$api/releases/$($release.id)/attach_files/$($old.id)" | Out-Null
-        Write-Host "[replace] removed old asset $($old.name)" -ForegroundColor Yellow
-      }
-    }
-    $sidecarDir = Join-Path ([IO.Path]::GetTempPath()) ("moxie-gitee-{0}" -f [guid]::NewGuid().ToString("N"))
-    New-Item -ItemType Directory -Path $sidecarDir | Out-Null
-    $sidecar = Join-Path $sidecarDir "$($file.Name).sha256"
-    try {
-      [IO.File]::WriteAllText($sidecar, "$hash  $($file.Name)", [Text.Encoding]::ASCII)
-
-      Write-Host "[upload] $($file.Name) ($([math]::Round($file.Length / 1MB, 2)) MiB) ..." -ForegroundColor Cyan
-      $uploaded = Invoke-Gitee -Method Post -Uri "$api/releases/$($release.id)/attach_files" -Form @{
-        file = $file
-      }
-      if (-not $uploaded.id) {
-        throw "Uploading $($file.Name) did not return an asset id."
-      }
-
-      Write-Host "[upload] $($file.Name).sha256 ..." -ForegroundColor Cyan
-      $uploadedHash = Invoke-Gitee -Method Post -Uri "$api/releases/$($release.id)/attach_files" -Form @{
-        file = Get-Item -LiteralPath $sidecar
-      }
-      if (-not $uploadedHash.id) {
-        throw "Uploading $($file.Name).sha256 did not return an asset id."
-      }
-      Write-Host "[ok] uploaded $($file.Name) + .sha256" -ForegroundColor Green
-    } finally {
-      Remove-Item -LiteralPath $sidecarDir -Recurse -Force -ErrorAction SilentlyContinue
+foreach ($prepared in $preparedAssets) {
+  $file = $prepared.File
+  $hash = $prepared.Hash
+  $existing = Get-GiteeList -Uri "$api/releases/$($release.id)/attach_files"
+  foreach ($old in $existing) {
+    if (
+      $old.name -eq $file.Name -or
+      $old.name -eq "$($file.Name).sha256" -or
+      $old.name -like "$($file.Name).*.sha256"
+    ) {
+      Invoke-Gitee -Method Delete -Uri "$api/releases/$($release.id)/attach_files/$($old.id)" | Out-Null
+      Write-Host "[replace] removed old asset $($old.name)" -ForegroundColor Yellow
     }
   }
+  $sidecarDir = Join-Path ([IO.Path]::GetTempPath()) ("moxie-gitee-{0}" -f [guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Path $sidecarDir | Out-Null
+  $sidecar = Join-Path $sidecarDir "$($file.Name).sha256"
+  try {
+    [IO.File]::WriteAllText($sidecar, "$hash  $($file.Name)", [Text.Encoding]::ASCII)
+
+    Write-Host "[upload] $($file.Name) ($([math]::Round($file.Length / 1MB, 2)) MiB) ..." -ForegroundColor Cyan
+    $uploaded = Invoke-Gitee -Method Post -Uri "$api/releases/$($release.id)/attach_files" -Form @{
+      file = $file
+    }
+    if (-not $uploaded.id) {
+      throw "Uploading $($file.Name) did not return an asset id."
+    }
+
+    Write-Host "[upload] $($file.Name).sha256 ..." -ForegroundColor Cyan
+    $uploadedHash = Invoke-Gitee -Method Post -Uri "$api/releases/$($release.id)/attach_files" -Form @{
+      file = Get-Item -LiteralPath $sidecar
+    }
+    if (-not $uploadedHash.id) {
+      throw "Uploading $($file.Name).sha256 did not return an asset id."
+    }
+    Write-Host "[ok] uploaded $($file.Name) + .sha256" -ForegroundColor Green
+  } finally {
+    Remove-Item -LiteralPath $sidecarDir -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
 
 $final = Invoke-Gitee -Method Get -Uri "$api/releases/$($release.id)"
 Write-Host "[done] $Tag assets:" -ForegroundColor Green

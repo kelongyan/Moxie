@@ -40,9 +40,50 @@ pub fn project_dir(root: &Path) -> PathBuf {
     root.join(WORKSPACE_DIR_NAME)
 }
 
-/// One project file, when it exists: `.moxie/<rel>`.
+/// A project-managed path that stays inside the canonical project root. The
+/// nearest existing ancestor is canonicalised, so a linked `.moxie`, library
+/// folder or file cannot escape the project.
+pub fn project_path(root: &Path, rel: &str) -> Result<PathBuf, String> {
+    use std::path::Component;
+
+    let rel = rel.trim_start_matches(['/', '\\']);
+    let rel_path = Path::new(rel);
+    if rel.is_empty()
+        || rel_path
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_)))
+    {
+        return Err("Invalid project file name.".to_string());
+    }
+    let root = std::fs::canonicalize(root).map_err(|e| e.to_string())?;
+    let path = root.join(WORKSPACE_DIR_NAME).join(rel_path);
+    let mut ancestor = path.as_path();
+    let mut missing = Vec::new();
+    loop {
+        if std::fs::symlink_metadata(ancestor).is_ok() {
+            let real = std::fs::canonicalize(ancestor).map_err(|e| e.to_string())?;
+            if !real.starts_with(&root) {
+                return Err("Project path leaves the project folder.".to_string());
+            }
+            let mut result = real;
+            for part in missing.iter().rev() {
+                result.push(part);
+            }
+            return Ok(result);
+        }
+        let Some(name) = ancestor.file_name() else {
+            return Err("Project path leaves the project folder.".to_string());
+        };
+        missing.push(name.to_os_string());
+        ancestor = ancestor
+            .parent()
+            .ok_or_else(|| "Project path leaves the project folder.".to_string())?;
+    }
+}
+
+/// One project file, when it exists inside the project: `.moxie/<rel>`.
 pub fn project_file(root: &Path, rel: &str) -> Option<PathBuf> {
-    Some(project_dir(root).join(rel)).filter(|path| path.is_file())
+    project_path(root, rel).ok().filter(|path| path.is_file())
 }
 
 /// Removes HTML comments from instructions and library text. An unterminated

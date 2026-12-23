@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveStrings } from "../../i18n/strings";
 import { defaultEditor } from "../../platform/ipc";
-import { DefaultEditorSection } from "./general";
+import { SettingsIndexingContext } from "../indexing";
+import { CliCommandSection, DefaultEditorSection } from "./general";
 
 vi.mock("../../platform/ipc", () => ({
   cli: {},
@@ -67,5 +68,17 @@ describe("the default editor row", () => {
     render(<DefaultEditorSection t={t} />);
     expect(await screen.findByText(t.defaultEditorUnsupported)).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("renders its searchable text without asking the system while indexing", () => {
+    render(
+      <SettingsIndexingContext.Provider value={true}>
+        <DefaultEditorSection t={t} />
+        <CliCommandSection t={t} />
+      </SettingsIndexingContext.Provider>,
+    );
+    expect(status).not.toHaveBeenCalled();
+    expect(screen.getByText(t.defaultEditorLabel)).toBeVisible();
+    expect(screen.getByText(t.cliCommandLabel)).toBeVisible();
   });
 });

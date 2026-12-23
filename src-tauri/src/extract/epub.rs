@@ -3,16 +3,19 @@
 //! percent-decoded and as written, since producers disagree.
 
 use super::html::html_to_markdown;
-use super::xml::{resolve_part, zip_entry, Node, Pull};
+use super::xml::{resolve_part, zip_entry, Node, Pull, ZipBudget};
 use std::path::Path;
 
 pub(super) fn epub_markdown(path: &Path) -> Result<String, String> {
     let unreadable = || "This .epub is not a readable e-book.".to_string();
     let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
     let mut zip = zip::ZipArchive::new(file).map_err(|_| unreadable())?;
-    let container = zip_entry(&mut zip, "META-INF/container.xml").ok_or_else(unreadable)?;
+    let mut budget = ZipBudget::new();
+    let container = zip_entry(&mut zip, "META-INF/container.xml", &mut budget)
+        .ok_or_else(|| budget.error_or(&unreadable()))?;
     let opf_path = package_path(&container).ok_or_else(unreadable)?;
-    let opf = zip_entry(&mut zip, &opf_path).ok_or_else(unreadable)?;
+    let opf = zip_entry(&mut zip, &opf_path, &mut budget)
+        .ok_or_else(|| budget.error_or(&unreadable()))?;
     let package = Package::parse(&opf);
     let base = opf_path
         .rsplit_once('/')
@@ -39,7 +42,7 @@ pub(super) fn epub_markdown(path: &Path) -> Result<String, String> {
         let decoded = percent_decode(href);
         let chapter = [decoded.as_str(), href.as_str()]
             .iter()
-            .find_map(|href| zip_entry(&mut zip, &resolve_part(base, href)));
+            .find_map(|href| zip_entry(&mut zip, &resolve_part(base, href), &mut budget));
         let Some(chapter) = chapter else {
             continue;
         };
@@ -50,6 +53,9 @@ pub(super) fn epub_markdown(path: &Path) -> Result<String, String> {
         }
     }
 
+    if budget.failed() {
+        return Err(budget.error_or(""));
+    }
     if chapters == 0 {
         return Err("This e-book has no text to read.".to_string());
     }

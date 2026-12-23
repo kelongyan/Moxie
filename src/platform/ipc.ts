@@ -35,6 +35,7 @@ export {
   type HistoryKind,
   storage,
   drafts,
+  undoFiles,
   ownNotes,
 } from "./ipc-files";
 export {

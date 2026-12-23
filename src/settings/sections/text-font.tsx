@@ -15,6 +15,7 @@ import { letterSpacingBy } from "../../prefs/settings-normalise";
 import { Select } from "../../ui/Select";
 import { SettingRow } from "./controls";
 import { ChevronIcon } from "../../ui/icons";
+import { useSettingsIndexing } from "../indexing";
 
 /** The reader's own size, spacing and font for the document, over the
  *  theme's: folded under one row that says whether any is set. */
@@ -110,13 +111,15 @@ export function DocTextFold({ t, settings, setSettings }: Props) {
 
 function FontRow({ t, settings, setSettings }: Props) {
   const [fonts, setFonts] = useState<string[]>([]);
+  const indexing = useSettingsIndexing();
   useEffect(() => {
+    if (indexing) return;
     let live = true;
     void fontFamilies().then((list) => live && setFonts(list));
     return () => {
       live = false;
     };
-  }, []);
+  }, [indexing]);
   // A font chosen on another machine still shows as the choice.
   const listed =
     settings.docFont && !fonts.includes(settings.docFont)

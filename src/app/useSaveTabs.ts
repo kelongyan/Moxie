@@ -99,10 +99,11 @@ export function useSaveTabs(opts: {
   const adoptFile = useCallback(
     async (tab: DocTab, picked: string): Promise<boolean> => {
       if (!(await writeOrReport(picked, tab.content, tab.path))) return false;
-      void session.addRecentFile(picked);
       // Pasted images in a first-saved draft move into its image folder with
       // relative paths; saved to another folder, relative images are copied.
       let { content } = tab;
+      let migrated = false;
+      let discardable: string[] = [];
       try {
         const migration = await migrateDraftImages(
           picked,
@@ -112,7 +113,9 @@ export function useSaveTabs(opts: {
         );
         if (migration.migrated) {
           content = migration.content;
-          await writeDocFile(picked, content);
+          if (!(await writeOrReport(picked, content, tab.path))) return false;
+          migrated = true;
+          discardable = migration.sources;
         }
         if (migration.failed.length > 0) {
           void showMessage(
@@ -143,6 +146,9 @@ export function useSaveTabs(opts: {
         tb.id === tab.id ? { ...tb, ...patch } : tb,
       );
       updateTab(tab.id, patch);
+      if (migrated && !typedOn && discardable.length > 0)
+        void fs.discardDraftImages(discardable).catch(() => {});
+      void session.addRecentFile(picked);
       // Its past conversations follow it to the new name.
       if (tab.path) moveConversations(tab.path, picked);
       return true;

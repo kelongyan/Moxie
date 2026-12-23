@@ -19,6 +19,7 @@ import { ai, auth } from "../../platform/ipc";
 import { Select } from "../../ui/Select";
 import { SettingRow, VERBATIM_INPUT } from "./controls";
 import { explainError } from "../../utils/error-explain";
+import { useSettingsIndexing } from "../indexing";
 
 // The AI category's model pickers, and rows for the project folder, global
 // writing instructions and config folder. Those are files, so these
@@ -33,7 +34,9 @@ const MODELS_FETCHED_EVENT = "moxie-models-fetched";
 function useSignInModels(provider: string): SignInModels | null {
   const models = SIGN_IN_MODELS[provider] ?? null;
   const [active, setActive] = useState(false);
+  const indexing = useSettingsIndexing();
   useEffect(() => {
+    if (indexing) return;
     let cancelled = false;
     if (!models) {
       setActive(false);
@@ -50,7 +53,7 @@ function useSignInModels(provider: string): SignInModels | null {
     return () => {
       cancelled = true;
     };
-  }, [provider, models]);
+  }, [provider, models, indexing]);
   return active && models ? models : null;
 }
 
@@ -58,12 +61,14 @@ function useSignInModels(provider: string): SignInModels | null {
  *  refreshed whenever ModelListRow fetches a new one. */
 function useFetchedModels(provider: string) {
   const [cached, setCached] = useState(() => readFetchedModels(provider));
+  const indexing = useSettingsIndexing();
   useEffect(() => {
+    if (indexing) return;
     const reload = () => setCached(readFetchedModels(provider));
     reload();
     window.addEventListener(MODELS_FETCHED_EVENT, reload);
     return () => window.removeEventListener(MODELS_FETCHED_EVENT, reload);
-  }, [provider]);
+  }, [provider, indexing]);
   return { models: cached?.models ?? [], at: cached?.at ?? null };
 }
 
@@ -102,17 +107,19 @@ function ProviderModelRow({
   );
   const entry = useActiveProvider();
   const isCustom = entry?.auth.includes("custom") ?? false;
-  const customEndpoint = useCustomEndpoint(isCustom);
+  const indexing = useSettingsIndexing();
+  const customEndpoint = useCustomEndpoint(isCustom && !indexing);
 
   // The OAuth backend only accepts its preset family, so a saved API model id
   // becomes that mode's default rather than a blank select.
   useEffect(() => {
+    if (indexing) return;
     if (!signIn || !current) return;
     const presets = kind === "agent" ? signIn.agent : signIn.writing;
     if (!presets.some((option) => option.value === current)) {
       setCurrent("");
     }
-  }, [signIn, current, kind, setCurrent]);
+  }, [signIn, current, kind, setCurrent, indexing]);
 
   const knownAndFetched = [
     ...(entry?.knownModels ?? []),
@@ -231,8 +238,11 @@ export function ModelListRow({ t }: { t: Strings }) {
   const { at } = useFetchedModels(provider);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const indexing = useSettingsIndexing();
   // A failed fetch belongs to the provider it was tried against.
-  useEffect(() => setError(null), [provider]);
+  useEffect(() => {
+    if (!indexing) setError(null);
+  }, [provider, indexing]);
 
   const canFetch =
     provider !== "custom" && !signIn && (entry?.modelsListable ?? true);

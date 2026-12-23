@@ -192,18 +192,53 @@ export function useFileOpening(opts: {
   // prompt's resolution.
   const replaceTabWithFile = useCallback(
     async (tabId: string, path: string, open: OpenOptions = {}) => {
+      const before = liveTabs().find((tab) => tab.id === tabId);
       const doc = await readDocument(path);
       if (!doc) return;
       // Taken by the editor the new reloadKey mounts.
       const jump =
         doc.path &&
         openingJump(open, path, doc.diskMtime ?? null, restoreCarets);
-      if (jump) setTabJump(tabId, jump);
-      const reloadKey =
-        (tabsRef.current.find((tb) => tb.id === tabId)?.reloadKey ?? 0) + 1;
-      updateTab(tabId, { ...doc, reloadKey, preview: !!open.preview });
+      const tabs = liveTabs();
+      const current = tabs.find((tab) => tab.id === tabId);
+      if (before && current === before) {
+        if (jump) setTabJump(tabId, jump);
+        updateTab(tabId, {
+          ...doc,
+          reloadKey: current.reloadKey + 1,
+          preview: !!open.preview,
+          start: false,
+        });
+        setActiveTabId(tabId);
+        return;
+      }
+      // The target gained an edit or another document while the read was in
+      // flight. Keep it intact and open the new file in a tab of its own.
+      const existing = tabs.find(
+        (tab) => tab.path === path || tab.importedFrom === path,
+      );
+      if (existing) {
+        if (existing.preview && !open.preview)
+          setTabs((prev) =>
+            prev.map((tab) =>
+              tab.id === existing.id ? { ...tab, preview: false } : tab,
+            ),
+          );
+        if (jump) setTabJump(existing.id, jump, true);
+        setActiveTabId(existing.id);
+        return;
+      }
+      const newTab: DocTab = {
+        ...makeBlankTab(),
+        ...lastViewMode(),
+        ...doc,
+        ...(open.preview ? { preview: true } : {}),
+      };
+      if (jump) setTabJump(newTab.id, jump);
+      setTabs((prev) => [...prev, newTab]);
+      setActiveTabId(newTab.id);
     },
-    [tabsRef, updateTab, restoreCarets, readDocument],
+    [liveTabs, updateTab, restoreCarets, readDocument, setActiveTabId, setTabs],
   );
 
   // One rule in the window: a file open already comes to the front, an
@@ -225,7 +260,6 @@ export function useFileOpening(opts: {
         tabs.find((tab) => tab.preview && tab.content === tab.savedContent);
       if (spare) {
         await replaceTabWithFile(spare.id, path, open);
-        setActiveTabId(spare.id);
         return;
       }
       if (
@@ -238,7 +272,7 @@ export function useFileOpening(opts: {
         await replaceTabWithFile(activeTabId, path, open);
       else await openPathInTab(path, open);
     },
-    [activeTabId, openPathInTab, replaceTabWithFile, liveTabs, setActiveTabId],
+    [activeTabId, openPathInTab, replaceTabWithFile, liveTabs],
   );
 
   // Project-bar entries and followed links always open in a new tab, never

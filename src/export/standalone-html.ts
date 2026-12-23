@@ -147,6 +147,29 @@ export type ExportImages = "document" | "inline";
 // A link: its Markdown in the document, its syntax hidden by the editor.
 const LINK_SELECTOR = `[data-type="${LINK}"]`;
 
+const SAFE_LINK_SCHEMES = new Set(["http:", "https:", "mailto:"]);
+
+/** A link destination that is safe to put in a standalone page. Relative
+ *  paths, anchors, Windows paths and web/mail schemes pass; active schemes
+ *  such as javascript: and data: do not. */
+export function safeExportHref(href: string): string | null {
+  const trimmed = href.trim();
+  if (!trimmed) return null;
+  if (isDrivePath(trimmed)) return trimmed;
+  try {
+    const protocol = new URL(trimmed, "http://localhost/").protocol;
+    return SAFE_LINK_SCHEMES.has(protocol) ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** CSS is text inside a raw-text `<style>` element, so a literal closing tag
+ *  in a string value could end the element and start HTML. */
+export function cssForStyleTag(css: string): string {
+  return css.replace(/<\/style/gi, "<\\/style");
+}
+
 const renderHtml = lazyModule(
   "render-html",
   () => import("../editor/markdown/render-html"),
@@ -167,7 +190,8 @@ function exportedLink(
   renderLink?: (markdown: string) => string,
 ): Node {
   const parts = parseLink(source);
-  const href = linkHref(source, () => definitions);
+  const rawHref = linkHref(source, () => definitions);
+  const href = rawHref === null ? null : safeExportHref(rawHref);
   if (!parts || href === null) return document.createTextNode(source);
   const label = source.slice(...parts.label) || href;
   const link = document.createElement("a");
@@ -190,7 +214,7 @@ function exportedWikilink(
 ): Node {
   const text = document.createTextNode(shownWikilink(source));
   const out = noteLinks?.get(source);
-  let href = out && "href" in out ? out.href : null;
+  let href = out && "href" in out ? safeExportHref(out.href) : null;
   const link = parseNoteLink(source);
   const heading = link?.headings.at(-1);
   if (!href && link && !link.note && heading) {
@@ -202,7 +226,7 @@ function exportedWikilink(
           heading,
         )
       ];
-    if (target?.id) href = `#${encodeURIComponent(target.id)}`;
+    if (target?.id) href = safeExportHref(`#${encodeURIComponent(target.id)}`);
   }
   if (!href) return text;
   const a = document.createElement("a");
@@ -360,8 +384,8 @@ export function buildStandaloneHtml(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(base)}</title>
-<style>${collectInlinedCss()}</style>
-<style>${layoutCss}</style>
+<style>${cssForStyleTag(collectInlinedCss())}</style>
+<style>${cssForStyleTag(layoutCss)}</style>
 </head>
 <body class="${document.body.className}">
 <div class="app-shell"><div class="main-pane"><div class="editor-scroll"><div class="editor-content">${contentHtml}</div></div></div></div>

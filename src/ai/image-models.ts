@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ai, auth } from "../platform/ipc";
 import type { Settings } from "../prefs/SettingsContext";
+import { useSettingsIndexing } from "../settings/indexing";
 
 /** A service Settings offers as the image model, from the backend's list. */
 export interface ImageProviderEntry {
@@ -59,7 +60,9 @@ export function followingChat(
 /** Whether a ChatGPT sign-in is kept, for following an OpenAI chat. */
 export function useChatGptSignedIn(): boolean {
   const [signedIn, setSignedIn] = useState(false);
+  const indexing = useSettingsIndexing();
   useEffect(() => {
+    if (indexing) return;
     let live = true;
     void auth
       .oauthStatus("openai")
@@ -68,7 +71,7 @@ export function useChatGptSignedIn(): boolean {
     return () => {
       live = false;
     };
-  }, []);
+  }, [indexing]);
   return signedIn;
 }
 
@@ -106,7 +109,9 @@ export function imageModelOf(
 /** The image catalog, fetched once per mount; empty until it arrives. */
 export function useImageProviders(): ImageProviderEntry[] {
   const [entries, setEntries] = useState<ImageProviderEntry[]>([]);
+  const indexing = useSettingsIndexing();
   useEffect(() => {
+    if (indexing) return;
     let cancelled = false;
     ai.listImageProviders()
       .then((list) => {
@@ -116,6 +121,6 @@ export function useImageProviders(): ImageProviderEntry[] {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [indexing]);
   return entries;
 }

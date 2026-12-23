@@ -9,7 +9,6 @@ import {
 } from "../../theme/theme-import";
 import { ornamentRules } from "../../theme/theme-export";
 import { basename } from "../../utils/path";
-import { showMessage } from "../../ui/app-dialog";
 import { exportDoc, fs, themes } from "../../platform/ipc";
 import { useLatest } from "../../utils/hooks/useLatest";
 import { Select } from "../../ui/Select";
@@ -48,7 +47,7 @@ const THEME_VARIABLES = [
 
 /** Writes the current theme out as a starter CSS file: its variables as
  *  they resolve now, the ornaments, the user's CSS and a few hooks. */
-async function exportThemeCss(t: Strings, customCss: string): Promise<void> {
+async function exportThemeCss(customCss: string): Promise<void> {
   const style = getComputedStyle(document.documentElement);
   const write = document.querySelector("#write");
   const writeStyle = write ? getComputedStyle(write) : null;
@@ -115,15 +114,8 @@ ${customCss.trim() ? `\n/* Custom CSS */\n${customCss}\n` : ""}`;
     "css",
   );
   if (!picked) return;
-  try {
-    await fs.writeTextFile(picked, css);
-    void exportDoc.revealInDir(picked);
-  } catch (err) {
-    await showMessage(
-      `${t.exportFailed} ${explainError(err, currentStrings())}`,
-      { tone: "error" },
-    );
-  }
+  await fs.writeTextFile(picked, css);
+  await exportDoc.revealInDir(picked).catch(() => {});
 }
 
 /** Runs one theme-file action at a time, with its error shown above the
@@ -262,7 +254,7 @@ export function ThemeSection({ t }: { t: Strings }) {
         <button
           className="text-button settings-inline-button"
           disabled={busy}
-          onClick={() => void exportThemeCss(t, settings.customCss)}
+          onClick={() => void run(() => exportThemeCss(settings.customCss))}
         >
           {t.themeExportButton}
         </button>

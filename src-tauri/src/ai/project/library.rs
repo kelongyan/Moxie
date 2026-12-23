@@ -3,6 +3,7 @@
 //! they make, and which were sent last (the panel's Library shows them).
 
 use super::*;
+use crate::ai::workspace::project_path;
 
 pub(crate) const MAX_STYLE_CHARS: usize = 6_000;
 /// One library entry's body. Leaves room for the truncation note under the
@@ -85,12 +86,21 @@ pub fn parse_library_entry(file: &str, stem: &str, content: &str) -> LibraryEntr
 
 /// The library: `.moxie/library/*.md`, in file-name order.
 pub fn read_library(root: &Path) -> Vec<LibraryEntry> {
-    let Ok(entries) = std::fs::read_dir(project_dir(root).join("library")) else {
+    let Ok(dir) = project_path(root, "library") else {
+        return Vec::new();
+    };
+    let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
     let mut paths: Vec<PathBuf> = entries
         .flatten()
-        .map(|e| e.path())
+        .filter_map(|e| {
+            project_path(
+                root,
+                &format!("library/{}", e.file_name().to_string_lossy()),
+            )
+            .ok()
+        })
         .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("md"))
         .collect();
     paths.sort();
@@ -126,6 +136,7 @@ pub fn read_library(root: &Path) -> Vec<LibraryEntry> {
 }
 
 /// Where "Learn my style" writes the profile: `.moxie/style.md`.
+#[cfg(test)]
 pub(crate) fn style_path(root: &Path) -> PathBuf {
     project_dir(root).join("style.md")
 }

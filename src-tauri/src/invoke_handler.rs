@@ -25,9 +25,10 @@ use commands::export::{
     open_pandoc_install_page, reveal_in_dir,
 };
 use commands::fs::{
-    file_mtime_ms, list_dir, migrate_draft_images, open_css_file_dialog, open_file_dialog,
-    open_image_file_dialog, open_settings_file_dialog, read_binary_file_base64, read_text_file,
-    save_file_dialog, save_pasted_image, save_settings_file_dialog, write_text_file,
+    discard_draft_images, file_mtime_ms, list_dir, migrate_draft_images, open_css_file_dialog,
+    open_file_dialog, open_image_file_dialog, open_settings_file_dialog, read_binary_file_base64,
+    read_text_file, save_file_dialog, save_pasted_image, save_settings_file_dialog,
+    write_text_file,
 };
 use commands::image_host::upload_image;
 #[cfg(desktop)]
@@ -76,6 +77,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         conventions::folder_conventions,
         upload_image,
         migrate_draft_images,
+        discard_draft_images,
         save_theme_css,
         load_theme_css,
         delete_theme,

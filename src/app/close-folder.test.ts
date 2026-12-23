@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { folderTabsToClose } from "./close-folder";
+import { activeAfterClosingFolder, folderTabsToClose } from "./close-folder";
 import type { DocTab } from "../document/doc-tabs";
 
 const tab = (id: string, path: string | null, dirty = false) =>
@@ -30,4 +30,14 @@ it("asks for a blank tab when every tab would close, so the window stays", () =>
     blank: true,
   });
   expect(folderTabsToClose([tab("a", "/x/a.md")], "/w").blank).toBe(false);
+});
+
+it("moves the active tab to the next survivor when its folder closes", () => {
+  const tabs = [
+    tab("a", "/outside.md"),
+    tab("b", "/w/notes/b.md"),
+    tab("c", "/w/notes/c.md"),
+  ];
+  expect(activeAfterClosingFolder(tabs, ["b", "c"], "c")).toBe("a");
+  expect(activeAfterClosingFolder(tabs, ["b"], "c")).toBe("c");
 });

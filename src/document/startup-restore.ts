@@ -16,6 +16,7 @@ import { isWordDocument } from "./word-import";
 import { keptTabsRestored, readKeptTabs, type KeptTab } from "./reload-tabs";
 import { showStartupDocument } from "./startup-state";
 import { markStartup } from "../platform/startup";
+import { basename } from "../utils/path";
 
 // Module-scoped, not a ref: StrictMode runs mount effects twice, and this
 // drain is a destructive pull from shared queues. Each window is its own
@@ -150,13 +151,24 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
               diskMtime,
             });
           } catch {
-            continue; // file gone or unreadable since the snapshot was taken
+            // Keep the writing even when its original file can't be checked.
+            restored.push({
+              ...makeBlankTab(),
+              content: draft.content,
+              savedContent: "",
+              draftTitle: basename(draft.path),
+            });
           }
         }
         if (restored.length > 0) {
           opts.setTabs((prev) => [...prev, ...restored]);
           opts.setDraftsRestoredCount(restored.length);
         }
+        // The text is now in tabs. A failure to acknowledge leaves the
+        // snapshot for the next launch rather than risking its loss.
+        await Promise.allSettled(
+          draftSnapshots.map((draft) => drafts.clearDraftSnapshot(draft.tabId)),
+        );
       }
       // A document with recovered edits opens once, with those edits.
       const recoveredFor = (path: string) =>
@@ -167,6 +179,7 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
           content: recovered.content,
           savedContent: recovered.savedContent,
           diskMtime: recovered.diskMtime,
+          draftTitle: recovered.draftTitle,
         });
         opts.setTabs((prev) => prev.filter((tab) => tab.id !== recovered.id));
       };

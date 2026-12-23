@@ -6,8 +6,23 @@ import { auth } from "../../platform/ipc";
 import { RowHelp, SecretInput } from "./controls";
 import { type ConnectedState, localizedLabel } from "./provider-connection";
 import { explainError } from "../../utils/error-explain";
+import { useSettingsIndexing } from "../indexing";
 
 /** Signing in to a catalog provider by account or API key. */
+
+function useOauthStatus(
+  providerId: string,
+  setConfigured: (configured: boolean) => void,
+) {
+  const indexing = useSettingsIndexing();
+  useEffect(() => {
+    if (indexing) return;
+    auth
+      .oauthStatus(providerId)
+      .then((s) => setConfigured(s.configured))
+      .catch(() => {});
+  }, [providerId, setConfigured, indexing]);
+}
 
 /// Tabs between oauth and api_key auth when both are available, else just
 /// the one panel.
@@ -107,12 +122,7 @@ export function OauthPanel({
     [onStatus],
   );
 
-  useEffect(() => {
-    auth
-      .oauthStatus(providerId)
-      .then((s) => setConfigured(s.configured))
-      .catch(() => {});
-  }, [providerId, setConfigured]);
+  useOauthStatus(providerId, setConfigured);
 
   async function login() {
     setLoggingIn(true);
@@ -210,6 +220,7 @@ export function ApiKeyProviderPanel({
 }) {
   const [configured, setConfiguredState] = useState(false);
   const [input, setInput] = useState("");
+  const indexing = useSettingsIndexing();
 
   // The parent hears each status; its handler is read through a ref.
   const onStatus = useLatest(onStatusChange);
@@ -222,8 +233,9 @@ export function ApiKeyProviderPanel({
   );
 
   useEffect(() => {
+    if (indexing) return;
     auth.providerApiKeyStatus(providerId).then(setConfigured);
-  }, [providerId, setConfigured]);
+  }, [providerId, setConfigured, indexing]);
 
   async function save() {
     if (!input.trim()) return;
