@@ -68,3 +68,5 @@ Shipping and the project:
 - [images/](images/) - README and App Store screenshots
   (`npm run screenshots:readme` regenerates the README's).
 - [archive/](archive/) - records that are no longer updated (some in Chinese).
+- [audits/](audits/) - dated, read-only code-health audits; the latest is
+  [2026-12-23](audits/2026-12-23-code-health-audit.md).
