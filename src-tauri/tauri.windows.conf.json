@@ -16,6 +16,9 @@
   },
   "bundle": {
     "targets": ["nsis"],
+    "resources": {
+      "icons/markdown.ico": "markdown.ico"
+    },
     "fileAssociations": [
       {
         "ext": ["md", "markdown"],

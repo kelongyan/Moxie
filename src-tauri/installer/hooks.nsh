@@ -7,13 +7,15 @@
 ; the extension's default value to Moxie's ProgID. Another editor's installer
 ; replaces that value, and with it the only thing that named Moxie for .md
 ; (#183). The values below are each Moxie's own, so nothing else overwrites
-; them.
+; them. The template points the ProgID's DefaultIcon at Moxie.exe; below it
+; points at the Markdown document icon installed beside the executable.
 ;
 ; Per-user, like the install (`installMode` is `currentUser`). The same set
 ; is written by Settings > General > Default Markdown editor
 ; (src-tauri/src/commands/default_editor.rs) - change both.
 
 !define MOXIE_PROGID "Moxie.Markdown"
+!define MOXIE_MARKDOWN_ICON "markdown.ico"
 !define MOXIE_CAPABILITIES "Software\Moxie\Capabilities"
 !define MOXIE_APPKEY "Software\Classes\Applications\${MAINBINARYNAME}.exe"
 
@@ -31,6 +33,7 @@
 !macro NSIS_HOOK_POSTINSTALL
   ; The template writes the ProgID's command with the path unquoted, which
   ; breaks in a folder with a space in its name.
+  WriteRegStr HKCU "Software\Classes\${MOXIE_PROGID}\DefaultIcon" "" '"$INSTDIR\${MOXIE_MARKDOWN_ICON}",0'
   WriteRegStr HKCU "Software\Classes\${MOXIE_PROGID}\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
 
   WriteRegStr HKCU "${MOXIE_APPKEY}" "FriendlyAppName" "${PRODUCTNAME}"

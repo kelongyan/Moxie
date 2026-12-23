@@ -76,18 +76,23 @@ Moxie registers itself for `.md` and `.markdown` per user, under
   put back on uninstall.
 - `src-tauri/installer/hooks.nsh` (`installerHooks`) - everything that
   names Moxie in a value of its own, so that another installer taking the
-  default leaves Moxie under **Open with** and in **Default apps**.
+  default leaves Moxie under **Open with** and in **Default apps**. It also
+  points the ProgID's `DefaultIcon` at Moxie's Markdown file icon instead of
+  the executable's application icon.
+- `bundle.resources` in `src-tauri/tauri.windows.conf.json` - installs
+  `src-tauri/icons/markdown.ico` beside `Moxie.exe` as `markdown.ico`, so
+  Explorer can draw the Markdown document icon after Moxie is the default.
 
-| Key under `HKCU\Software`                       | Value                                            |
-| ----------------------------------------------- | ------------------------------------------------ |
-| `Classes\.md` (and `.markdown`)                 | default value `Moxie.Markdown` (the template)    |
-| `Classes\.md\OpenWithProgids` (and `.markdown`) | `Moxie.Markdown`, empty (`REG_NONE`)             |
-| `Classes\Moxie.Markdown`                        | description, `DefaultIcon`, `shell\open\command` |
-| `Classes\Applications\Moxie.exe`                | `FriendlyAppName`, `shell\open\command`          |
-| `Classes\Applications\Moxie.exe\SupportedTypes` | `.md`, `.markdown`                               |
-| `Moxie\Capabilities`                            | `ApplicationName`, `ApplicationDescription`      |
-| `Moxie\Capabilities\FileAssociations`           | `.md`, `.markdown` = `Moxie.Markdown`            |
-| `RegisteredApplications`                        | `Moxie` = `Software\Moxie\Capabilities`          |
+| Key under `HKCU\Software`                       | Value                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| `Classes\.md` (and `.markdown`)                 | default value `Moxie.Markdown` (the template)                                  |
+| `Classes\.md\OpenWithProgids` (and `.markdown`) | `Moxie.Markdown`, empty (`REG_NONE`)                                           |
+| `Classes\Moxie.Markdown`                        | description, `DefaultIcon` (`"$INSTDIR\markdown.ico",0`), `shell\open\command` |
+| `Classes\Applications\Moxie.exe`                | `FriendlyAppName`, `shell\open\command`                                        |
+| `Classes\Applications\Moxie.exe\SupportedTypes` | `.md`, `.markdown`                                                             |
+| `Moxie\Capabilities`                            | `ApplicationName`, `ApplicationDescription`                                    |
+| `Moxie\Capabilities\FileAssociations`           | `.md`, `.markdown` = `Moxie.Markdown`                                          |
+| `RegisteredApplications`                        | `Moxie` = `Software\Moxie\Capabilities`                                        |
 
 The ProgID was `Markdown` up to 1.1.0-rc.6. That is the name other editors
 use too - MarkText's installer writes its own command into it - so
@@ -102,10 +107,17 @@ themselves, which other apps share; an uninstall run for an upgrade
 
 **Settings › General › Default Markdown editor** writes the same values
 again (`src-tauri/src/commands/default_editor.rs`; a change to one needs the
-other) and opens **Default apps** at Moxie
+other), using the installed `markdown.ico` for `DefaultIcon` and falling back
+to the executable's icon in a development build where the resource is absent.
+It then opens **Default apps** at Moxie
 (`ms-settings:defaultapps?registeredAppUser=Moxie`). Windows does not let
 an app make itself the default - the user's choice is a hashed `UserChoice`
 only the Settings app writes - so the user picks Moxie there.
+
+The Markdown document icon is separate from the application icon:
+`icons/icon.ico` remains Moxie.exe's, the installer's and the uninstaller's
+icon, while `icons/markdown.ico` is used only for associated `.md` and
+`.markdown` files.
 
 ## The `textus` command
 

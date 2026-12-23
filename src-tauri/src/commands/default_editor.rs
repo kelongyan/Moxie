@@ -38,6 +38,9 @@ mod registry {
     /// write. Keep in step with `bundle.fileAssociations`.
     pub const PROG_ID: &str = "Moxie.Markdown";
     pub const EXTENSIONS: [&str; 2] = [".md", ".markdown"];
+    /// The Markdown document icon installed beside Moxie.exe by the Windows
+    /// installer (`bundle.resources` in tauri.windows.conf.json).
+    pub const MARKDOWN_ICON: &str = "markdown.ico";
     /// The name Default apps knows Moxie by, in RegisteredApplications.
     pub const REGISTERED_APP: &str = "Moxie";
     const CAPABILITIES: &str = r"Software\Moxie\Capabilities";
@@ -66,16 +69,29 @@ mod registry {
         }
     }
 
+    /// A Windows icon reference with the file's first icon.
+    fn icon(path: &str) -> String {
+        format!("\"{path}\",0")
+    }
+
+    /// The installed Markdown icon beside the executable, when this build has
+    /// one; a development build falls back to the executable's own icon.
+    fn markdown_icon(exe: &str) -> Option<String> {
+        let path = std::path::Path::new(exe).with_file_name(MARKDOWN_ICON);
+        path.is_file().then(|| path.to_string_lossy().into_owned())
+    }
+
     /// Every value, for Moxie installed at `exe`; keep in step with the installer
     /// hooks. The extensions' own default values are left to the installer.
     pub fn values(exe: &str) -> Vec<Value> {
         let exe_name = exe.rsplit('\\').next().unwrap_or(exe);
         let open = format!("\"{exe}\" \"%1\"");
+        let icon = icon(&markdown_icon(exe).unwrap_or_else(|| exe.to_string()));
         let prog_id = format!(r"Software\Classes\{PROG_ID}");
         let app = format!(r"Software\Classes\Applications\{exe_name}");
         let mut values = vec![
             text(&prog_id, "", "Markdown document"),
-            text(&format!(r"{prog_id}\DefaultIcon"), "", &format!("{exe},0")),
+            text(&format!(r"{prog_id}\DefaultIcon"), "", &icon),
             text(&format!(r"{prog_id}\shell\open\command"), "", &open),
             text(&app, "FriendlyAppName", "Moxie"),
             text(&format!(r"{app}\shell\open\command"), "", &open),

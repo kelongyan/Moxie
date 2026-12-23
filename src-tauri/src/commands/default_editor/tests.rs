@@ -40,6 +40,10 @@ fn windows_lists_textus_under_open_with_without_taking_the_default() {
         Some(&open)
     );
     assert_eq!(
+        find(r"Software\Classes\Moxie.Markdown\DefaultIcon", ""),
+        Some(&registry::Data::Text(format!("\"{exe}\",0")))
+    );
+    assert_eq!(
         find(
             r"Software\Classes\Applications\Moxie.exe\shell\open\command",
             ""
@@ -52,6 +56,26 @@ fn windows_lists_textus_under_open_with_without_taking_the_default() {
     );
     // Everything stays under HKEY_CURRENT_USER's Software.
     assert!(values.iter().all(|v| v.key.starts_with(r"Software\")));
+}
+
+#[test]
+fn windows_uses_the_markdown_file_icon_installed_beside_the_app() {
+    let dir = tempfile::tempdir().unwrap();
+    let exe = dir.path().join("Moxie.exe");
+    let icon = dir.path().join("markdown.ico");
+    std::fs::write(&icon, b"icon").unwrap();
+    let values = registry::values(exe.to_str().unwrap());
+    let found = values
+        .iter()
+        .find(|v| v.key == r"Software\Classes\Moxie.Markdown\DefaultIcon")
+        .map(|v| &v.data);
+    assert_eq!(
+        found,
+        Some(&registry::Data::Text(format!(
+            "\"{}\",0",
+            icon.to_str().unwrap()
+        )))
+    );
 }
 
 #[test]
