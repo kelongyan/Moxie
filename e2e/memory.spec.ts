@@ -60,8 +60,12 @@ test("a new library entry opens in a tab with the panel still on Memory, its tem
   const editor = page.locator('[data-active-tab="true"] .ProseMirror');
   await expect(editor.locator(".raw-html-comment")).toHaveText(note);
   await expect(editor).not.toContainText("<!--", { useInnerText: true });
-  // The caret on it gives the markup back, to edit.
-  await editor.locator(".raw-html-comment").click();
+  // A click keeps the note drawn; a double click gives the markup back, to
+  // edit.
+  const comment = editor.locator(".raw-html-comment");
+  await comment.click();
+  await expect(editor.locator(".raw-html-comment")).toHaveText(note);
+  await comment.dblclick();
   await expect(editor).toContainText(`<!-- ${note} -->`, {
     useInnerText: true,
   });

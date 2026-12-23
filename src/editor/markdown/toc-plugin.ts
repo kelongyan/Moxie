@@ -176,9 +176,9 @@ class TocView implements NodeView {
     const pos = tocEntryPos(this.view.state.doc, Number(link.dataset.index));
     if (pos === null) return;
     this.view.dispatch(
-      this.view.state.tr.setSelection(
-        TextSelection.create(this.view.state.doc, pos),
-      ),
+      this.view.state.tr
+        .setSelection(TextSelection.create(this.view.state.doc, pos))
+        .setMeta("pointer", true),
     );
     revealPosition(this.view, pos);
     this.view.focus();

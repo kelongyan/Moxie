@@ -3,7 +3,8 @@ import { openApp } from "./helpers";
 
 /**
  * Obsidian image embeds: in a saved document, `![[file]]` shows the picture
- * the backend finds in the vault, and the caret on it brings the source back.
+ * the backend finds in the vault. A click keeps the picture up; a double
+ * click brings the Markdown back for editing.
  */
 
 const DOC = "# Trip\n\n![[attachments/cat.png|120]]\n\nThe end.\n";
@@ -34,7 +35,7 @@ async function openVaultDoc(page: Page, resolved: string | null) {
   return page.locator('[data-active-tab="true"] .ProseMirror');
 }
 
-test("an image embed shows the vault's picture and its source under the caret", async ({
+test("an image embed stays a picture on click and shows its source on a double click", async ({
   page,
 }) => {
   const file = "/vault/notes/attachments/cat.png";
@@ -50,8 +51,13 @@ test("an image embed shows the vault's picture and its source under the caret", 
   await expect(img).toHaveCSS("width", "120px");
   await expect(editor).not.toContainText("![[", { useInnerText: true });
 
-  // A click on the picture puts the caret in the source.
+  // A click keeps the picture and puts the caret after it.
   await img.click();
+  await expect(img).toBeVisible();
+  await expect(editor).not.toContainText("![[", { useInnerText: true });
+
+  // A double click asks for the source to edit it.
+  await img.dblclick();
   await expect(editor).toContainText("![[attachments/cat.png|120]]", {
     useInnerText: true,
   });

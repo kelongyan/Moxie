@@ -158,16 +158,14 @@ function embedWidget(
         img.dataset.docSrc = exportSrc(file, docPath);
       })
       .catch(() => missing("failed", null));
-    // A right-click is for the picture's menu: moving the caret onto the source
-    // would take the picture away under it.
+    // A left click keeps the picture up and puts the caret after it; a
+    // double click asks for the source, as a regular image opens its viewer.
+    // A right-click is for the picture's menu, which keeps it up too.
     caretToSourceOnClick(
       el,
       view,
       getPos,
-      (event) =>
-        isMissingCardAction(event) ||
-        (event as MouseEvent).button !== 0 ||
-        (event as MouseEvent).ctrlKey,
+      (event) => isMissingCardAction(event) || (event as MouseEvent).ctrlKey,
     );
     return el;
   };
@@ -196,7 +194,8 @@ function embedReveal(options: EmbedPreviewOptions): Reveal {
       if (!docPath || isScopedUrl(docPath)) return [];
       const embed = parseEmbed(node.textContent);
       const to = pos + node.nodeSize;
-      if (!embed?.isImage || touches(pos, to)) return [];
+      // Only the source itself, not a caret beside the picture, brings it back.
+      if (!embed?.isImage || touches(pos + 1, to - 1)) return [];
       return [
         Decoration.inline(pos + 1, to - 1, {
           class: "obsidian-embed-source-hidden",

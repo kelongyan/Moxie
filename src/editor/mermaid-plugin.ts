@@ -1,10 +1,11 @@
-import { Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
+import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import {
   applyReveal,
+  caretToSourceOnClick,
   revealAll,
   type Reveal,
   type RevealState,
@@ -141,7 +142,7 @@ export function createMermaidPreviewPlugin(options: {
       const drawn = lastRenders.get(code) ?? pendingDrawn.get(code);
       if (!drawn) return [];
       const { svg } = drawn;
-      if (touches(from, to)) return [];
+      if (touches(from + 1, to - 1)) return [];
       return [
         Decoration.node(from, to, { class: "mermaid-source-hidden" }),
         Decoration.widget(
@@ -152,20 +153,16 @@ export function createMermaidPreviewPlugin(options: {
             container.innerHTML = svg;
             keepReadable(container);
             container.append(zoomButton(container));
-            container.addEventListener("mousedown", (event) => {
-              event.preventDefault();
-              // The widget's DOM outlives edits above it, so where its block starts is
-              // asked now.
-              const end = getPos();
-              if (end === undefined) return;
-              const block = view.state.doc.resolve(end).nodeBefore;
-              if (block?.type.name !== "code_block") return;
-              const tr = view.state.tr.setSelection(
-                TextSelection.create(view.state.doc, end - block.nodeSize + 1),
-              );
-              view.dispatch(tr);
-              view.focus();
-            });
+            // A click keeps the diagram drawn, the caret after it; a double
+            // click opens its source to edit. The zoom button keeps its own.
+            caretToSourceOnClick(
+              container,
+              view,
+              getPos,
+              (event) =>
+                event.target instanceof Element &&
+                !!event.target.closest(".mermaid-zoom"),
+            );
             return container;
           },
           // ProseMirror reuses a widget's DOM while its key is unchanged, so the

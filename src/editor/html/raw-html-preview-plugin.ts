@@ -84,11 +84,24 @@ function fragmentWidget(
       showDocImage(img, img.getAttribute("src") ?? "", docPath()),
     );
     const edit = source ? htmlTextEditing(el, view, getPos, source) : null;
+    // A click keeps the HTML drawn and puts the caret after it; a double
+    // click (or Alt/Ctrl/Meta-click) opens the source to edit. Words in a
+    // block that can match its source are edited in place instead.
     caretToSourceOnClick(
       el,
       view,
       getPos,
-      (event) => inSummary(event) || !!edit?.(event as MouseEvent),
+      (event) => {
+        if (inSummary(event)) return true;
+        const mouse = event as MouseEvent;
+        if (mouse.altKey || mouse.ctrlKey || mouse.metaKey)
+          return (
+            mouse.target instanceof Element && !!mouse.target.closest("a[href]")
+          );
+        if (event.type === "mousedown") return !!edit?.(mouse);
+        return inHtmlTextEdit(event);
+      },
+      true,
     );
     return el;
   };

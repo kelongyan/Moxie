@@ -1,67 +1,14 @@
-import { Plugin, PluginKey, Selection } from "@milkdown/kit/prose/state";
-import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
+import { Plugin, Selection } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
-import type { EditorState } from "@milkdown/kit/prose/state";
 import { stateWithLiveSelection } from "../live-selection";
 import { isImeKeyEvent } from "../keys/ime";
-import { revealMoved, revealSelection } from "../pointer-hold";
 
-const headingMarkerKey = new PluginKey("heading-marker");
-
-function makeMarkerEl(prefix: string): HTMLElement {
-  const span = document.createElement("span");
-  span.className = "heading-marker";
-  span.textContent = prefix;
-  span.contentEditable = "false";
-  return span;
-}
-
-function buildDecorations(state: EditorState): DecorationSet {
-  const selection = revealSelection(state);
-  const decorations: Decoration[] = [];
-
-  state.doc.nodesBetween(selection.from, selection.to, (node, pos) => {
-    if (node.type.name !== "heading") return !node.isTextblock;
-
-    const from = pos;
-    const to = pos + node.nodeSize;
-    // Content bounds, not the node's: a cursor just moved onto the next block
-    // isn't inside the heading.
-    const cursorInside = selection.from <= to - 1 && selection.to >= from + 1;
-    if (!cursorInside) return;
-
-    const level = (node.attrs.level as number) ?? 1;
-    // A real widget, not ::before: WKWebView drew the caret in front of a
-    // generated "#" prefix. ProseMirror keeps the caret on the content side of a
-    // side -1 widget.
-    decorations.push(
-      Decoration.widget(from + 1, () => makeMarkerEl("#".repeat(level) + " "), {
-        side: -1,
-        key: `hm${level}`,
-      }),
-    );
-  });
-
-  return DecorationSet.create(state.doc, decorations);
-}
-
-/** Typora-style reveal: a heading's "# " prefix shows only while the cursor
- *  is on that line. */
+/** Typora keeps heading hashes hidden in the rich view. Backspace at the
+ *  start still turns the heading into body text, and Left leaves it. */
 export const headingMarkerPlugin = $prose(
   () =>
-    new Plugin<DecorationSet>({
-      key: headingMarkerKey,
-      state: {
-        init: (_config, state) => buildDecorations(state),
-        apply(tr, prev, oldState, newState) {
-          if (!tr.docChanged && !revealMoved(oldState, newState)) return prev;
-          return buildDecorations(newState);
-        },
-      },
+    new Plugin({
       props: {
-        decorations(state) {
-          return headingMarkerKey.getState(state);
-        },
         handleKeyDown(view, event) {
           if (isImeKeyEvent(view, event)) return false;
 
@@ -96,8 +43,8 @@ export const headingMarkerPlugin = $prose(
           if (!empty) return false;
           if ($from.parent.type.name !== "heading" || $from.parentOffset !== 0)
             return false;
-          // The "# " widget leaves native Left nothing to move onto, so hop to the end
-          // of the previous block explicitly.
+          // The hidden marker is not a caret stop: Left from the first
+          // character leaves the heading for the previous block.
           const target = Selection.near(
             state.doc.resolve($from.before($from.depth)),
             -1,

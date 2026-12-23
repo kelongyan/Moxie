@@ -125,11 +125,76 @@ test("one Right from before bold-italic is inside it, all its marks showing", as
   expect(await sourceOf(page)).toBe("ab ***!XY*** cd");
 });
 
+test("clicking or typing in a heading keeps its Markdown hashes hidden", async ({
+  page,
+}) => {
+  await open(page, "### 二、 民生保障类\n\n正文\n");
+  await page.locator(`${editor} p`).click();
+  await expect(page.locator(`${editor} .heading-marker`)).toHaveCount(0);
+
+  await page.locator(`${editor} h3`).click();
+  await selectionRead(page);
+  await expect(page.locator(`${editor} .heading-marker`)).toHaveCount(0);
+  await page.keyboard.type("新", { delay: 20 });
+  await expect(page.locator(`${editor} .heading-marker`)).toHaveCount(0);
+  expect(await sourceOf(page)).toContain("### 二、 民生保障类");
+});
+
+test("clicking an image keeps the picture instead of showing its Markdown", async ({
+  page,
+}) => {
+  const src =
+    "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iIzhhYyIvPjwvc3ZnPg==";
+  await open(page, `Before\n\n![chart](${src})\n\nAfter\n`);
+  const img = page.locator(`${editor} .image-view img`);
+  await expect(img).toBeVisible();
+  await img.click();
+  await expect(img).toBeVisible();
+  await expect(page.locator(editor)).not.toContainText("![chart]");
+  expect(await sourceOf(page)).toContain(`![chart](${src})`);
+});
+
+test("clicking inline code keeps its backticks hidden; typing or double-clicking shows them", async ({
+  page,
+}) => {
+  await open(page, "Run `requirements.txt` now.\n");
+  const code = page.locator(`${editor} .md-code-span`);
+  const delimiters = page.locator(`${editor} .enclosure-delimiter`);
+  await expect(code).toHaveText("requirements.txt");
+  await code.click();
+  await selectionRead(page);
+  await expect(delimiters).toHaveCount(0);
+  await expect(code).toHaveText("requirements.txt");
+  // Typing in the code is an edit: its backticks come out.
+  await page.keyboard.type("x", { delay: 20 });
+  await expect(delimiters).toHaveText(["`", "`"]);
+  expect(await sourceOf(page)).toMatch(/`require[^`]*txt`/);
+  // A click elsewhere hides them again; a double click shows them.
+  await page.locator(`${editor} p`).first().click();
+  await expect(delimiters).toHaveCount(0);
+  await code.dblclick();
+  await expect(delimiters).toHaveText(["`", "`"]);
+});
+
+test("clicking bold text keeps its asterisks hidden until typing", async ({
+  page,
+}) => {
+  await open(page, "plain **bold** words\n");
+  const bold = page.locator(`${editor} strong`).first();
+  const delimiters = page.locator(`${editor} .enclosure-delimiter`);
+  await bold.click();
+  await selectionRead(page);
+  await expect(delimiters).toHaveCount(0);
+  await page.keyboard.type("!", { delay: 20 });
+  await expect(delimiters).toHaveText(["**", "**"]);
+  expect(await sourceOf(page)).toMatch(/\*\*[^*]*![^*]*\*\*/);
+});
+
 test("a double click on a bold or italic word selects that word", async ({
   page,
 }) => {
-  // The first press reveals the span's ** and moves the text along; WebKit
-  // took the second press for a delimiter or the next word.
+  // The second press can land on a delimiter or the next word once the
+  // source shows; the word under the first press is used.
   await open(page, "plain **bold** and *it* here, **粗体文字**");
   const selected = () => page.evaluate(() => getSelection()?.toString());
   await page.locator(`${editor} strong`).first().dblclick();

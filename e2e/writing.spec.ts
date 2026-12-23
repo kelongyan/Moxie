@@ -436,15 +436,18 @@ const PREVIEW_DOC = [
  *  and the text around it must not move for it. */
 async function expectPreviewsClear(page: Page) {
   const preview = page.locator(".math-float-preview");
-  await page.locator('[data-active-tab="true"] .math-block-rendered').click();
+  await page
+    .locator('[data-active-tab="true"] .math-block-rendered')
+    .dblclick();
   await page.keyboard.press(END);
   await expect(preview).toBeVisible();
   await settled(page);
   expect(await previewCoversText(page), "block preview covers text").toBe(
     false,
   );
-  // Its render's own mousedown handler puts the caret inside (a click's
-  // centre point can land on the paragraph around the KaTeX box).
+  // A click keeps the formula drawn and puts the caret after it; Left from
+  // there steps into the source (a click's centre point can land on the
+  // paragraph around the KaTeX box).
   const lastLine = page
     .locator('[data-active-tab="true"] .ProseMirror p')
     .last();
@@ -515,7 +518,7 @@ test("a note's body starts flush with the lines under it", async ({ page }) => {
   expect(shown).toEqual(["none"]);
 });
 
-test("clicking a diagram opens its own source after text is added above", async ({
+test("double-clicking a diagram opens its own source after text is added above", async ({
   page,
 }) => {
   await openApp(page, { settings: { language: "en" } });
@@ -530,7 +533,7 @@ test("clicking a diagram opens its own source after text is added above", async 
   await page.locator(".ProseMirror p", { hasText: "Top." }).click();
   await page.keyboard.press(END);
   await page.keyboard.type(" More words above both diagrams.");
-  await previews.nth(1).click();
+  await previews.nth(1).dblclick();
   const hidden = page.locator(".ProseMirror .mermaid-source-hidden");
   await expect(hidden.filter({ hasText: "A2-->B2" })).toHaveCount(0);
   await expect(hidden.filter({ hasText: "A1-->B1" })).toHaveCount(1);
@@ -1271,7 +1274,9 @@ test("a click in the page's margin beside the text closes the formula being edit
 }) => {
   await openApp(page, { settings: { language: "en" } });
   await pasteMarkdown(page, PREVIEW_DOC);
-  await page.locator('[data-active-tab="true"] .math-block-rendered').click();
+  await page
+    .locator('[data-active-tab="true"] .math-block-rendered')
+    .dblclick();
   const open = page.locator('[data-active-tab="true"] .math-block-revealed');
   await expect(open).toHaveCount(1);
   // Beside the column, at the height of the line below the formula.

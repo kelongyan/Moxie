@@ -170,24 +170,33 @@ export function applyReveal(
   return redrawReveal(mapped, newState, blocks, reveal);
 }
 
-/** A click on a rendered widget puts the caret in the source it stands for,
- *  right before it. `skip` leaves a click to the widget itself. */
+/**
+ * A click on a rendered widget keeps it drawn and puts the caret after the
+ * node it stands for; a double click asks for its source, with the caret
+ * inside it. `skip` leaves an event to the widget itself;
+ * `modifiersShowSource` keeps Alt/Ctrl/Meta-click as a way to the source.
+ */
 export function caretToSourceOnClick(
   el: HTMLElement,
   view: EditorView,
   getPos: () => number | undefined,
   skip: (event: Event) => boolean = () => false,
+  modifiersShowSource = false,
 ): void {
-  el.addEventListener("mousedown", (event) => {
-    if (skip(event)) return;
+  const place = (event: MouseEvent, double: boolean) => {
+    if (event.button !== 0 || skip(event)) return;
+    const modifier = event.altKey || event.ctrlKey || event.metaKey;
+    const inside = double || (modifiersShowSource && modifier);
     event.preventDefault();
     const widgetPos = getPos();
     if (typeof widgetPos !== "number") return;
-    view.dispatch(
-      view.state.tr.setSelection(
-        TextSelection.create(view.state.doc, widgetPos - 1),
-      ),
+    const tr = view.state.tr.setSelection(
+      TextSelection.create(view.state.doc, inside ? widgetPos - 1 : widgetPos),
     );
+    if (!inside) tr.setMeta("pointer", true);
+    view.dispatch(tr);
     view.focus();
-  });
+  };
+  el.addEventListener("mousedown", (event) => place(event, false));
+  el.addEventListener("dblclick", (event) => place(event, true));
 }

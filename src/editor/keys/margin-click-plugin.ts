@@ -34,7 +34,12 @@ function createMarginClickPlugin() {
         const next = event.shiftKey
           ? TextSelection.between(selection.$anchor, doc.resolve(pos))
           : TextSelection.near(doc.resolve(pos));
-        view.dispatch(view.state.tr.setSelection(next).scrollIntoView());
+        view.dispatch(
+          view.state.tr
+            .setSelection(next)
+            .scrollIntoView()
+            .setMeta("pointer", true),
+        );
         view.focus();
         // The press was kept from the web view, so it selects nothing as
         // the mouse moves on: the drag is followed here.

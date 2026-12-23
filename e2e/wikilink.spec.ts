@@ -44,3 +44,15 @@ test("a plain click on a wikilink places the caret; Ctrl/Cmd+click opens the not
   );
   await expect(page.locator(".ProseMirror")).toHaveCount(before + 1);
 });
+
+test("a click keeps a wikilink's brackets hidden; a double click shows them", async ({
+  page,
+}) => {
+  const link = page.locator(`${editor} .wikilink`);
+  await expect(link.locator(".wikilink-source-hidden")).toHaveCount(2);
+  await link.click();
+  await expect(link.locator(".wikilink-source-hidden")).toHaveCount(2);
+  await link.dblclick();
+  await expect(link.locator(".wikilink-source-hidden")).toHaveCount(0);
+  await expect(link).toContainText("[[Page|the page]]", { useInnerText: true });
+});

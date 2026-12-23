@@ -99,8 +99,8 @@ function embedWidget(state: EmbedView, source: string, docPath: string) {
       const open = target.closest?.(".note-embed-open");
       if (open instanceof HTMLElement) openSource(open);
     });
-    // The body puts the caret on the source; its buttons or a held link are
-    // a click.
+    // The body keeps the card drawn and puts the caret after it; a double
+    // click opens the source to edit. Its buttons or a held link are a click.
     caretToSourceOnClick(
       el,
       view,
@@ -126,7 +126,7 @@ function embedReveal(state: EmbedView): Reveal {
       const source = node.textContent;
       const link = noteEmbedOf(source);
       const to = pos + node.nodeSize;
-      if (!link || !embedProvider(embedKind(link)) || touches(pos, to))
+      if (!link || !embedProvider(embedKind(link)) || touches(pos + 1, to - 1))
         return [];
       return [
         Decoration.inline(pos + 1, to - 1, {

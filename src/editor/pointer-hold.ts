@@ -2,29 +2,52 @@ import { isReadOnly } from "./read-only-plugin";
 import { Plugin, PluginKey, type EditorState } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
+import { cursorTouches } from "./marks/enclosure-runs";
+import { transactionSource } from "./change-source";
 
 /** Where the selection was when the mouse button went down, mapped through
- *  edits since; null while no button is held. */
-type Held = { from: number; to: number } | null;
-
-const pointerHoldKey = new PluginKey<Held>("pointer-hold");
+ *  edits since, and whether it was showing source; null while no button is
+ *  held. */
+interface Held {
+  from: number;
+  to: number;
+  shows: boolean;
+}
 
 /**
- * The selection the plugins that show source under the caret (a span's `**`,
- * a heading's `#`) draw for: while the mouse button is held on the page, where
- * it was when the button went down. Their marks coming and going under the
- * pointer made the web view start a drag selection over at each one, so a
- * drag from bold text or a heading selected nothing; they catch up once the
- * button is let go.
+ * What `revealSelection` reads. A plain click on rendered content only moves
+ * the caret: `quiet` keeps hidden syntax hidden until the user actually
+ * edits (types, selects a range, moves with the keyboard, or asks for the
+ * source with a double click). While a button is held, `held` keeps what
+ * the press started on, so a drag doesn't redraw marks under the pointer.
+ */
+interface RevealGate {
+  held: Held | null;
+  quiet: boolean;
+}
+
+const pointerHoldKey = new PluginKey<RevealGate>("pointer-hold");
+
+/**
+ * The selection the plugins that show source under the caret (a span's `**`)
+ * draw for: while the mouse button is held on the page, where it was when
+ * the button went down; after a plain click, nothing; otherwise the
+ * selection. Their marks coming and going under the pointer made the web
+ * view start a drag selection over at each one, so a drag from bold text
+ * selected nothing; they catch up once the button is let go.
  */
 export function revealSelection(state: EditorState): {
   from: number;
   to: number;
 } {
   // Read-only, as in the split view's preview, nothing shows as source: the
-  // caret can't change it, so `###` or `**` would only be in the way.
+  // caret can't change it, so `**` would only be in the way.
   if (noRevealKey.getState(state) || isReadOnly(state)) return NOWHERE;
-  return pointerHoldKey.getState(state) ?? state.selection;
+  const gate = pointerHoldKey.getState(state);
+  if (!gate) return state.selection;
+  if (gate.held) return gate.held.shows ? gate.held : NOWHERE;
+  if (gate.quiet) return NOWHERE;
+  return state.selection;
 }
 
 const noRevealKey = new PluginKey<boolean>("no-reveal");
@@ -48,6 +71,35 @@ export function revealMoved(before: EditorState, after: EditorState): boolean {
   return a.from !== b.from || a.to !== b.to;
 }
 
+/**
+ * The innermost node a click could be editing the source of: an inline
+ * node with content (`**a**`, `` `a` ``, `[a](b)`), or a code or maths
+ * block whose source was revealed.
+ */
+function editingUnit(state: EditorState): { from: number; to: number } | null {
+  const { $from, empty } = state.selection;
+  if (!empty) return null;
+  const parent = $from.parent;
+  const inline = parent.isInline && !parent.isText;
+  const block =
+    parent.type.name === "code_block" || parent.type.name === "math_block";
+  if (!inline && !block) return null;
+  return { from: $from.before($from.depth), to: $from.after($from.depth) };
+}
+
+/**
+ * Whether a click that collapsed the selection stays in source that was
+ * already showing for that node, so clicking around inside a revealed
+ * link's URL or a formula doesn't hide it again.
+ */
+function pointerKeepsSource(
+  oldState: EditorState,
+  newState: EditorState,
+): boolean {
+  const unit = editingUnit(newState);
+  return !!unit && cursorTouches(revealSelection(oldState), unit.from, unit.to);
+}
+
 /** What ends a press: the button let go, a drag of the selected text over
  *  (no mouseup follows one), or - when a mouseup outside the window went
  *  unseen - the button found up as the mouse moves, or a key typed. */
@@ -66,8 +118,8 @@ function stillHeld(event: Event): boolean {
   return event instanceof KeyboardEvent && MODIFIERS.has(event.key);
 }
 
-/** The caret placed again where it is. A link, a span or a heading showing
- *  its source moves the text the caret is in (a "[" appears before it), and
+/** The caret placed again where it is. A link or span showing its source
+ *  moves the text the caret is in (a "[" appears before it), and
  *  WebKit kept drawing the caret at its old place on screen for a few frames,
  *  in the middle of a word. */
 function redrawCaret() {
@@ -92,18 +144,40 @@ function clicked(view: EditorView): boolean {
 
 export const pointerHoldPlugin = $prose(
   () =>
-    new Plugin<Held>({
+    new Plugin<RevealGate>({
       key: pointerHoldKey,
       state: {
-        init: () => null,
-        apply(tr, held) {
-          const set = tr.getMeta(pointerHoldKey) as Held | undefined;
-          if (set !== undefined) return set;
-          if (!held || !tr.docChanged) return held;
-          return {
-            from: tr.mapping.map(held.from),
-            to: tr.mapping.map(held.to),
-          };
+        init: () => ({ held: null, quiet: false }),
+        apply(tr, prev, oldState, newState) {
+          const set = tr.getMeta(pointerHoldKey) as Held | null | undefined;
+          let held = set !== undefined ? set : prev.held;
+          if (set === undefined && held && tr.docChanged)
+            held = {
+              ...held,
+              from: tr.mapping.map(held.from),
+              to: tr.mapping.map(held.to),
+            };
+          let quiet = prev.quiet;
+          // A composition's DOM updates move the caret too; revealing
+          // delimiters mid-composition would shift the text under the IME.
+          if (tr.selectionSet && !tr.getMeta("composition")) {
+            const pointer = !!tr.getMeta("pointer");
+            quiet =
+              pointer && newState.selection.empty
+                ? !(!prev.quiet && pointerKeepsSource(oldState, newState))
+                : false;
+          } else if (
+            tr.steps.length > 0 &&
+            !tr.getMeta("composition") &&
+            transactionSource(tr) === "user"
+          ) {
+            // Typing can leave the selection where it was: a DOM change
+            // that reports no new selection is still an edit.
+            quiet = false;
+          }
+          return held === prev.held && quiet === prev.quiet
+            ? prev
+            : { held, quiet };
         },
       },
       view(view) {
@@ -122,7 +196,14 @@ export const pointerHoldPlugin = $prose(
         const press = (event: MouseEvent) => {
           if (event.button !== 0) return;
           const { from, to } = view.state.selection;
-          view.dispatch(view.state.tr.setMeta(pointerHoldKey, { from, to }));
+          const quiet = pointerHoldKey.getState(view.state)?.quiet ?? false;
+          view.dispatch(
+            view.state.tr.setMeta(pointerHoldKey, {
+              from,
+              to,
+              shows: !quiet,
+            }),
+          );
           listen(true);
         };
         // Captured, so the button is held before anything moves the

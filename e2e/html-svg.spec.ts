@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { emit, openApp, pasteMarkdown, END } from "./helpers";
+import { emit, openApp, pasteMarkdown, selectionRead, END } from "./helpers";
 
 /**
  * HTML in a document (<details>, tables, a few inline styles, inline SVG)
@@ -52,10 +52,10 @@ test("a <details> folds and opens from its summary in the editor", async ({
   await expect(editor).not.toContainText("<summary>", { useInnerText: true });
   await editor.locator(".raw-html-details-head summary").click();
   await expect(hidden).toBeHidden();
-  // Beside the summary, a click gives the caret the source to edit.
+  // Beside the summary, a double click gives the caret the source to edit.
   const head = editor.locator(".raw-html-details-head");
   const box = (await head.boundingBox())!;
-  await page.mouse.click(box.x + box.width - 8, box.y + box.height / 2);
+  await page.mouse.dblclick(box.x + box.width - 8, box.y + box.height / 2);
   await expect(editor).toContainText("<summary>Folded notes</summary>", {
     useInnerText: true,
   });
@@ -100,8 +100,10 @@ test("a table, styled text and an inline SVG render in the editor", async ({
     .toBeGreaterThan(0);
   expect(await page.evaluate(() => "__svgRan" in window)).toBe(false);
   await expect(editor.locator("svg circle")).toHaveCount(0);
-  // The caret on it brings the source back.
+  // A click keeps it a picture; a double click brings its source back.
   await svg.click();
+  await expect(editor).not.toContainText("<svg", { useInnerText: true });
+  await svg.dblclick();
   await expect(editor).toContainText("<svg", { useInnerText: true });
 });
 
@@ -229,6 +231,48 @@ test("a table's words are edited where they're drawn, its tags kept", async ({
   await expect(late).toHaveText("late");
 });
 
+test("a picture in raw HTML stays rendered on click and shows its source on a double click", async ({
+  page,
+}) => {
+  const pixel = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+    "base64",
+  );
+  await page.route("http://asset.localhost/**", (route) =>
+    route.fulfill({ contentType: "image/png", body: pixel }),
+  );
+  await openApp(page, { settings: { language: "en" } });
+  const path = "/notes/readme.md";
+  const markdown = [
+    "Before",
+    "",
+    '<div align="center">',
+    '  <img src="pic/framework.png" alt="Framework" width="100%">',
+    "</div>",
+    "",
+    "After",
+  ].join("\n");
+  await page.evaluate(
+    (files) =>
+      ((window as unknown as Record<string, unknown>).__devFiles = files),
+    { [path]: markdown },
+  );
+  await emit(page, "tauri://drag-drop", {
+    paths: [path],
+    position: { x: 0, y: 0 },
+  });
+  const editor = page.locator('[data-active-tab="true"] .ProseMirror');
+  const img = editor.locator('.raw-html-rendered img[alt="Framework"]');
+  await expect(img).toBeVisible();
+
+  await img.click();
+  await expect(img).toBeVisible();
+  await expect(editor).not.toContainText("<img", { useInnerText: true });
+
+  await img.dblclick();
+  await expect(editor).toContainText("<img", { useInnerText: true });
+});
+
 test("markdown inside <div align=center> is centred, as on GitHub", async ({
   page,
 }) => {
@@ -257,6 +301,11 @@ test("markdown inside <div align=center> is centred, as on GitHub", async ({
   );
   await expect(editor.getByText("After")).toHaveCSS("text-align", "start");
   // The tag lines are out of sight, as on GitHub.
+  await expect(editor.locator("p.html-align-tag")).toHaveCount(2);
+  await expect(editor).not.toContainText("<div", { useInnerText: true });
+  // Clicking into the centred text keeps them out of sight too.
+  await editor.getByText("The mascot of Moxie.").click();
+  await selectionRead(page);
   await expect(editor.locator("p.html-align-tag")).toHaveCount(2);
   await expect(editor).not.toContainText("<div", { useInnerText: true });
 });

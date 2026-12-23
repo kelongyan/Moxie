@@ -229,7 +229,7 @@ for (const lang of LANGS) {
       await expect(
         page.locator(".milkdown .mermaid-preview svg"),
       ).toBeVisible();
-      await page.locator(".milkdown .math-block-rendered").click();
+      await page.locator(".milkdown .math-block-rendered").dblclick();
       // At its end the preview opens under the caret, clear of the text below.
       await page.keyboard.press("End");
       await expect(page.locator(".math-float-preview")).toBeVisible();

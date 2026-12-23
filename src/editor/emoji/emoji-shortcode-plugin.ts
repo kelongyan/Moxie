@@ -19,6 +19,7 @@ import {
   touchedBlocks,
 } from "../changed-ranges";
 import { EMOJI_CLASS, EMOJI_SOURCE_CLASS } from "./emoji-classes";
+import { revealSelection } from "../pointer-hold";
 
 type Names = Record<string, string>;
 
@@ -96,7 +97,7 @@ function build(doc: ProseNode): EmojiState {
 /** The set without the shortcodes the selection is on or beside: those
  *  show their source, to edit. */
 function revealed(state: EditorState, set: DecorationSet): DecorationSet {
-  const { from, to } = state.selection;
+  const { from, to } = revealSelection(state);
   const near = set.find(from, to, (spec) => spec.emoji);
   if (!near.length) return set;
   const start = Math.min(...near.map((d) => d.from));
@@ -105,7 +106,7 @@ function revealed(state: EditorState, set: DecorationSet): DecorationSet {
 }
 
 /** `:smile:` shows as 😄 while the file keeps the shortcode, as in
- *  Typora; the caret on one shows its source. */
+ *  Typora; editing one shows its source. */
 export const emojiShortcodePlugin = $prose(
   () =>
     new Plugin<EmojiState>({
@@ -133,20 +134,32 @@ export const emojiShortcodePlugin = $prose(
       },
       props: {
         handleDOMEvents: {
-          // The emoji is no text to click into: a click on it puts the caret
-          // in its shortcode, which shows the source.
+          // A click keeps the emoji drawn and puts the caret after its
+          // shortcode; a double click opens the shortcode to edit.
           mousedown(view, event) {
             const emoji = (event.target as Element).closest?.(
               `.${EMOJI_CLASS}`,
             );
             if (!emoji || event.button !== 0) return false;
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.altKey ||
+              event.shiftKey
+            )
+              return false;
             event.preventDefault();
             const pos = view.posAtDOM(emoji, 0);
-            view.dispatch(
-              view.state.tr.setSelection(
-                TextSelection.create(view.state.doc, pos + 1),
+            const source = emoji.getAttribute("title") ?? "";
+            const reveal = event.detail >= 2;
+            const tr = view.state.tr.setSelection(
+              TextSelection.create(
+                view.state.doc,
+                reveal ? pos + 1 : pos + source.length,
               ),
             );
+            if (!reveal) tr.setMeta("pointer", true);
+            view.dispatch(tr);
             view.focus();
             return true;
           },

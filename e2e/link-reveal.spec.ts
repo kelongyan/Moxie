@@ -10,10 +10,11 @@ import {
   sourceValue,
 } from "./helpers";
 
-// A link the caret is on shows as its Markdown, edited in place; leave it and
-// it reads as a link again, as edited. Ctrl/Cmd+click still opens it. The
-// file is opened the way a dropped file is. A link's text always holds its
-// source, so what it reads as is its innerText.
+// A link reads as a link after a click; a double click, or the keyboard
+// moving onto it, shows its Markdown, edited in place. Leave it and it reads
+// as a link again, as edited. Ctrl/Cmd+click still opens it. The file is
+// opened the way a dropped file is. A link's text always holds its source,
+// so what it reads as is its innerText.
 
 const editor = '[data-active-tab="true"] .ProseMirror';
 const source = `${editor} .link-source`;
@@ -67,7 +68,9 @@ async function clickAfterChar(page: Page, label: string, index: number) {
       // The label's text, after the hidden "[".
       const walker = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
       let text = walker.nextNode()!;
-      while (text.parentElement!.closest(".link-source-hidden"))
+      while (
+        text.parentElement!.closest(".link-source-hidden, .link-source-syntax")
+      )
         text = walker.nextNode()!;
       range.setStart(text, i);
       range.setEnd(text, i + 1);
@@ -113,12 +116,17 @@ test.beforeEach(async ({ page }) => {
   await openDoc(page);
 });
 
-test("a click on each kind of link shows its Markdown, and leaving shows the link", async ({
+test("a click on each kind of link keeps it a link, and a double click shows its Markdown", async ({
   page,
 }) => {
   for (const [kind, label, markdown] of KINDS)
     await test.step(kind, async () => {
       await page.locator(`${editor} a`, { hasText: label }).click();
+      await expect(page.locator(source)).toHaveCount(0);
+      await expect(page.locator(`${editor} a`, { hasText: label })).toHaveCount(
+        1,
+      );
+      await page.locator(`${editor} a`, { hasText: label }).dblclick();
       await expect(page.locator(source)).toHaveText(markdown);
       await expect(line(page, markdown)).toHaveText(`A ${markdown}${AFTER}`);
       await leave(page);
@@ -180,6 +188,11 @@ function caretOffBy(page: Page, index: number) {
 }
 
 test("the caret is drawn where it is in a link's source", async ({ page }) => {
+  // A click puts the caret in the link; a key reveals the source, and a
+  // click inside the revealed source keeps it showing.
+  await page.locator(`${editor} a`, { hasText: "resource" }).click();
+  await press(page, "ArrowRight");
+  await expect(page.locator(source)).toHaveCount(1);
   await clickAfterChar(page, "resource", 2);
   await expect(page.locator(source)).toHaveCount(1);
   // After "[res".
@@ -228,7 +241,7 @@ test("looking at links leaves the document unchanged", async ({ page }) => {
 });
 
 test("Ctrl/Cmd+click opens a link shown as its Markdown", async ({ page }) => {
-  await page.locator(`${editor} a`, { hasText: "resource" }).click();
+  await page.locator(`${editor} a`, { hasText: "resource" }).dblclick();
   await expect(page.locator(source)).toHaveText("[resource](https://a.org/r)");
   await page.locator(source).click({ modifiers: ["ControlOrMeta"] });
   await expect

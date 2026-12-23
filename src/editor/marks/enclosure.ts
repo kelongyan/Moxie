@@ -245,9 +245,9 @@ export const enclosurePlugin = $prose(() => {
         return enclosureKey.getState(state);
       },
       handleDOMEvents: {
-        // A double click on a bold or italic word selects that word. The first
-        // press reveals the span's `**` and moves the text, so WebKit took the
-        // second press for the wrong place; the word under the first press is used.
+        // A double click on a bold or italic word selects that word. Once the
+        // source is showing, the second press can land on a delimiter or the
+        // next word, so the word under the first press is used.
         mousedown(view, event) {
           if (
             event.button !== 0 ||

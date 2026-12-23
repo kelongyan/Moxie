@@ -59,6 +59,7 @@ function buildTitle(
   folded: boolean,
   view: EditorView,
   getPos: () => number | undefined,
+  hidden: number,
 ) {
   const el = document.createElement("span");
   el.className = "md-alert-title";
@@ -85,8 +86,34 @@ function buildTitle(
     });
     el.append(fold);
   }
-  // Clicking the badge puts the cursor on the hidden marker, revealing it.
+  // Clicking the badge keeps the callout drawn and puts the caret at the
+  // start of its body; a double click puts it on the hidden marker line,
+  // revealing that line to edit.
   el.addEventListener("mousedown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    // A folded callout's body is not on screen: leave the caret where it is
+    // rather than putting it into text the reader can't see.
+    if (folded) {
+      view.focus();
+      return;
+    }
+    const widgetPos = getPos();
+    if (typeof widgetPos !== "number") return;
+    const tr = view.state.tr.setSelection(
+      TextSelection.create(view.state.doc, widgetPos + hidden),
+    );
+    tr.setMeta("pointer", true);
+    view.dispatch(tr);
+    view.focus();
+  });
+  el.addEventListener("dblclick", (event) => {
+    if (event.button !== 0) return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest(".md-alert-fold")
+    )
+      return;
     event.preventDefault();
     const widgetPos = getPos();
     if (typeof widgetPos !== "number") return;
@@ -243,7 +270,8 @@ function decorateAlert(
   decorations.push(
     Decoration.widget(
       markerFrom,
-      (view, getPos) => buildTitle(callout, heading, folded, view, getPos),
+      (view, getPos) =>
+        buildTitle(callout, heading, folded, view, getPos, hidden),
       { side: -1 },
     ),
   );

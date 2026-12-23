@@ -42,16 +42,31 @@ describe(":shortcode: emoji", () => {
     expect(shown(t)).toEqual(["😄", "🎉"]);
   });
 
-  it("shows a shortcode's source when its emoji is clicked", async () => {
+  it("keeps an emoji drawn on a click and shows its source on a double click", async () => {
     const t = await openView("a :smile: b");
     t.select(1);
     // jsdom has no layout, which ProseMirror's own mouse handling reads.
     if (!("elementFromPoint" in document))
       Object.assign(document, { elementFromPoint: () => null });
-    const emoji = t.view.dom.querySelector(".md-emoji")!;
-    emoji.dispatchEvent(
-      new MouseEvent("mousedown", { bubbles: true, cancelable: true }),
+    const emoji = () => t.view.dom.querySelector(".md-emoji")!;
+    emoji().dispatchEvent(
+      new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+        detail: 1,
+      }),
     );
+    window.dispatchEvent(new MouseEvent("mouseup"));
+    expect(shown(t)).toEqual(["😄"]);
+    expect(t.caretLine()).toBe("a :smile:| b");
+    emoji().dispatchEvent(
+      new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+        detail: 2,
+      }),
+    );
+    window.dispatchEvent(new MouseEvent("mouseup"));
     expect(shown(t)).toEqual([]);
     expect(t.caretLine()).toBe("a :|smile: b");
   });

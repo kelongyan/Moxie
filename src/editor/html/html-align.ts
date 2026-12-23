@@ -1,7 +1,8 @@
-import { Plugin, PluginKey, type Selection } from "@milkdown/kit/prose/state";
+import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
+import { revealMoved, revealSelection } from "../pointer-hold";
 
 /**
  * Markdown between an aligning tag on a line of its own and its closing tag
@@ -68,7 +69,10 @@ export function alignedBlocks(
   return out;
 }
 
-function draw(doc: ProseNode, selection: Selection): DecorationSet {
+function draw(
+  doc: ProseNode,
+  selection: { from: number; to: number },
+): DecorationSet {
   const tags: { from: number; to: number }[] = [];
   const blocks = alignedBlocks(doc, tags).map(({ from, to, align }) =>
     Decoration.node(from, to, { class: `html-align-${align}` }),
@@ -88,10 +92,10 @@ export const htmlAlignPlugin = $prose(
     new Plugin<DecorationSet>({
       key,
       state: {
-        init: (_config, state) => draw(state.doc, state.selection),
-        apply: (tr, prev, _old, state) =>
-          tr.docChanged || tr.selectionSet
-            ? draw(state.doc, state.selection)
+        init: (_config, state) => draw(state.doc, revealSelection(state)),
+        apply: (tr, prev, oldState, state) =>
+          tr.docChanged || revealMoved(oldState, state)
+            ? draw(state.doc, revealSelection(state))
             : prev,
       },
       props: {

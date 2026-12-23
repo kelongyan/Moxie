@@ -101,7 +101,9 @@ export function clickOutsideBrackets(
     !cursorTouches(oldState.selection, $from.before(), $from.after());
   const outside = outsideBrackets($from, hidden);
   if (outside === null) return null;
-  return state.tr.setSelection(TextSelection.create(state.doc, outside));
+  return state.tr
+    .setSelection(TextSelection.create(state.doc, outside))
+    .setMeta("pointer", true);
 }
 
 const onKey: Record<string, Command> = {

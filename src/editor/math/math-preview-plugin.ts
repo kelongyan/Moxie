@@ -129,7 +129,14 @@ function decorateMath(
           el.innerHTML = mathSourceHtml(source);
           drawWhenVisible(el, view.dom, draw);
         }
-        caretToSourceOnClick(el, view, getPos);
+        // A click keeps the formula drawn, the caret after it; a double
+        // click opens its source to edit.
+        caretToSourceOnClick(el, view, getPos, (event) => {
+          const mouse = event as MouseEvent;
+          return (
+            mouse.shiftKey || mouse.altKey || mouse.ctrlKey || mouse.metaKey
+          );
+        });
         return el;
       },
       // Keyed by the source, so the rendered element survives transactions and is
