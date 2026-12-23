@@ -64,7 +64,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       async ({ page }) => {
         await openApp(page, { animations: true });
         await page.locator(".window-bar-more").click();
-        const menu = page.locator(".more-menu-list");
+        const menu = page.locator(".app-menu > .app-menu-list");
         await expect(menu).toBeVisible();
         await settled(menu);
         await expect(menu).toHaveCSS("opacity", "1");
@@ -306,8 +306,14 @@ test.describe("reduced motion", () => {
         ),
       ).toBe("0px");
 
+      // Open once so the lazy menu module is loaded before timing its motion.
+      await page.locator(".window-bar-more").click();
+      await expect(page.locator(".app-menu > .app-menu-list")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".app-menu")).toHaveCount(0);
+
       // A menu fades in where it rests: no frame of its entrance is scaled.
-      const sampling = sampleTransforms(page, ".more-menu-list");
+      const sampling = sampleTransforms(page, ".app-menu > .app-menu-list");
       await page.locator(".window-bar-more").click();
       const menuFrames = await sampling;
       expect(menuFrames.length).toBeGreaterThan(0);
@@ -329,8 +335,12 @@ test.describe("reduced motion", () => {
     async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await openApp(page, { animations: true });
-      const sampling = sampleTransforms(page, ".app-menu-list");
-      await page.locator(".window-menu-button").click();
+      await page.locator(".window-bar-more").click();
+      await expect(page.locator(".app-menu > .app-menu-list")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".app-menu")).toHaveCount(0);
+      const sampling = sampleTransforms(page, ".app-menu > .app-menu-list");
+      await page.locator(".window-bar-more").click();
       const frames = await sampling;
       expect(frames.some((t) => !IDENTITY.has(t))).toBe(true);
     },

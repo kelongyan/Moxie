@@ -1033,11 +1033,6 @@ Both are sent; where they disagree, the project's win.
   chatCollapseInline: "Collapse answer",
   chatNewConversation: "New conversation",
   appMenu: "Menu",
-  moreGroupCreate: "New and open",
-  moreGroupSave: "Save and export",
-  moreGroupEdit: "Edit",
-  moreGroupApp: "App",
-  moreGroupLayout: "Window layout",
   // The app menu. The menu ids are the contract; these are only labels.
   menuFile: "File",
   menuEdit: "Edit",

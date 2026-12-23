@@ -2,61 +2,64 @@ import { expect, test } from "@playwright/test";
 import { emit, mockInvoke, openApp, pasteMarkdown } from "./helpers";
 
 /**
- * The window bar's menu: one card of grouped commands, submenus opening
- * inline under their row.
+ * The window bar's app menu: a compact Textus-style cascade. Top-level menus
+ * stay in the first column and their submenus open beside the row.
  */
 
-test("shows every group in one card and opens submenus inline", async ({
+test("opens a compact cascade from the window bar's start", async ({
   page,
 }) => {
   await openApp(page, { settings: { language: "en" } });
-  const more = page.locator(".window-bar-more");
-  // The button leads the row, left of the sidebar's toggle, on the same line.
-  const moreBox = await more.boundingBox();
+  const trigger = page.locator(".window-bar-more");
+  const triggerBox = await trigger.boundingBox();
   const toggleBox = await page
     .locator(".window-bar-sidebar-toggle")
     .boundingBox();
-  expect(moreBox).not.toBeNull();
+  expect(triggerBox).not.toBeNull();
   expect(toggleBox).not.toBeNull();
-  expect(moreBox!.x + moreBox!.width).toBeLessThanOrEqual(toggleBox!.x);
-  await more.click();
-  await expect(more).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator(".more-menu")).toBeVisible();
-  await expect(page.locator(".more-menu")).toHaveClass(/floating-surface/);
-  await expect(page.locator(".more-menu-input")).toHaveCount(0);
-  // The card hangs from the button, its left edge aligned with the button's.
-  await expect
-    .poll(async () => {
-      const box = await page.locator(".more-menu").boundingBox();
-      return box ? Math.abs(box.x - moreBox!.x) : Infinity;
-    })
-    .toBeLessThanOrEqual(1);
+  expect(triggerBox!.x + triggerBox!.width).toBeLessThanOrEqual(toggleBox!.x);
 
-  // The groups stand in the card itself, not behind another click.
-  await expect(page.locator(".app-menu-heading").first()).toHaveText(
-    "New and open",
-  );
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  const menu = page.locator(".app-menu");
+  const root = menu.locator(":scope > .app-menu-list");
+  await expect(root).toBeVisible();
+  await expect(root).toHaveClass(/floating-surface/);
+  await expect(page.locator(".more-menu, .more-menu-input")).toHaveCount(0);
+  await expect(root.locator(".app-menu-heading")).toHaveCount(0);
+
+  // Top-level entries stay in one compact column, not a wide command card.
+  for (const name of [/^File$/, /^Edit$/, /^Format$/, /^View$/, /^Settings/]) {
+    await expect(root.getByRole("menuitem", { name })).toBeVisible();
+  }
+  await expect(root.getByRole("menuitem", { name: /^Exit/ })).toBeVisible();
+  await expect(root.getByRole("menuitem", { name: /New Tab/ })).toHaveCount(0);
+  expect((await root.boundingBox())!.width).toBeLessThan(280);
+
+  // A top-level row opens its submenu beside the first column.
+  const file = root.getByRole("menuitem", { name: "File", exact: true });
+  await file.hover();
   await expect(page.getByRole("menuitem", { name: /New Tab/ })).toBeVisible();
+  const rootBox = (await root.boundingBox())!;
+  const flyout = page.locator(".app-menu-flyout");
+  await expect(flyout).toHaveCount(1);
+  const flyoutBox = (await flyout.boundingBox())!;
+  expect(flyoutBox.x).toBeGreaterThanOrEqual(rootBox.x + rootBox.width - 1);
 
-  // A submenu opens in place under its row, and closes again.
-  const format = page.getByRole("menuitem", { name: "Format" });
-  await expect(format).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("menuitem", { name: "Heading 1" })).toHaveCount(
-    0,
-  );
-  await format.click();
-  await expect(format).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("menuitem", { name: "Heading 1" })).toBeVisible();
-  await format.click();
-  await expect(page.getByRole("menuitem", { name: "Heading 1" })).toHaveCount(
-    0,
-  );
+  // Moving along the first column swaps the flyout instead of stacking cards.
+  await root.getByRole("menuitem", { name: "Format", exact: true }).hover();
+  await expect(page.getByRole("menuitem", { name: /Heading 1/ })).toBeVisible();
+  await expect(flyout).toHaveCount(1);
 
-  // A row runs as any menu row does: View › Sidebar asks the backend.
+  // A row in a flyout runs as any menu row does: View › Sidebar asks the
+  // backend and closes the menu.
   await mockInvoke(page, { trigger_menu_item: null });
-  await page.getByRole("menuitemcheckbox", { name: "Sidebar" }).click();
-  await expect(page.locator(".more-menu")).toHaveCount(0);
-  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await root.getByRole("menuitem", { name: "View", exact: true }).hover();
+  const sidebar = page.getByRole("menuitemcheckbox", { name: "Sidebar" });
+  await expect(sidebar).toBeVisible();
+  await sidebar.click();
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
   const asked = await page.evaluate(
     () =>
       (window as unknown as { __devInvokeCalls?: { cmd: string }[] })
@@ -67,23 +70,43 @@ test("shows every group in one card and opens submenus inline", async ({
   );
 });
 
-test("the arrow keys walk the rows and Enter runs one", async ({ page }) => {
+test("the arrow keys walk the cascade, and Escape closes one level at a time", async ({
+  page,
+}) => {
   await openApp(page, { settings: { language: "en" } });
   const tabs = page.locator(".tab-pill");
   const before = await tabs.count();
+  const trigger = page.locator(".window-bar-more");
 
-  const more = page.locator(".window-bar-more");
-  await more.click();
-  await expect(page.locator(".more-menu-list")).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  const first = page.locator(".more-menu-item").first();
-  await expect(first).toHaveAttribute("data-active", "true");
-  await expect(first).toContainText("New Tab");
+  await trigger.focus();
   await page.keyboard.press("Enter");
+  const root = page.locator(".app-menu > .app-menu-list");
+  const file = root.getByRole("menuitem", { name: "File", exact: true });
+  await expect(file).toBeFocused();
 
-  await expect(page.locator(".more-menu")).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  const newTab = page.getByRole("menuitem", { name: /New Tab/ });
+  await expect(newTab).toBeFocused();
+
+  // Escape folds the submenu first and keeps the cascade open.
+  await page.keyboard.press("Escape");
+  await expect(file).toBeFocused();
+  await expect(page.locator(".app-menu-flyout")).toHaveCount(0);
+  await expect(root).toBeVisible();
+
+  // A second Escape closes the menu and restores the trigger.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
+  // Enter runs the focused command.
+  await trigger.click();
+  await expect(file).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(newTab).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(tabs).toHaveCount(before + 1);
-  await expect(more).toBeFocused();
+  await expect(trigger).toBeFocused();
 });
 
 test("Edit › Undo and Redo take back a paste, from the menu and from the macOS menu", async ({
@@ -91,14 +114,17 @@ test("Edit › Undo and Redo take back a paste, from the menu and from the macOS
 }) => {
   await openApp(page, { settings: { language: "en" } });
   const doc = page.locator('[data-active-tab="true"] .ProseMirror');
+  const trigger = page.locator(".window-bar-more");
   await pasteMarkdown(page, "Pasted words");
   await expect(doc).toContainText("Pasted words");
 
-  await page.locator(".window-bar-more").click();
+  await trigger.click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   await page.getByRole("menuitem", { name: /Undo/ }).click();
   await expect(doc).not.toContainText("Pasted");
 
-  await page.locator(".window-bar-more").click();
+  await trigger.click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   await page.getByRole("menuitem", { name: /Redo/ }).click();
   await expect(doc).toContainText("Pasted words");
 

@@ -61,7 +61,8 @@ test("File › Close Window in the app-drawn menu closes this window (#345)", as
     trigger_menu_item: null,
   });
   await page.locator(".window-bar-more").click();
-  // It is in the group that opens and closes windows, shown in place.
+  // It sits in File, with the other commands that open and close windows.
+  await page.getByRole("menuitem", { name: "File", exact: true }).click();
   await page.getByRole("menuitem", { name: "Close Window" }).click();
   const asked = await page.evaluate(() =>
     (

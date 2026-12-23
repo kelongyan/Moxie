@@ -5,7 +5,7 @@ import { MenuIcon } from "../ui/icons";
 import { Tooltip } from "../ui/Tooltip";
 import { useCloseOnOutsideClick } from "../utils/hooks/useCloseOnOutsideClick";
 import { Presence } from "../ui/usePresence";
-import { MoreMenu } from "./menu/more-menu-lazy";
+import { AppMenu } from "./menu/app-menu-lazy";
 import type { MenuChecks } from "./menu/app-menu-model";
 
 /** The space between the window bar and the menu it opens. */
@@ -23,7 +23,8 @@ function barBottom(): number {
 /**
  * The app's commands, behind the first button of the row: left of the
  * sidebar's toggle, where the window bar starts. The card hangs under the
- * button, its left edge aligned with the button's.
+ * button, its left edge aligned with the button's; its top-level menus open
+ * their submenus beside the row that names them.
  */
 export function WindowMenuButton({ checks }: { checks?: MenuChecks }) {
   const { t } = useSettings();
@@ -73,7 +74,7 @@ export function WindowMenuButton({ checks }: { checks?: MenuChecks }) {
       <Presence show={more !== null} exitMs={120}>
         {more && (
           <Suspense fallback={null}>
-            <MoreMenu
+            <AppMenu
               x={more.x}
               y={more.y}
               onClose={closeMore}

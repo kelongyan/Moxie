@@ -97,7 +97,7 @@ test("Ctrl+2 makes a paragraph a heading 2 out of the box, as the Format menu sa
   await expect(editor(page).locator("h2")).toContainText("A line of text");
 
   await page.locator(".window-bar-more").click();
-  // The Format submenu opens inline under its row.
+  // The Format submenu opens beside its row.
   await page.getByRole("menuitem", { name: "Format" }).click();
   for (const level of [1, 2, 6])
     await expect(

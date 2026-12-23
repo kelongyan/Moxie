@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSettings } from "../../prefs/SettingsContext";
+import { scaledPx } from "../../ui/chrome-scale";
 import { readRecents } from "./recents";
 import { useViewportClamp } from "../../utils/hooks/useViewportClamp";
 import {
@@ -22,8 +23,10 @@ import { MenuList } from "./app-menu-list";
 import { trackingShown } from "../../ai/margin/track-changes-state";
 
 /**
- * The app-drawn menu the phone opens from its ☰ button: a flat list, with
- * labels from the app's i18n table. It fires the hidden native items by id.
+ * The app-drawn menu behind the ☰ button: a compact cascade on desktop,
+ * with each top-level menu opening beside its row, and the phone's flat
+ * list. Labels come from the app's i18n table; commands fire the native
+ * menu ids.
  */
 
 interface AppMenuProps {
@@ -39,7 +42,7 @@ interface AppMenuProps {
 export function AppMenu({ x, y, onClose, checks }: AppMenuProps) {
   const { t, settings } = useSettings();
   const ref = useRef<HTMLDivElement>(null);
-  const pos = useViewportClamp(ref, x, y);
+  const pos = useViewportClamp(ref, x, y, { margin: scaledPx(8) });
   const phone = usePhoneLayout();
   const presence = usePresenceProps(ref);
 

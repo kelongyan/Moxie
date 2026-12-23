@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { scaledPx } from "../../ui/chrome-scale";
 import { useMenuAim } from "../../ui/menu-aim";
 import { CheckIcon, ChevronIcon } from "../../ui/icons";
 import { formatCombo } from "../../utils/shortcuts";
@@ -8,22 +9,9 @@ import type { MenuEntry, MenuNode } from "./app-menu-model";
 import "./app-menu.css";
 
 /**
- * The menu's list and rows: a panel of rows, each of which may open a
- * flyout beside it. Shared by the app menu (the native menu bar's stand-in)
- * and the window bar's overflow menu, so both look and behave alike.
+ * The app menu's list and rows: one compact column, each row with a submenu
+ * opening a flyout beside it, as in Textus.
  */
-
-/**
- * A row with the group it belongs to. The overflow menu names its groups;
- * the app menu does not, so it leaves this out.
- */
-export type GroupedEntry = MenuEntry & { group?: string };
-
-/** The group a row names, if it names one. */
-function groupOf(node: MenuNode): string | undefined {
-  if (node === "separator") return undefined;
-  return (node as GroupedEntry).group;
-}
 
 /** For the flyouts' timing, read in event handlers only. */
 const clock = () => performance.now();
@@ -49,7 +37,6 @@ export function MenuList({
   autoFocus = false,
   inline = false,
   nested = false,
-  className,
 }: {
   items: MenuNode[];
   /** Submenus open in place under their row, as on iOS, not beside it. */
@@ -61,8 +48,6 @@ export function MenuList({
   /** Close just this submenu and hand focus back to the row it hangs off. */
   onLeave?: () => void;
   autoFocus?: boolean;
-  /** The list's own class, for a panel of its own look. */
-  className?: string;
 }) {
   // One open flyout per level, by row index.
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -90,12 +75,23 @@ export function MenuList({
 
   useEffect(() => {
     if (!autoFocus) return;
-    // A flyout is hidden for a frame while it measures, and a hidden element
-    // can't take focus, so wait two frames.
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => focusItem(listRef.current, 0));
-    });
-    return () => cancelAnimationFrame(frame);
+    let frame = 0;
+    let tries = 0;
+    const focusWhenVisible = () => {
+      const list = listRef.current;
+      if (!list) return;
+      // A flyout is hidden until its layout effect has measured it, and a
+      // hidden element can't take focus.
+      if (getComputedStyle(list).visibility === "hidden") {
+        if (++tries < 12) frame = requestAnimationFrame(focusWhenVisible);
+        return;
+      }
+      focusItem(list, 0);
+    };
+    frame = requestAnimationFrame(focusWhenVisible);
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, [autoFocus]);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
@@ -115,6 +111,10 @@ export function MenuList({
       e.preventDefault();
       e.stopPropagation();
       onLeave();
+    } else if (e.key === "Escape" && onLeave) {
+      e.preventDefault();
+      e.stopPropagation();
+      onLeave();
     }
   }
 
@@ -124,61 +124,41 @@ export function MenuList({
     (item) => item !== "separator" && item.checked !== undefined,
   );
 
-  // The group the last row named, so a heading is drawn only when the
-  // group changes.
-  let lastGroup: string | undefined;
-
   return (
     <div
       ref={listRef}
-      className={`app-menu-list${nested ? "" : " floating-surface"}${
-        className ? ` ${className}` : ""
-      }`}
+      className={`app-menu-list${nested ? "" : " floating-surface"}`}
       role="menu"
       onKeyDown={onKeyDown}
       onMouseMove={aim.move}
     >
-      {items.map((item, i) => {
-        // A row that names its group gets the group's heading above it, the
-        // first time the group appears.
-        const group = groupOf(item);
-        const heading =
-          group && group !== lastGroup ? (
-            <div key={`h${i}`} className="app-menu-heading">
-              {group}
-            </div>
-          ) : null;
-        if (group) lastGroup = group;
-        if (item === "separator")
-          return (
-            <div key={i} className="app-menu-separator" role="separator" />
-          );
-        return (
-          <Fragment key={i}>
-            {heading}
-            <MenuRow
-              item={item}
-              checkColumn={checkColumn}
-              open={openIndex === i}
-              instantFlyout={instantFlyout}
-              inline={inline}
-              // Hovering a row with no submenu closes the open one.
-              onHover={() => aim.hover(item.submenu ? i : null)}
-              onEnterFlyout={aim.hold}
-              // The keyboard's choice; a hover still pending doesn't undo it.
-              onOpenSubmenu={() => {
-                aim.hold();
-                showFlyout(i);
-              }}
-              onCloseSubmenu={() => {
-                aim.hold();
-                showFlyout(null);
-              }}
-              onDismiss={onDismiss}
-            />
-          </Fragment>
-        );
-      })}
+      {items.map((item, i) =>
+        item === "separator" ? (
+          <div key={i} className="app-menu-separator" role="separator" />
+        ) : (
+          <MenuRow
+            key={i}
+            item={item}
+            checkColumn={checkColumn}
+            open={openIndex === i}
+            instantFlyout={instantFlyout}
+            inline={inline}
+            // Hovering a row with no submenu closes the open one.
+            onHover={() => aim.hover(item.submenu ? i : null)}
+            onEnterFlyout={aim.hold}
+            // The keyboard's choice; a hover still pending doesn't undo it.
+            onOpenSubmenu={() => {
+              aim.hold();
+              showFlyout(i);
+            }}
+            onCloseSubmenu={() => {
+              aim.hold();
+              showFlyout(null);
+            }}
+            onDismiss={onDismiss}
+          />
+        ),
+      )}
     </div>
   );
 }
@@ -224,8 +204,8 @@ function MenuRow({
       return;
     }
     if (!item.action) return;
-    runMenuAction(item.action);
     onDismiss();
+    runMenuAction(item.action);
   }
 
   return (
@@ -318,26 +298,38 @@ function Flyout({
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const panel = ref.current;
     const row = anchor.current;
     if (!panel || !row) return;
-    const rowBox = row.getBoundingClientRect();
-    const panelBox = panel.getBoundingClientRect();
-    const margin = 6;
+    const place = () => {
+      const rowBox = row.getBoundingClientRect();
+      const panelBox = panel.getBoundingClientRect();
+      const margin = scaledPx(6);
 
-    // Beside the list, a small gap from its edge, never over it.
-    const list = (row.closest(".app-menu-list") ?? row).getBoundingClientRect();
-    const gap = 4;
-    let left = list.right + gap;
-    if (left + panelBox.width > window.innerWidth - margin) {
-      left = Math.max(margin, list.left - gap - panelBox.width);
-    }
-    let top = rowBox.top - 5;
-    if (top + panelBox.height > window.innerHeight - margin) {
-      top = Math.max(margin, window.innerHeight - margin - panelBox.height);
-    }
-    setPos({ left, top });
+      // Beside the list, a small gap from its edge, never over it.
+      const list = (
+        row.closest(".app-menu-list") ?? row
+      ).getBoundingClientRect();
+      const gap = scaledPx(4);
+      let left = list.right + gap;
+      if (left + panelBox.width > window.innerWidth - margin) {
+        left = Math.max(margin, list.left - gap - panelBox.width);
+      }
+      let top = rowBox.top - scaledPx(5);
+      if (top + panelBox.height > window.innerHeight - margin) {
+        top = Math.max(margin, window.innerHeight - margin - panelBox.height);
+      }
+      setPos({ left, top });
+    };
+    place();
+    const list = row.closest(".app-menu-list");
+    list?.addEventListener("scroll", place);
+    window.addEventListener("resize", place);
+    return () => {
+      list?.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
   }, [anchor, children]);
 
   // On <body>, as the menu is: inside a submenu's panel, which moves as it

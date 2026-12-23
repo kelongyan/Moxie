@@ -117,7 +117,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await scan(page, `editor ${colorScheme}`);
 
       await page.locator(".window-bar-more").click();
-      await expect(page.locator(".more-menu-list")).toBeVisible();
+      await expect(page.locator(".app-menu > .app-menu-list")).toBeVisible();
       await scan(page, `app menu ${colorScheme}`);
       await page.keyboard.press("Escape");
 
