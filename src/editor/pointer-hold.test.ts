@@ -43,15 +43,134 @@ function press(t: TestView) {
 const release = (event: Event = new MouseEvent("mouseup")) =>
   window.dispatchEvent(event);
 
-it("a span's ** waits while the mouse button is held", async () => {
+it("a span's ** stays hidden while and after a drag selection", async () => {
   const t = await openView("# Title\n\nSome **bold** words.");
+  const from = t.caretAt("Title", 2);
+  const to = t.caretAt("bold", 2);
   t.caretAtEnd();
   press(t);
   // Where a drag takes the selection: from the bold word up into the heading.
-  t.select(t.caretAt("bold", 2), t.caretAt("Title", 2));
+  t.view.dispatch(
+    t.view.state.tr
+      .setSelection(TextSelection.create(t.view.state.doc, to, from))
+      .setMeta("pointer", true),
+  );
   expect(marks(t)).toEqual([]);
   release();
+  expect(marks(t)).toEqual([]);
+});
+
+it("a drag across bold, code and a link reveals nothing when released", async () => {
+  const t = await openView(
+    "One **bold** word.\n\nRun `code` here.\n\nA [link](https://a.com) end.",
+  );
+  const boldStart = t.caretAt("bold", 0);
+  const linkEnd = t.caretAt("link", 4);
+  const codeMid = t.caretAt("code", 1);
+  t.caretAtEnd();
+  press(t);
+  t.view.dispatch(
+    t.view.state.tr
+      .setSelection(
+        TextSelection.create(t.view.state.doc, codeMid, codeMid + 2),
+      )
+      .setMeta("pointer", true),
+  );
+  t.view.dispatch(
+    t.view.state.tr
+      .setSelection(TextSelection.create(t.view.state.doc, boldStart, linkEnd))
+      .setMeta("pointer", true),
+  );
+  release();
+  expect(marks(t)).toEqual([]);
+  expect(t.view.dom.querySelector(".link-source")).toBeNull();
+  expect(t.view.dom.querySelectorAll(".wikilink-source-hidden").length).toBe(0);
+  // An edit after a mouse selection still reveals the source for editing.
+  t.type("X");
+  expect(marks(t).length).toBeGreaterThan(0);
+  expect(t.markdown()).toContain("X");
+});
+
+it("keyboard or programmatic selection and a link's double click still reveal source", async () => {
+  const t = await openView("Some **bold** and [link](https://a.com) here.");
+  const boldMid = t.caretAt("bold", 2);
+  const boldStart = t.caretAt("bold", 0);
+  const linkMid = t.caretAt("link", 1);
+  const linkFrom = t.caretAt("link", 0);
+  t.caretAtEnd();
+  clickAt(t, boldMid);
+  expect(marks(t)).toEqual([]);
+  t.view.dispatch(
+    t.view.state.tr.setSelection(
+      TextSelection.create(t.view.state.doc, boldStart, boldStart + 2),
+    ),
+  );
   expect(marks(t)).toEqual(["**", "**"]);
+  clickAt(t, linkMid);
+  expect(t.view.dom.querySelector(".link-source")).toBeNull();
+  t.view.dom.dispatchEvent(
+    new MouseEvent("mousedown", { bubbles: true, detail: 2 }),
+  );
+  release();
+  t.view.dispatch(
+    t.view.state.tr
+      .setSelection(
+        TextSelection.create(t.view.state.doc, linkFrom, linkFrom + 4),
+      )
+      .setMeta("pointer", true),
+  );
+  expect(t.view.dom.querySelector(".link-source")).not.toBeNull();
+});
+
+it("a drag begun on plain text keeps bold hidden after release", async () => {
+  const t = await openView("Plain start, **bold words**, and `code` end.");
+  const plainStart = t.caretAt("Plain", 0);
+  const codeEnd = t.caretAt("code", 4);
+  t.caretAtEnd();
+  press(t);
+  t.view.dispatch(
+    t.view.state.tr
+      .setSelection(TextSelection.create(t.view.state.doc, plainStart, codeEnd))
+      .setMeta("pointer", true),
+  );
+  expect(marks(t)).toEqual([]);
+  release();
+  expect(marks(t)).toEqual([]);
+});
+
+it("a double click's pointer selection still shows the link's source", async () => {
+  const t = await openView("A [link](https://a.com) here.");
+  const linkStart = t.caretAt("link", 0);
+  t.caretAtEnd();
+  t.view.dom.dispatchEvent(
+    new MouseEvent("mousedown", { bubbles: true, detail: 1 }),
+  );
+  release();
+  t.view.dom.dispatchEvent(
+    new MouseEvent("mousedown", { bubbles: true, detail: 2 }),
+  );
+  // ProseMirror reads the browser's double-click word selection back after
+  // the button has already gone up.
+  release();
+  t.view.dispatch(
+    t.view.state.tr
+      .setSelection(
+        TextSelection.create(t.view.state.doc, linkStart, linkStart + 4),
+      )
+      .setMeta("pointer", true),
+  );
+  expect(t.view.dom.querySelector(".link-source")).not.toBeNull();
+  // The next single press goes back to quiet mouse behaviour.
+  press(t);
+  t.view.dispatch(
+    t.view.state.tr
+      .setSelection(
+        TextSelection.create(t.view.state.doc, linkStart, linkStart + 2),
+      )
+      .setMeta("pointer", true),
+  );
+  release();
+  expect(t.view.dom.querySelector(".link-source")).toBeNull();
 });
 
 it("the marks follow the caret at once again after the button is let go", async () => {

@@ -96,8 +96,8 @@ Moxie 做桌面自动化测试。交付前应在安装包里手工打开含原�
    显示源码；如果产品希望用悬停工具条提供显式“源码”按钮，可以在本次基础上再扩展。
 2. 重点检查 `fragmentWidget` 与 `caretToSourceOnClick` 的事件顺序，确保普通左键、
    右键、Alt/Ctrl/Meta 点击、内联 SVG 和 `<summary>` 行为不互相影响。
-3. 检查 `embedReveal` 的 `touches(pos + 1, to - 1)` 边界条件；当前选区跨越整个嵌入时
-   仍会显示源码，这是有意保留的选区行为。如果要求“选区也不显示源码”，需要另行调整。
+3. 检查 `embedReveal` 的 `touches(pos + 1, to - 1)` 边界条件；鼠标单击/拖选产生的选区
+   现已统一由 `pointer-hold` 的 `quiet` 闸门保持隐藏源码（双击或键盘选择仍显示）。
 4. 当前工作树还包含之前任务留下的未提交改动（标题标记、菜单重构、Markdown 文件图标等），
    不要把所有 diff 当成同一个修复提交。审核和提交时按文件拆分：
    - 本次图片单击修复：`src/editor/html/raw-html-preview-plugin.ts`、

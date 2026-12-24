@@ -183,10 +183,14 @@ export function caretToSourceOnClick(
   skip: (event: Event) => boolean = () => false,
   modifiersShowSource = false,
 ): void {
-  const place = (event: MouseEvent, double: boolean) => {
+  el.addEventListener("mousedown", (event) => {
     if (event.button !== 0 || skip(event)) return;
     const modifier = event.altKey || event.ctrlKey || event.metaKey;
-    const inside = double || (modifiersShowSource && modifier);
+    // Read the press's own detail rather than waiting for dblclick: the
+    // first click's selection change redraws the widget, and a mousedown
+    // right before the double click would otherwise move the caret back
+    // outside the source it just opened.
+    const inside = event.detail >= 2 || (modifiersShowSource && modifier);
     event.preventDefault();
     const widgetPos = getPos();
     if (typeof widgetPos !== "number") return;
@@ -196,7 +200,5 @@ export function caretToSourceOnClick(
     if (!inside) tr.setMeta("pointer", true);
     view.dispatch(tr);
     view.focus();
-  };
-  el.addEventListener("mousedown", (event) => place(event, false));
-  el.addEventListener("dblclick", (event) => place(event, true));
+  });
 }

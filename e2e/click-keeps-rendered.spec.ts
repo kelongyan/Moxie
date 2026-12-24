@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openApp, pasteMarkdown, sourceOf } from "./helpers";
+import { openApp, pasteMarkdown, selectionRead, sourceOf } from "./helpers";
 
 // A single click on rendered rich content keeps it rendered, as in
 // Typora's rich-text view; an explicit edit (typing, a double click, the
@@ -106,4 +106,56 @@ test("a diagram stays drawn on a click and shows its source on a double click", 
   await expect(preview).toHaveCount(0);
   await expect(page.locator(`${editor} .mermaid-source-hidden`)).toHaveCount(0);
   expect(await sourceOf(page)).toContain("graph TD");
+});
+
+test("a mouse drag over several lines keeps bold, code and link syntax hidden", async ({
+  page,
+}) => {
+  await open(
+    page,
+    [
+      "- 3. 对应影响句",
+      "  1. **推动文化创新发展**：能涵养社会文明新风，坚定文化自信。",
+      "  2. **促进文旅科技融合**：促进文化与科技、旅游深度融合。",
+      "  3. **警惕供给匮乏与过度商业化**：文化供给匮乏或过度商业化。",
+      "",
+      "Run `requirements.txt` with [docs](https://example.com).",
+    ].join("\n"),
+  );
+  await selectionRead(page);
+  const delimiters = page.locator(`${editor} .enclosure-delimiter`);
+  await expect(delimiters).toHaveCount(0);
+
+  const bolds = page.locator(`${editor} strong`);
+  await expect(bolds).toHaveCount(3);
+  const first = (await bolds.nth(0).boundingBox())!;
+  const third = (await bolds.nth(2).boundingBox())!;
+  await page.mouse.move(
+    first.x + first.width * 0.6,
+    first.y + first.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(third.x + third.width - 4, third.y + third.height / 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  await selectionRead(page);
+  await expect(delimiters).toHaveCount(0);
+  await expect(page.locator(`${editor} ol strong`)).toHaveCount(3);
+  await expect
+    .poll(() => page.evaluate(() => getSelection()?.toString() ?? ""))
+    .toContain("促进文旅科技融合");
+
+  // Dragging from plain text across inline code and a link keeps them drawn too.
+  const code = (await page.locator(`${editor} .md-code-span`).boundingBox())!;
+  const start = (await page.locator(`${editor} p`).last().boundingBox())!;
+  await page.mouse.move(start.x + 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(code.x + code.width, code.y + code.height / 2, {
+    steps: 6,
+  });
+  await page.mouse.up();
+  await selectionRead(page);
+  await expect(delimiters).toHaveCount(0);
+  await expect(page.locator(`${editor} .link-source`)).toHaveCount(0);
 });

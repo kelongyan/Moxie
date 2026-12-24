@@ -16,10 +16,11 @@ interface Held {
 
 /**
  * What `revealSelection` reads. A plain click on rendered content only moves
- * the caret: `quiet` keeps hidden syntax hidden until the user actually
- * edits (types, selects a range, moves with the keyboard, or asks for the
- * source with a double click). While a button is held, `held` keeps what
- * the press started on, so a drag doesn't redraw marks under the pointer.
+ * the caret, and a mouse drag (or Shift-click) only selects rendered text:
+ * `quiet` keeps hidden syntax hidden through both until the user actually
+ * edits (types, moves with the keyboard, or asks for the source with a
+ * double click). While a button is held, `held` keeps what the press
+ * started on, so a drag doesn't redraw marks under the pointer.
  */
 interface RevealGate {
   held: Held | null;
@@ -142,93 +143,103 @@ function clicked(view: EditorView): boolean {
   return input?.lastSelectionOrigin === "pointer";
 }
 
-export const pointerHoldPlugin = $prose(
-  () =>
-    new Plugin<RevealGate>({
-      key: pointerHoldKey,
-      state: {
-        init: () => ({ held: null, quiet: false }),
-        apply(tr, prev, oldState, newState) {
-          const set = tr.getMeta(pointerHoldKey) as Held | null | undefined;
-          let held = set !== undefined ? set : prev.held;
-          if (set === undefined && held && tr.docChanged)
-            held = {
-              ...held,
-              from: tr.mapping.map(held.from),
-              to: tr.mapping.map(held.to),
-            };
-          let quiet = prev.quiet;
-          // A composition's DOM updates move the caret too; revealing
-          // delimiters mid-composition would shift the text under the IME.
-          if (tr.selectionSet && !tr.getMeta("composition")) {
-            const pointer = !!tr.getMeta("pointer");
-            quiet =
-              pointer && newState.selection.empty
-                ? !(!prev.quiet && pointerKeepsSource(oldState, newState))
-                : false;
-          } else if (
-            tr.steps.length > 0 &&
-            !tr.getMeta("composition") &&
-            transactionSource(tr) === "user"
-          ) {
-            // Typing can leave the selection where it was: a DOM change
-            // that reports no new selection is still an edit.
-            quiet = false;
-          }
-          return held === prev.held && quiet === prev.quiet
-            ? prev
-            : { held, quiet };
+export const pointerHoldPlugin = $prose(() => {
+  // MouseEvent.detail of the press a pointer selection belongs to: 1 for a
+  // click or drag, 2 or more for a double/triple click's word or line. Kept
+  // per editor view so split panes never share a press.
+  let pressDetail = 1;
+  return new Plugin<RevealGate>({
+    key: pointerHoldKey,
+    state: {
+      init: () => ({ held: null, quiet: false }),
+      apply(tr, prev, oldState, newState) {
+        const set = tr.getMeta(pointerHoldKey) as Held | null | undefined;
+        let held = set !== undefined ? set : prev.held;
+        if (set === undefined && held && tr.docChanged)
+          held = {
+            ...held,
+            from: tr.mapping.map(held.from),
+            to: tr.mapping.map(held.to),
+          };
+        let quiet = prev.quiet;
+        // A composition's DOM updates move the caret too; revealing
+        // delimiters mid-composition would shift the text under the IME.
+        if (tr.selectionSet && !tr.getMeta("composition")) {
+          const pointer = !!tr.getMeta("pointer");
+          if (!pointer || pressDetail >= 2) quiet = false;
+          else if (newState.selection.empty)
+            quiet = !(!prev.quiet && pointerKeepsSource(oldState, newState));
+          else quiet = true;
+        } else if (
+          tr.steps.length > 0 &&
+          !tr.getMeta("composition") &&
+          transactionSource(tr) === "user"
+        ) {
+          // Typing can leave the selection where it was: a DOM change
+          // that reports no new selection is still an edit.
+          quiet = false;
+        }
+        return held === prev.held && quiet === prev.quiet
+          ? prev
+          : { held, quiet };
+      },
+    },
+    view(view) {
+      const page = view.dom.closest<HTMLElement>(".editor-scroll") ?? view.dom;
+      const listen = (on: boolean) => {
+        const method = on ? "addEventListener" : "removeEventListener";
+        for (const type of RELEASES) window[method](type, release, true);
+      };
+      const release = (event: Event) => {
+        if (stillHeld(event)) return;
+        listen(false);
+        if (!view.isDestroyed && pointerHoldKey.getState(view.state))
+          view.dispatch(view.state.tr.setMeta(pointerHoldKey, null));
+      };
+      const press = (event: MouseEvent) => {
+        pressDetail = event.button === 0 ? event.detail || 1 : 1;
+        if (event.button !== 0) return;
+        const { from, to } = view.state.selection;
+        const quiet = pointerHoldKey.getState(view.state)?.quiet ?? false;
+        view.dispatch(
+          view.state.tr.setMeta(pointerHoldKey, {
+            from,
+            to,
+            shows: !quiet,
+          }),
+        );
+        listen(true);
+      };
+      const resetPressDetail = () => {
+        pressDetail = 1;
+      };
+      window.addEventListener("keydown", resetPressDetail, true);
+      window.addEventListener("blur", resetPressDetail);
+      // Captured, so the button is held before anything moves the
+      // selection.
+      page.addEventListener("mousedown", press, true);
+      return {
+        // A click only moved the caret, and what shows as source moved
+        // with it: the text shifted under the caret. Not for keys, whose
+        // Up and Down keep their column through the browser's own caret.
+        update(view, prev) {
+          if (
+            clicked(view) &&
+            view.state.doc === prev.doc &&
+            view.state.selection.empty &&
+            !view.composing &&
+            view.hasFocus() &&
+            revealMoved(prev, view.state)
+          )
+            redrawCaret();
         },
-      },
-      view(view) {
-        const page =
-          view.dom.closest<HTMLElement>(".editor-scroll") ?? view.dom;
-        const listen = (on: boolean) => {
-          const method = on ? "addEventListener" : "removeEventListener";
-          for (const type of RELEASES) window[method](type, release, true);
-        };
-        const release = (event: Event) => {
-          if (stillHeld(event)) return;
+        destroy() {
           listen(false);
-          if (!view.isDestroyed && pointerHoldKey.getState(view.state))
-            view.dispatch(view.state.tr.setMeta(pointerHoldKey, null));
-        };
-        const press = (event: MouseEvent) => {
-          if (event.button !== 0) return;
-          const { from, to } = view.state.selection;
-          const quiet = pointerHoldKey.getState(view.state)?.quiet ?? false;
-          view.dispatch(
-            view.state.tr.setMeta(pointerHoldKey, {
-              from,
-              to,
-              shows: !quiet,
-            }),
-          );
-          listen(true);
-        };
-        // Captured, so the button is held before anything moves the
-        // selection.
-        page.addEventListener("mousedown", press, true);
-        return {
-          // A click only moved the caret, and what shows as source moved
-          // with it: the text shifted under the caret. Not for keys, whose
-          // Up and Down keep their column through the browser's own caret.
-          update(view, prev) {
-            if (
-              clicked(view) &&
-              view.state.doc === prev.doc &&
-              view.state.selection.empty &&
-              !view.composing &&
-              view.hasFocus() &&
-              revealMoved(prev, view.state)
-            )
-              redrawCaret();
-          },
-          destroy() {
-            listen(false);
-            page.removeEventListener("mousedown", press, true);
-          },
-        };
-      },
-    }),
-);
+          window.removeEventListener("keydown", resetPressDetail, true);
+          window.removeEventListener("blur", resetPressDetail);
+          page.removeEventListener("mousedown", press, true);
+        },
+      };
+    },
+  });
+});
