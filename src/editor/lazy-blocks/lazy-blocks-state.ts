@@ -12,6 +12,9 @@ import {
   type EditorView,
 } from "@milkdown/kit/prose/view";
 import { drawsLazily, keepsDrawingLazily } from "../large-doc";
+import { topLevelIndex, topLevelStarts } from "../top-level-blocks";
+
+export { topLevelIndex, topLevelStarts };
 
 // Which top-level blocks of a long document are drawn. The document itself
 // is always whole - saving, find, the outline and undo read it - but only
@@ -79,36 +82,6 @@ export function isBlockDrawn(
   node: ProseNode,
 ): boolean {
   return isDrawnAt(state.drawn, from, node);
-}
-
-/** The starts of a document's top-level blocks, built the first time a
- *  document is asked about (every edit makes a new one): finding a block by
- *  position is then a binary search, not ProseMirror's walk over them. */
-const startsOf = new WeakMap<ProseNode, number[]>();
-
-export function topLevelStarts(doc: ProseNode): number[] {
-  let starts = startsOf.get(doc);
-  if (!starts) {
-    const built: number[] = [];
-    doc.forEach((_node, pos) => built.push(pos));
-    startsOf.set(doc, built);
-    starts = built;
-  }
-  return starts;
-}
-
-/** The index of the top-level block holding `pos` (the last one starting
- *  at or before it). */
-export function topLevelIndex(doc: ProseNode, pos: number): number {
-  const starts = topLevelStarts(doc);
-  let low = 0;
-  let high = starts.length - 1;
-  while (low < high) {
-    const mid = (low + high + 1) >> 1;
-    if (starts[mid] <= pos) low = mid;
-    else high = mid - 1;
-  }
-  return low;
 }
 
 function topLevelBlock(doc: ProseNode, pos: number) {

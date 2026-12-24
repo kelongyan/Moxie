@@ -8,8 +8,8 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import {
   changedRanges,
-  drawnFor,
   redrawBlocks,
+  replaceDrawn,
   touchedBlocks,
 } from "./changed-ranges";
 import { cursorTouches } from "./marks/enclosure";
@@ -140,16 +140,20 @@ export function redrawReveal(
     reveal.match,
     (n, p) => reveal.decorate(n, p, touches),
   );
-  const stale: Decoration[] = [];
-  for (const [from, to] of blocks)
-    for (const range of mapped.touched.find(from, to))
-      if (drawnFor(range, from, to)) stale.push(range);
   return {
     set,
-    touched: mapped.touched.remove(stale).add(state.doc, ranges),
+    touched: replaceDrawn(mapped.touched, state.doc, blocks, ranges),
     config: mapped.config,
   };
 }
+
+const MANY_RANGES = 1000;
+
+const rangesIn = (tr: Transaction) => {
+  let count = 0;
+  for (const map of tr.mapping.maps) map.forEach(() => count++);
+  return count;
+};
 
 /**
  * The shared state.apply: an edit redraws only the blocks it changed, a
@@ -163,7 +167,10 @@ export function applyReveal(
   newState: EditorState,
   reveal: Reveal,
 ): RevealState {
-  if (reveal.config && reveal.config() !== prev.config)
+  if (
+    (reveal.config && reveal.config() !== prev.config) ||
+    rangesIn(tr) > MANY_RANGES
+  )
     return revealAll(newState, reveal);
   if (!tr.docChanged && !revealMoved(oldState, newState)) return prev;
   const { mapped, blocks } = revealChanges(tr, prev, oldState, newState);

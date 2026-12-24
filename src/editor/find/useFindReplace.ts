@@ -4,6 +4,7 @@ import { closeHistory } from "@milkdown/kit/prose/history";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { compileQuery, findReplaceKey } from "./find-replace-plugin";
+import { replaceEachTr } from "./replace-each";
 import { scrollBehavior } from "../../ui/motion";
 import type { EditorRunner } from "../useEditorRunner";
 import { isImeKeydown } from "../../utils/ime";
@@ -162,11 +163,21 @@ export function useFindReplace(run: EditorRunner) {
       const s = findReplaceKey.getState(view.state);
       if (!s || s.matches.length === 0) return;
       const replace = makeReplacer();
-      let tr = view.state.tr;
-      // Reverse order, so a replacement never shifts matches still to come.
-      for (let i = s.matches.length - 1; i >= 0; i--) {
-        const match = s.matches[i];
-        tr = tr.insertText(replace(match.text), match.from, match.to);
+      let tr = replaceEachTr(
+        view.state,
+        s.matches.map((m) => ({
+          from: m.from,
+          to: m.to,
+          text: replace(m.text),
+        })),
+      );
+      if (!tr) {
+        tr = view.state.tr;
+        // Reverse order, so a replacement never shifts matches still to come.
+        for (let i = s.matches.length - 1; i >= 0; i--) {
+          const match = s.matches[i];
+          tr = tr.insertText(replace(match.text), match.from, match.to);
+        }
       }
       view.dispatch(closeHistory(tr));
       view.focus();
