@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { Fragment, Schema, type Node } from "@milkdown/kit/prose/model";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
-import { fastFindIndex, fastForChild } from "./prosemirror-speedups";
+import {
+  fastDecorationSetCreate,
+  fastFindIndex,
+  fastForChild,
+} from "./prosemirror-speedups";
 
 const schema = new Schema({
   nodes: {
@@ -100,4 +104,71 @@ describe("fastForChild", () => {
       });
     });
   }
+});
+
+describe("fastDecorationSetCreate", () => {
+  const originalCreate = (
+    DecorationSet as unknown as {
+      create: (doc: Node, decos: Decoration[]) => DecorationSet;
+    }
+  ).create.bind(DecorationSet);
+
+  it("builds exactly the same tree as DecorationSet.create on nested overlapping and cross-block spans", () => {
+    const d = doc(400, 42);
+    let s = 123;
+    const rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const decos: Decoration[] = [];
+    for (let i = 0; i < 5000; i++) {
+      const a = Math.floor(rand() * (d.content.size - 2));
+      const kind = i % 4;
+      if (kind === 0)
+        decos.push(
+          Decoration.inline(
+            a,
+            Math.min(d.content.size, a + 1 + Math.floor(rand() * 15)),
+            { class: "i" },
+          ),
+        );
+      else if (kind === 1)
+        decos.push(Decoration.widget(a, () => document.createElement("span")));
+      else if (kind === 2)
+        decos.push(
+          Decoration.inline(a, a + 3, { class: "z", "data-i": String(i) }),
+        );
+      else {
+        const size = d.child(Math.min(d.childCount - 1, i % d.childCount));
+        let at = 0;
+        d.forEach((c, pos, idx) => {
+          if (idx === i % d.childCount) at = pos;
+          void c;
+        });
+        void size;
+        decos.push(
+          Decoration.node(at, at + d.child(i % d.childCount).nodeSize, {
+            class: "n",
+          }),
+        );
+      }
+    }
+    const fast = fastDecorationSetCreate(d, decos, originalCreate);
+    const stock = originalCreate(d, decos.slice());
+    expect("find" in fast && "find" in stock && fast.find()).toEqual(
+      "find" in stock && stock.find(),
+    );
+    expect(fast.find(100, 900)).toEqual(stock.find(100, 900));
+  });
+
+  it("builds 60,000 decorations over 6,000 paragraphs linearly and identically to stock", () => {
+    const big = doc(6000, 99);
+    const decos = Array.from({ length: 60_000 }, (_, i) => {
+      const at = 1 + ((i * 7) % (big.content.size - 20));
+      return Decoration.inline(at, at + 4, { class: "x", "data-i": String(i) });
+    });
+    const t0 = performance.now();
+    const fast = fastDecorationSetCreate(big, decos.slice(), originalCreate);
+    const ms = performance.now() - t0;
+    const stock = originalCreate(big, decos.slice());
+    expect(ms).toBeLessThan(500);
+    expect(fast.find()).toEqual(stock.find());
+  });
 });

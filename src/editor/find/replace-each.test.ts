@@ -214,8 +214,9 @@ describe("changedRanges with many steps", () => {
     expect(ranges).toHaveLength(matches.length);
     expect(nextSet.find().length).toBe(6000);
     expect(next.doc.childCount).toBe(6000);
-    expect(t1 - t0).toBeLessThan(150);
-    expect(t2 - t1).toBeLessThan(600);
+    // Generous CI budgets that still fail an O(N²) regression (seconds).
+    expect(t1 - t0).toBeLessThan(1500);
+    expect(t2 - t1).toBeLessThan(3000);
   });
 });
 

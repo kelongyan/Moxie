@@ -11,17 +11,6 @@ import { plainTextRun } from "./link-input-rule";
  *  inline node in the rule's view of the text. */
 export const TYPED_TAG = /<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>\n￼]*)?\/?>$/;
 
-/** The tag's end offset and its position: a tag opening a link's `](<dest>)`
- *  belongs to that link, not to raw HTML. */
-const tagSpan = (text: string) => {
-  const match = TYPED_TAG.exec(text);
-  if (!match) return null;
-  const start = match.index;
-  return text.slice(0, start).endsWith("](")
-    ? null
-    : { start, end: start + match[0].length, tag: match[0] };
-};
-
 /** A footnote reference just closed: `[^1]`, `[^note]`. Not a link's
  *  `[^x](url)`, which the link rule takes once its `)` goes in, nor a label
  *  holding `<` or `>`: Markdown reads an unescaped tag inside it as HTML
@@ -31,13 +20,19 @@ export const TYPED_FOOTNOTE = /\[\^([^\]\s^<>￼]+)\]$/;
 /** The tag as raw HTML, kept as written and drawn while the caret is away. */
 export const htmlTagInputRule = $inputRule(
   () =>
-    new InputRule(TYPED_TAG, (state, _match, start, end) => {
+    new InputRule(TYPED_TAG, (state, match, start, end) => {
       const html = state.schema.nodes.html;
       const $start = state.doc.resolve(start);
-      const span = tagSpan($start.parent.textContent);
+      // Input rules run before `state.doc` has the typed text: `match[0]` is
+      // the tag itself, and what precedes it (]( for a link's `<destination>`)
+      // is already in the document just before `start`.
+      const beforeStart = $start.parent.textBetween(
+        Math.max(0, $start.parentOffset - 2),
+        $start.parentOffset,
+      );
       if (
         !html ||
-        !span ||
+        beforeStart === "](" ||
         !plainTextRun(state, start, end) ||
         $start.parent.type.spec.code
       )
@@ -45,7 +40,7 @@ export const htmlTagInputRule = $inputRule(
       return state.tr.replaceWith(
         start,
         end,
-        html.create(null, state.schema.text(span.tag)),
+        html.create(null, state.schema.text(match[0])),
       );
     }),
 );
