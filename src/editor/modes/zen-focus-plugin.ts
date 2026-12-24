@@ -27,7 +27,7 @@ export const zenFocusPlugin = $prose(
     new Plugin({
       key: zenFocusKey,
       props: {
-        attributes(state) {
+        attributes(state): Record<string, string> {
           return zenBlock(state) ? { class: "zen-focused" } : {};
         },
         decorations(state) {
