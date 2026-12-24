@@ -122,7 +122,9 @@ export function readBatched(ctx: Ctx, texts: readonly string[]): ProseNode[][] {
     }
     // Find the separator positions as paragraphs/html blocks at top level.
     const isSep = (n: ProseNode) =>
-      n.type.name === "html" &&
+      n.type.name === "paragraph" &&
+      n.childCount === 1 &&
+      n.firstChild!.type.name === "html" &&
       n.textContent.replace(/\s+/g, "") === "<!--moxie-batch-sep-->";
     const sepPositions: number[] = [];
     for (let i = 0; i < parsed.length; i++)
