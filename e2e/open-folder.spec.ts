@@ -17,6 +17,7 @@ const FILES: Record<string, string> = {
 
 const editor = '[data-active-tab="true"] .ProseMirror';
 const rootLabel = ".sidebar .tree-root-label";
+const sidebar = ".sidebar";
 
 async function open(
   page: Page,
@@ -53,29 +54,31 @@ function treeRow(page: Page, name: string) {
   return page.locator(".sidebar .tree-main .tree-row", { hasText: name });
 }
 
-test("opening a file in a subfolder keeps the tree where it was", async ({
+test("without an opened folder, opening a file keeps the sidebar on Outline only", async ({
   page,
 }) => {
   await open(page);
   await emit(page, "menu-open-recent", "/work/notes/a.md");
   await expect(page.locator(`${editor} h1`)).toContainText("Alpha");
   await emit(page, "menu-toggle-sidebar");
-  await expect(page.locator(rootLabel)).toHaveText("notes");
-  await treeRow(page, "essays").click();
-  await expect(treeRow(page, "第一章 草稿.md")).toBeVisible();
-  await treeRow(page, "novel").click();
-  await treeRow(page, "ch1.md").click();
-  await expect(page.locator(`${editor} h1`)).toContainText("Chapter one");
-  // Still rooted at notes, with both folders still open.
-  await expect(page.locator(rootLabel)).toHaveText("notes");
-  await expect(treeRow(page, "a.md")).toBeVisible();
-  await expect(treeRow(page, "第一章 草稿.md")).toBeVisible();
-  // A document outside the tree moves it.
+  await expect(page.locator(sidebar)).toBeVisible();
+  // The remembered Files tab isn't offered while no folder is open.
+  await expect(page.locator(".sidebar .sidebar-tab")).toHaveCount(1);
+  await expect(
+    page.locator(".sidebar").getByRole("button", { name: "Outline" }),
+  ).toHaveClass(/sidebar-tab-active/);
+  await expect(
+    page.locator(".sidebar").getByRole("tree", { name: "Files" }),
+  ).toHaveCount(0);
+
   await openInTab(page, "/work/elsewhere/c.md");
-  await expect(page.locator(rootLabel)).toHaveText("elsewhere");
+  await expect(page.locator(`${editor} h1`)).toContainText("Elsewhere");
+  await expect(
+    page.locator(".sidebar").getByRole("tree", { name: "Files" }),
+  ).toHaveCount(0);
 });
 
-test("Open Folder pins the tree's root and lists the folder as recent; Close Project lets it follow the document again", async ({
+test("Open Folder pins the tree's root and lists the folder as recent; Close Project returns to Outline only", async ({
   page,
 }) => {
   await open(page);
@@ -99,9 +102,18 @@ test("Open Folder pins the tree's root and lists the folder as recent; Close Pro
           .__devRecents.folders,
     ),
   ).toEqual(["/work/notes"]);
-  // Close Project goes back to following the document.
-  await page.getByRole("button", { name: "Close Project" }).click();
-  await expect(page.locator(rootLabel)).toHaveText("elsewhere");
+  // Close Project removes the Files tab and leaves Outline alone.
+  await page
+    .locator(".sidebar")
+    .getByRole("button", { name: "Close Project" })
+    .click();
+  await expect(
+    page.locator(".sidebar").getByRole("tree", { name: "Files" }),
+  ).toHaveCount(0);
+  await expect(page.locator(".sidebar .sidebar-tab")).toHaveCount(1);
+  await expect(
+    page.locator(".sidebar").getByRole("button", { name: "Outline" }),
+  ).toHaveClass(/sidebar-tab-active/);
   await expect(page.getByRole("button", { name: "Close Project" })).toHaveCount(
     0,
   );
@@ -140,15 +152,19 @@ test("the home folder is refused with a reason", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("an empty window's Files tab explains itself, without a button", async ({
+test("an empty window's sidebar shows Outline only and ignores file search", async ({
   page,
 }) => {
   await open(page);
   await emit(page, "menu-toggle-sidebar");
-  await expect(page.locator(".sidebar-body")).toContainText(
-    "Save this document and its folder shows up here.",
-  );
-  await expect(page.locator(".sidebar-body button")).toHaveCount(0);
+  await expect(page.locator(".sidebar .sidebar-tab")).toHaveCount(1);
+  await expect(
+    page.locator(".sidebar").getByRole("button", { name: "Outline" }),
+  ).toHaveClass(/sidebar-tab-active/);
+  await page.keyboard.press("ControlOrMeta+Shift+O");
+  await expect(
+    page.getByRole("combobox", { name: "Search file names" }),
+  ).toHaveCount(0);
 });
 
 test.describe("file name search", () => {

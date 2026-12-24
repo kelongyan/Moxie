@@ -7,7 +7,7 @@ import type { PanelMode } from "./useSidePanels";
 import type { useSidebarWidth } from "./sidebar-width";
 import type { OpenFolder } from "./useOpenFolder";
 import { SidebarTabBar } from "./SidebarTabBar";
-import { moveSidebarTab, sidebarTab, sidebarTabs } from "./sidebar-tabs";
+import { moveSidebarTab, sidebarTabs } from "./sidebar-tabs";
 import type { FileOpenHow } from "../sidebar/tree-shared";
 
 /** The left sidebar and its tabs, plus the scrim behind its drawer on iPhone. */
@@ -51,8 +51,14 @@ export function Sidebar({
   onSearchFocusHandled: () => void;
   t: Strings;
 }) {
-  // The tab chosen, or Files for one no longer there.
-  const shown = sidebarTab(mode);
+  // Without an opened folder only Outline is offered; leaving `mode` alone
+  // keeps the chosen tab for when a folder opens again.
+  const availableTabs =
+    openFolder.folder !== null || isIOSApp
+      ? sidebarTabs()
+      : sidebarTabs().filter((tab) => tab.id === "outline");
+  const shown =
+    availableTabs.find((tab) => tab.id === mode) ?? availableTabs[0];
   // A tab dragged: drawn again in its new order.
   const [, moved] = useReducer((n: number) => n + 1, 0);
   return (
@@ -74,7 +80,7 @@ export function Sidebar({
           <>
             <div className="sidebar-header" inert={closing || undefined}>
               <SidebarTabBar
-                tabs={sidebarTabs()}
+                tabs={availableTabs}
                 shownId={shown.id}
                 onSelect={onModeChange}
                 onMove={(id, target) => {

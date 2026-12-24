@@ -536,7 +536,6 @@ Os dois são enviados; quando divergem, vale o do projeto.
   treeTab: "Arquivos",
   outlineTab: "Estrutura",
   treeParentFolder: "Pasta superior",
-  treeEmptyDraft: "Salve este documento para ver a pasta dele aqui.",
   outlineEmpty: "Ainda não há títulos. Linhas que começam com # aparecem aqui.",
   treeRefresh: "Atualizar",
   menuOpenFolder: "Abrir Projeto…",
@@ -575,8 +574,6 @@ Os dois são enviados; quando divergem, vale o do projeto.
   treeKeepLinks: "Não atualizar",
   treeUpdateLinksFailed:
     "Não foi possível atualizar os links destes documentos: {names}",
-  treeDocumentFolder: "Pasta do documento atual",
-  treeOpenAsFolder: "Abrir como projeto",
   treeTrashItem: "Mover para a lixeira",
   treeTrash: "Mover para a lixeira",
   treeTrashConfirm: "Mover “{name}” para a lixeira? Dá para recuperar de lá.",

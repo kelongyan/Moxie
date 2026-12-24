@@ -42,9 +42,10 @@ function inputsKey(
 }
 
 /**
- * One window's opened folder and sidebar tree root. The folder pins the root;
- * without one the tree follows the document in front. It also becomes the
- * AI's project folder unless the user chose another.
+ * One window's opened folder and sidebar tree root. On desktop the Files tab
+ * is offered only while a folder is open; iOS keeps a document-following tree.
+ * The opened folder also becomes the AI's project folder unless the user chose
+ * another.
  */
 export function useOpenFolder({
   activePath,

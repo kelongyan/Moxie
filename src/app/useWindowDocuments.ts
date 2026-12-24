@@ -60,12 +60,12 @@ export function useWindowDocuments({
     () => setSearchFocusRequest(false),
     [],
   );
-  const hasTree = openFolder.treeRoot !== null;
+  const hasFolder = openFolder.folder !== null;
   const searchFiles = useCallback(() => {
+    if (!hasFolder) return;
     showFiles();
-    // No tree yet: a request left standing would take the keyboard later.
-    if (hasTree) setSearchFocusRequest(true);
-  }, [showFiles, hasTree]);
+    setSearchFocusRequest(true);
+  }, [showFiles, hasFolder]);
   useWindowTitle(activeTitle);
   useSessionPaths(tabs);
   useProjectTabs(

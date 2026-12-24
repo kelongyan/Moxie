@@ -3,7 +3,7 @@ import type { ComponentType } from "react";
 import { FileTree } from "../sidebar/FileTree";
 import { Outline } from "../sidebar/Outline";
 import { TreeTabIcon, OutlineTabIcon } from "../ui/icons";
-import { canOpenFolder, isIOSApp } from "../platform/capabilities";
+import { isIOSApp } from "../platform/capabilities";
 import { PHONE_QUERY } from "../ui/usePhoneLayout";
 import type { Strings } from "../i18n/strings";
 import type { OpenFolder } from "./useOpenFolder";
@@ -42,7 +42,6 @@ export interface SidebarTabDef {
 }
 
 function FilesPanel({
-  t,
   openFolder,
   activePath,
   onOpenFile,
@@ -51,12 +50,12 @@ function FilesPanel({
   searchFocusRequest,
   onSearchFocusHandled,
 }: SidebarTabProps) {
-  if (!openFolder.treeRoot)
-    // An unsaved draft has no folder; an empty panel read as broken.
-    return <div className="clipboard-empty">{t.treeEmptyDraft}</div>;
+  // Only mounted while a folder is open (see Sidebar).
+  const root = openFolder.treeRoot;
+  if (!openFolder.folder || !root) return null;
   return (
     <FileTree
-      root={openFolder.treeRoot}
+      root={root}
       onRootChange={openFolder.setTreeRoot}
       folder={openFolder.folder}
       activePath={activePath}
@@ -65,7 +64,6 @@ function FilesPanel({
         if (isIOSApp && window.matchMedia(PHONE_QUERY).matches) onClose();
         onOpenFile(path, how);
       }}
-      onOpenAsFolder={canOpenFolder ? openFolder.openFolder : undefined}
       onCloseFolder={openFolder.closeFolder}
       onEntryMoved={onEntryMoved}
       searchFocusRequest={searchFocusRequest}

@@ -502,7 +502,6 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   treeTab: "파일",
   outlineTab: "개요",
   treeParentFolder: "상위 폴더",
-  treeEmptyDraft: "문서를 저장하면 그 폴더가 여기에 표시됩니다.",
   outlineEmpty:
     "아직 제목이 없습니다. # 기호로 시작하는 줄이 여기에 표시됩니다.",
   treeRefresh: "새로 고침",
@@ -541,8 +540,6 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   treeUpdateLinks: "링크 업데이트",
   treeKeepLinks: "업데이트 안 함",
   treeUpdateLinksFailed: "다음 문서의 링크를 업데이트하지 못했습니다: {names}",
-  treeDocumentFolder: "현재 문서가 있는 폴더",
-  treeOpenAsFolder: "프로젝트로 열기",
   treeTrashItem: "휴지통으로 옮기기",
   treeTrash: "휴지통으로 옮기기",
   treeTrashConfirm:

@@ -104,7 +104,7 @@ test("an outline jump lands the heading below the window bar", async ({
     longDoc([{ at: 60, text: "## The `far` heading" }]),
   );
   await emit(page, "menu-toggle-sidebar");
-  await page.locator(".sidebar-tab").nth(1).click();
+  await page.getByRole("button", { name: "Outline" }).click();
   // Inline code shows as its text, not with backticks.
   const row = page.locator(".outline-row .tree-label", {
     hasText: "The far heading",
@@ -304,7 +304,7 @@ test("the outline marks the section being read", async ({ page }) => {
     ]),
   );
   await emit(page, "menu-toggle-sidebar");
-  await page.locator(".sidebar-tab").nth(1).click();
+  await page.getByRole("button", { name: "Outline" }).click();
   await page
     .locator(".outline-row .tree-label", { hasText: "Late section" })
     .click();
@@ -1210,7 +1210,7 @@ test("the outline folds and unfolds every heading from its menu, or with Option-
     "# One\n\n## One a\n\n### One a i\n\n# Two\n\n## Two a",
   );
   await emit(page, "menu-toggle-sidebar");
-  await page.locator(".sidebar-tab").nth(1).click();
+  await page.getByRole("button", { name: "Outline" }).click();
   const rows = page.locator(".outline-row .tree-label");
   await expect(rows).toHaveCount(5);
   const outline = page.getByRole("tree", { name: "Outline" });

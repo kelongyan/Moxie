@@ -543,7 +543,6 @@ export default {
   treeTab: "Файлы",
   outlineTab: "Оглавление",
   treeParentFolder: "Родительская папка",
-  treeEmptyDraft: "Сохраните документ, и здесь появится его папка.",
   outlineEmpty:
     "Заголовков пока нет — здесь появятся строки, начинающиеся с #.",
   treeRefresh: "Обновить",
@@ -583,8 +582,6 @@ export default {
   treeKeepLinks: "Не обновлять",
   treeUpdateLinksFailed:
     "Не удалось обновить ссылки в этих документах: {names}",
-  treeDocumentFolder: "Папка текущего документа",
-  treeOpenAsFolder: "Открыть как проект",
   treeTrashItem: "Переместить в корзину",
   treeTrash: "Переместить в корзину",
   treeTrashConfirm: "Переместить «{name}» в корзину? Оттуда его можно вернуть.",

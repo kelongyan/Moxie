@@ -34,7 +34,8 @@ async function open(page: Page, more: Record<string, string> = {}) {
   await openApp(page, { settings: { language: "en" } });
   await emit(page, "menu-open-recent", "/work/notes/a.md");
   await expect(page.locator(`${editor} h1`)).toContainText("Alpha");
-  await emit(page, "menu-toggle-sidebar");
+  await emit(page, "menu-open-folder");
+  await expect(page.locator(".sidebar .tree-root-label")).toHaveText("notes");
 }
 
 const rows = (page: Page) => page.locator(".sidebar .tree-main .tree-row");
@@ -47,16 +48,20 @@ const files = (page: Page) =>
     ).sort(),
   );
 
-test("the parent folder's name takes the tree up a level in one click", async ({
+test("a subfolder's parent name takes the tree back, never past the opened folder", async ({
   page,
 }) => {
   await open(page);
   await expect(page.locator(".sidebar .tree-root-label")).toHaveText("notes");
+  await expect(page.locator(".sidebar .tree-crumb")).toHaveCount(0);
+  await row(page, "drafts").locator(".tree-label").dblclick();
+  await expect(page.locator(".sidebar .tree-root-label")).toHaveText("drafts");
   const up = page.locator(".sidebar .tree-crumb");
-  await expect(up).toHaveText("work");
+  await expect(up).toHaveText("notes");
   await up.click();
-  await expect(page.locator(".sidebar .tree-root-label")).toHaveText("work");
-  await expect(row(page, "other.md")).toBeVisible();
+  await expect(page.locator(".sidebar .tree-root-label")).toHaveText("notes");
+  await expect(page.locator(".sidebar .tree-crumb")).toHaveCount(0);
+  await expect(row(page, "other.md")).toHaveCount(0);
 });
 
 test("the Sort menu shows hidden files and sorts by name or by date modified; the filter keeps documents", async ({
@@ -328,17 +333,13 @@ test("in a vault whose settings the project took, the split preview breaks the l
   expect(two).toBeGreaterThan(one);
 });
 
-test("a tree that follows the document says so, and Close Project closes the project's documents", async ({
+test("opening a project shows its Files tab and Close Project closes the project's documents", async ({
   page,
 }) => {
   await open(page);
-  const following = page.locator(".sidebar .tree-following");
-  await expect(following).toContainText("Current document's folder");
-  await expect(page.getByRole("button", { name: "Close Project" })).toHaveCount(
-    0,
-  );
-  await following.getByRole("button", { name: "Open as Project" }).click();
-  await expect(following).toHaveCount(0);
+  await expect(
+    page.locator(".sidebar").getByRole("button", { name: "Files" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Close Project" }).click();
   // a.md was saved and inside the project: it closes, the window stays on
   // the start page.
@@ -346,6 +347,12 @@ test("a tree that follows the document says so, and Close Project closes the pro
     "a.md",
   );
   await expect(page.getByRole("region", { name: "Start" })).toBeVisible();
+  await expect(
+    page.locator(".sidebar").getByRole("button", { name: "Files" }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator(".sidebar").getByRole("button", { name: "Outline" }),
+  ).toHaveClass(/sidebar-tab-active/);
 });
 
 test("the tree shows files another app made once the window is back in front", async ({

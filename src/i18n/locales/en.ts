@@ -530,7 +530,6 @@ Both are sent; where they disagree, the project's win.
   treeTab: "Files",
   outlineTab: "Outline",
   treeParentFolder: "Parent folder",
-  treeEmptyDraft: "Save this document and its folder shows up here.",
   outlineEmpty: "No headings yet - lines starting with # appear here.",
   treeRefresh: "Refresh",
   menuOpenFolder: "Open Project…",
@@ -568,8 +567,6 @@ Both are sent; where they disagree, the project's win.
   treeUpdateLinks: "Update Links",
   treeKeepLinks: "Don't Update",
   treeUpdateLinksFailed: "These documents' links couldn't be updated: {names}",
-  treeDocumentFolder: "Current document's folder",
-  treeOpenAsFolder: "Open as Project",
   treeTrashItem: "Move to Trash",
   treeTrash: "Move to Trash",
   treeTrashConfirm:

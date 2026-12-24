@@ -24,7 +24,6 @@ import { setUiState } from "../storage/ui-state";
 import { TreeContext, type TreeShared, type TreeSort } from "./tree-shared";
 import { useRowDrag } from "./useRowDrag";
 import { DirNode } from "./TreeNodes";
-import { TreeFollowing } from "./TreeFollowing";
 import "./FileTree.css";
 import type { FileOpenHow } from "./tree-shared";
 import { useTreeView } from "./useTreeData";
@@ -44,8 +43,6 @@ interface FileTreeProps {
   /** How it opens: a tab of its own unless `how` says to look (a click,
    *  the preview tab) or Open to the Side. */
   onFileSelect: (path: string, how?: FileOpenHow) => void;
-  /** Opens the folder the tree shows as the window's folder; desktop only. */
-  onOpenAsFolder?: (path: string) => void;
   /** File > Close Folder. */
   onCloseFolder: () => void;
   /** A file or folder was dragged into another folder: open tabs follow
@@ -62,7 +59,6 @@ export function FileTree({
   folder,
   activePath,
   onFileSelect,
-  onOpenAsFolder,
   onCloseFolder,
   onEntryMoved,
   searchFocusRequest,
@@ -276,14 +272,6 @@ export function FileTree({
               </button>
             </Tooltip>
           </div>
-          {!folder && onOpenAsFolder && (
-            <TreeFollowing
-              t={t}
-              root={root}
-              activePath={activePath}
-              onOpenAsFolder={onOpenAsFolder}
-            />
-          )}
           <div
             ref={treeRef}
             role="tree"

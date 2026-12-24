@@ -546,7 +546,6 @@ se contradicen, prevalecen las del proyecto.
   treeTab: "Archivos",
   outlineTab: "Esquema",
   treeParentFolder: "Carpeta superior",
-  treeEmptyDraft: "Guarda este documento y su carpeta aparecerá aquí.",
   outlineEmpty:
     "Aún no hay encabezados. Las líneas que empiezan con # aparecen aquí.",
   treeRefresh: "Actualizar",
@@ -586,8 +585,6 @@ se contradicen, prevalecen las del proyecto.
   treeKeepLinks: "No actualizar",
   treeUpdateLinksFailed:
     "No se pudieron actualizar los enlaces de estos documentos: {names}",
-  treeDocumentFolder: "Carpeta del documento actual",
-  treeOpenAsFolder: "Abrir como proyecto",
   treeTrashItem: "Mover a la papelera",
   treeTrash: "Mover a la papelera",
   treeTrashConfirm:

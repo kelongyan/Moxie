@@ -4,11 +4,6 @@ import { emit, openApp } from "./helpers";
 // The sidebar's width follows the handle, stays within its bounds, is
 // remembered for the next window, and the keyboard can do the same.
 
-async function openSidebar(page: Page) {
-  await emit(page, "menu-toggle-sidebar");
-  await expect(page.locator(".sidebar")).not.toHaveClass(/sidebar-collapsed/);
-}
-
 const sidebarWidth = (page: Page) =>
   page.locator(".sidebar").evaluate((el) => el.getBoundingClientRect().width);
 
@@ -30,8 +25,18 @@ async function dragHandle(page: Page, dx: number) {
 test("dragging the sidebar's edge resizes it; it comes back as it was left: open at that width on its tab, or closed", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __devFs: Record<string, string> }).__devFs = {
+      "/work/notes/a.md": "# A",
+    };
+  });
   await openApp(page);
-  await openSidebar(page);
+  await page.evaluate(() => {
+    (window as unknown as { __devPickFolder: string }).__devPickFolder =
+      "/work/notes";
+  });
+  await emit(page, "menu-open-folder");
+  await expect(page.locator(".sidebar")).not.toHaveClass(/sidebar-collapsed/);
   const handle = page.getByRole("separator", { name: "调整侧边栏宽度" });
   await expect(handle).toHaveAttribute("aria-valuenow", "240");
   expect(await sidebarWidth(page)).toBe(240);

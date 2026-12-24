@@ -549,7 +549,6 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   treeTab: "Fichiers",
   outlineTab: "Plan",
   treeParentFolder: "Dossier parent",
-  treeEmptyDraft: "Enregistrez ce document pour voir son dossier ici.",
   outlineEmpty:
     "Aucun titre pour l'instant. Les lignes commençant par # apparaîtront ici.",
   treeRefresh: "Actualiser",
@@ -589,8 +588,6 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   treeKeepLinks: "Ne pas mettre à jour",
   treeUpdateLinksFailed:
     "Les liens de ces documents n’ont pas pu être mis à jour : {names}",
-  treeDocumentFolder: "Dossier du document actuel",
-  treeOpenAsFolder: "Ouvrir comme projet",
   treeTrashItem: "Mettre à la corbeille",
   treeTrash: "Mettre à la corbeille",
   treeTrashConfirm:

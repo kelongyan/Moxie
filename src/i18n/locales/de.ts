@@ -538,7 +538,6 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   treeTab: "Dateien",
   outlineTab: "Gliederung",
   treeParentFolder: "Übergeordneter Ordner",
-  treeEmptyDraft: "Speichere dieses Dokument, dann erscheint hier sein Ordner.",
   outlineEmpty:
     "Noch keine Überschriften – Zeilen, die mit # beginnen, erscheinen hier.",
   treeRefresh: "Aktualisieren",
@@ -578,8 +577,6 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   treeKeepLinks: "Nicht aktualisieren",
   treeUpdateLinksFailed:
     "Die Links dieser Dokumente konnten nicht aktualisiert werden: {names}",
-  treeDocumentFolder: "Ordner des aktuellen Dokuments",
-  treeOpenAsFolder: "Als Projekt öffnen",
   treeTrashItem: "In den Papierkorb",
   treeTrash: "In den Papierkorb",
   treeTrashConfirm:
