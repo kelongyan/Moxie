@@ -82,6 +82,17 @@ interface SettingsContextValue {
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
+/** The strings alone: components that only draw labels subscribe here, so
+ *  changing the text size, zoom, theme or custom CSS doesn't redraw them. */
+const StringsContext = createContext<Strings | null>(null);
+
+/** True when two settings objects hold the same value under every key. */
+function sameSettings(prev: Settings, next: Settings): boolean {
+  if (prev === next) return true;
+  const keys = Object.keys(next) as (keyof Settings)[];
+  for (const key of keys) if (!Object.is(prev[key], next[key])) return false;
+  return Object.keys(prev).length === keys.length;
+}
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettingsState] = useState<Settings>(loadSettings);
@@ -96,7 +107,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     // Another window changed something. `zoom` stays this window's own.
     const adopt = () => {
       const incoming = loadSettings();
-      setSettingsState((prev) => ({ ...incoming, zoom: prev.zoom }));
+      setSettingsState((prev) => {
+        const next = { ...incoming, zoom: prev.zoom };
+        return sameSettings(prev, next) ? prev : next;
+      });
     };
     // Another window's language, once its strings are here too.
     const adoptStore = () => {
@@ -134,7 +148,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   function setSettings(patch: Partial<Settings>) {
     const apply = () => {
-      setSettingsState((prev) => ({ ...prev, ...patch }));
+      setSettingsState((prev) => {
+        let changed = false;
+        for (const [key, value] of Object.entries(patch))
+          if (!Object.is(prev[key as keyof Settings], value)) {
+            changed = true;
+            break;
+          }
+        return changed ? { ...prev, ...patch } : prev;
+      });
       persist(patch);
     };
     // A language switched to takes effect once its strings have loaded, so
@@ -152,7 +174,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   return (
     <SettingsContext.Provider value={value}>
-      {children}
+      <StringsContext.Provider value={t}>{children}</StringsContext.Provider>
     </SettingsContext.Provider>
   );
 }
@@ -161,4 +183,11 @@ export function useSettings(): SettingsContextValue {
   const ctx = useContext(SettingsContext);
   if (!ctx) throw new Error("useSettings must be used within SettingsProvider");
   return ctx;
+}
+
+/** Just the interface strings, without subscribing to settings changes. */
+export function useStrings(): Strings {
+  const t = useContext(StringsContext);
+  if (!t) throw new Error("useStrings must be used within SettingsProvider");
+  return t;
 }

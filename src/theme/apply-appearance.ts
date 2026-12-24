@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLatest } from "../utils/hooks/useLatest";
 import { themes } from "../platform/ipc";
 import { readBoot } from "../storage/boot";
@@ -88,6 +88,7 @@ export function useApplyAppearance(
   settings: Settings,
   setSettings: (patch: Partial<Settings>) => void,
 ): void {
+  const appliedCssRef = useRef<string | null>(null);
   // Called from the theme effect only to fall back from a deleted theme;
   // a ref, so a new function each render doesn't re-run that effect.
   const setSettingsRef = useLatest(setSettings);
@@ -201,9 +202,20 @@ export function useApplyAppearance(
       style.textContent = withCurrentVariables(css);
       if (style.sheet) promoteCustomProperties(style.sheet.cssRules);
     };
-    // In the document first: a <style> has a sheet to promote only there.
-    document.head.appendChild(style);
-    show(settings.customCss);
+    // First paint shows at once (the boot script's <style> keeps its exact
+    // text); later keystrokes into the Custom CSS box settle for 80ms so a
+    // 20 KB stylesheet isn't parsed and re-promoted on every key. Pending
+    // writes still send at once to Rust, which debounces disk writes.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (!style.isConnected) document.head.appendChild(style);
+    if (appliedCssRef.current === null) {
+      appliedCssRef.current = settings.customCss;
+      show(settings.customCss);
+    } else if (appliedCssRef.current !== settings.customCss) {
+      appliedCssRef.current = settings.customCss;
+      clearTimeout(timer);
+      timer = setTimeout(() => show(settings.customCss), 80);
+    }
     // Its web fonts come a moment later, fetched by Rust.
     let current = true;
     void withWebFonts(settings.customCss).then((css) => {
@@ -211,6 +223,7 @@ export function useApplyAppearance(
     });
     return () => {
       current = false;
+      clearTimeout(timer);
     };
   }, [settings.customCss]);
 

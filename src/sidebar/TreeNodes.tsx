@@ -1,11 +1,11 @@
 // The file tree's rows: a folder, which reads and lists its entries, and
 // a file.
 
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import type { DirEntryInfo } from "../platform/fs-types";
 import { ChevronIcon, FolderIcon, FolderOpenIcon } from "../ui/icons";
 import { fs } from "../platform/ipc";
-import { useSettings } from "../prefs/SettingsContext";
+import { useSettings, useStrings } from "../prefs/SettingsContext";
 import { basename, isInside, parentDir } from "../utils/path";
 import { isIOSApp } from "../platform/capabilities";
 import { iosFiles } from "../platform/ios-files";
@@ -180,7 +180,7 @@ export function DirNode({
   );
 }
 
-function FileNode({
+const FileNode = memo(function FileNode({
   entry,
   depth,
   active,
@@ -191,7 +191,7 @@ function FileNode({
   active: boolean;
   onSelect: (path: string, how?: FileOpenHow) => void;
 }) {
-  const { t } = useSettings();
+  const t = useStrings();
   const tree = useTree();
   const Icon = fileIconFor(entry.name);
   const press = useLongPress();
@@ -247,4 +247,4 @@ function FileNode({
       </Presence>
     </>
   );
-}
+});
