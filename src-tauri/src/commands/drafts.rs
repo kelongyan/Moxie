@@ -42,14 +42,18 @@ pub async fn save_draft_snapshot(
     }
     let dir = drafts_dir(&app)?;
     fs::create_dir_all(&dir).await.map_err(|e| e.to_string())?;
-    let json = serde_json::to_vec(&DraftSnapshot {
-        tab_id: tab_id.clone(),
-        path,
-        content,
+    let file = dir.join(format!("{tab_id}.json"));
+    tauri::async_runtime::spawn_blocking(move || {
+        let json = serde_json::to_vec(&DraftSnapshot {
+            tab_id,
+            path,
+            content,
+        })
+        .map_err(|e| e.to_string())?;
+        crate::atomic::write_sync(&file, json).map_err(|e| e.to_string())
     })
-    .map_err(|e| e.to_string())?;
-    crate::atomic::write(&dir.join(format!("{tab_id}.json")), json)
-        .await
+    .await
+    .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())
 }
 

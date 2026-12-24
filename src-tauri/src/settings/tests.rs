@@ -317,3 +317,71 @@ fn invalid_history_entries_are_rejected() {
     assert!(!HistoryKind::Clipboard.valid(&json!({ "text": long, "at": 1 })));
     assert!(HistoryKind::Clipboard.valid(&json!({ "text": "ok", "at": 1 })));
 }
+
+#[test]
+fn a_slow_flush_does_not_hold_inner_against_patches() {
+    let dir = temp_dir();
+    let store = Arc::new(Store::load(
+        dir.join("settings.json"),
+        "settings",
+        json!({}),
+        true,
+    ));
+    store.patch(&obj(json!({ "a": 1 })));
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+    let (release_tx, release_rx) = std::sync::mpsc::channel();
+    let write_dir = dir.clone();
+    let bg = {
+        let store = Arc::clone(&store);
+        std::thread::spawn(move || {
+            store
+                .flush_hooked(&move |schema, payload| {
+                    entered_tx.send(()).unwrap();
+                    // Wait until the test releases the simulated slow fsync.
+                    release_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+                    write_file(
+                        &write_dir.join("settings.json"),
+                        schema,
+                        "settings",
+                        payload,
+                        true,
+                    )
+                })
+                .unwrap();
+        })
+    };
+    entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    // While the write is still blocked on disk I/O, a patch completes at once.
+    let t0 = std::time::Instant::now();
+    store.patch(&obj(json!({ "b": 2 })));
+    assert!(t0.elapsed() < Duration::from_millis(100));
+    release_tx.send(()).unwrap();
+    bg.join().unwrap();
+    // The patch landed while the first write was in flight must still be dirty
+    // and written by the next flush (never marked clean by the earlier write).
+    store.flush().unwrap();
+    assert_eq!(
+        read_file(&dir.join("settings.json"))["settings"],
+        json!({ "a": 1, "b": 2 })
+    );
+}
+
+#[test]
+fn discard_prevents_a_stale_flush_from_resurrecting_a_deleted_file() {
+    let dir = temp_dir();
+    let path = dir.join("conv.json");
+    let store = Arc::new(Store::load(path.clone(), "entry", json!({}), false));
+    store.update(|p| *p = json!({ "id": "x", "turns": [1] }));
+    store.flush().unwrap();
+    assert!(path.exists());
+
+    // A later change is waiting on the debounce; `discard` + delete removes
+    // the file, and an explicit or debounced flush must not recreate it.
+    store.update(|p| *p = json!({ "id": "x", "turns": [1, 2] }));
+    {
+        let _held = store.discard();
+        std::fs::remove_file(&path).unwrap();
+    }
+    store.flush().unwrap();
+    assert!(!path.exists());
+}

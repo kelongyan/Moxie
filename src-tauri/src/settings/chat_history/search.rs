@@ -84,7 +84,7 @@ impl ChatHistory {
             .filter_map(|e| id_str(e).map(str::to_owned));
         let mut hits = Vec::new();
         for id in ids {
-            if let Some(hit) = self.get(&id).and_then(|e| search_entry(&e, &terms)) {
+            if let Some(hit) = self.with_entry(&id, |e| search_entry(e, &terms)) {
                 hits.push(hit);
                 if hits.len() >= limit {
                     break;

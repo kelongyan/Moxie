@@ -97,6 +97,31 @@ impl ChatHistory {
             .filter(|entry| entry.get("turns").is_some())
     }
 
+    /// Reads one conversation through `f` without cloning its turns into a
+    /// `Value` first when it's already in memory (used by search). Falls
+    /// back to reading the file when it isn't cached yet.
+    pub fn with_entry<R>(&self, id: &str, f: impl Fn(&Value) -> Option<R>) -> Option<R> {
+        if !safe_id(id) {
+            return None;
+        }
+        let cached = self.files.lock().unwrap().get(id).cloned();
+        if let Some(store) = cached {
+            return store.with_payload(|entry| {
+                if entry.get("turns").is_some() {
+                    f(entry)
+                } else {
+                    None
+                }
+            });
+        }
+        let entry = read_store_file(&self.dir.join(file_of(id)), "entry", &json!({}))?;
+        if entry.get("turns").is_some() {
+            f(&entry)
+        } else {
+            None
+        }
+    }
+
     /// Writes one conversation's file and its index line (trashing the oldest past
     /// the cap). Returns the summary other windows are told.
     pub fn save(&self, entry: Value) -> Value {

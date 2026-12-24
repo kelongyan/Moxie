@@ -158,9 +158,9 @@ pub fn write_secret_sync(target: &Path, contents: impl AsRef<[u8]>) -> std::io::
 
 /// Async version, on the blocking pool: fsync can take tens of milliseconds
 /// on macOS and mustn't stall the runtime.
-pub async fn write(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
+pub async fn write(target: &Path, contents: impl Into<Vec<u8>>) -> std::io::Result<()> {
     let target = target.to_path_buf();
-    let contents = contents.as_ref().to_vec();
+    let contents = contents.into();
     tokio::task::spawn_blocking(move || write_via_temp(&target, &contents, false))
         .await
         .map_err(std::io::Error::other)?

@@ -30,6 +30,10 @@ pub struct Store {
     /// run to megabytes and are written compact.
     pub(crate) pretty: bool,
     pub(crate) inner: Mutex<Inner>,
+    /// Serialises disk writes and discard/rename/delete on this store, so a
+    /// slow fsync never holds `inner` and never blocks a `patch` in memory.
+    /// Lock order is always `io_lock` first, then `inner` (never the reverse).
+    pub(crate) io_lock: Mutex<()>,
     pub(crate) flush_scheduled: AtomicBool,
     /// Whether the file was absent when loaded; for settings.json, that makes this
     /// a new profile.
@@ -46,6 +50,10 @@ pub(crate) struct Inner {
     /// when an older one writes a field back into it.
     pub(crate) schema: u64,
     pub(crate) dirty: bool,
+    /// Set by `discard`: nothing may write this store's file again until
+    /// new in-memory content arrives through `update` (a delete or move of
+    /// the file on disk must never be undone by a late flush).
+    pub(crate) discarded: bool,
 }
 
 impl Store {
@@ -103,7 +111,9 @@ impl Store {
                 rev: 1,
                 schema,
                 dirty: false,
+                discarded: false,
             }),
+            io_lock: Mutex::new(()),
             flush_scheduled: AtomicBool::new(false),
             missing_at_load,
             unreadable,
@@ -119,6 +129,18 @@ impl Store {
         (inner.payload.clone(), inner.rev)
     }
 
+    /// One top-level field's value, cloned without cloning the whole payload.
+    pub fn get(&self, key: &str) -> Option<Value> {
+        self.inner.lock().unwrap().payload.get(key).cloned()
+    }
+
+    /// Reads the payload under `inner`'s lock without deep-cloning it, for
+    /// read-only scans (e.g. searching a conversation's turns).
+    pub fn with_payload<R>(&self, f: impl FnOnce(&Value) -> R) -> R {
+        let inner = self.inner.lock().unwrap();
+        f(&inner.payload)
+    }
+
     /// Changes the payload under the lock, bumps the revision, and schedules
     /// a write. Returns the new revision alongside the closure's result.
     pub(crate) fn update<T>(self: &Arc<Self>, change: impl FnOnce(&mut Value) -> T) -> (T, u64) {
@@ -127,6 +149,7 @@ impl Store {
             let result = change(&mut inner.payload);
             inner.rev += 1;
             inner.dirty = true;
+            inner.discarded = false;
             (result, inner.rev)
         };
         self.schedule_flush();
@@ -138,40 +161,86 @@ impl Store {
             return;
         }
         let store = Arc::clone(self);
-        std::thread::spawn(move || {
-            std::thread::sleep(FLUSH_DELAY);
-            // Cleared before writing, so a change landing mid-write
-            // schedules another write instead of being left unwritten.
-            store.flush_scheduled.store(false, Ordering::Release);
-            if let Err(e) = store.flush() {
-                eprintln!("moxie: cannot write {}: {e}", store.path.display());
-            }
-        });
+        // On the app's async runtime: sleep without an OS thread per burst,
+        // then write on the blocking pool. Outside a runtime (unit tests that
+        // don't run Tokio) fall back to a plain thread.
+        if let Ok(handle) = tokio::runtime::Handle::try_current() {
+            handle.spawn(async move {
+                tokio::time::sleep(FLUSH_DELAY).await;
+                store.flush_scheduled.store(false, Ordering::Release);
+                let io_store = Arc::clone(&store);
+                let result = tauri::async_runtime::spawn_blocking(move || {
+                    io_store.flush()
+                })
+                .await;
+                if let Ok(Err(e)) = result {
+                    eprintln!("moxie: cannot write {}: {e}", store.path.display());
+                }
+            });
+        } else {
+            std::thread::spawn(move || {
+                std::thread::sleep(FLUSH_DELAY);
+                store.flush_scheduled.store(false, Ordering::Release);
+                if let Err(e) = store.flush() {
+                    eprintln!("moxie: cannot write {}: {e}", store.path.display());
+                }
+            });
+        }
     }
 
     /// Writes the file now if anything changed, never over an `unreadable` file.
     pub fn flush(&self) -> std::io::Result<()> {
-        let mut inner = self.inner.lock().unwrap();
-        if !inner.dirty || self.unreadable {
-            return Ok(());
+        let path = &self.path;
+        let key = self.key;
+        let pretty = self.pretty;
+        self.flush_with(&move |schema, payload| {
+            write_file(path, schema, key, payload, pretty)
+        })
+    }
+
+    /// The body of `flush`, with the write step replaceable for tests. Holds
+    /// `io_lock` for the whole write (serialising flushes and `discard`),
+    /// clones the payload under a short `inner` lock and releases `inner`
+    /// before serialising or fsyncing.
+    fn flush_with(
+        &self,
+        write: &dyn Fn(u64, &Value) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        let _io = self.io_lock.lock().unwrap();
+        let (schema, snapshot) = {
+            let mut inner = self.inner.lock().unwrap();
+            if !inner.dirty || self.unreadable || inner.discarded {
+                return Ok(());
+            }
+            inner.dirty = false;
+            (inner.schema, inner.payload.clone())
+        };
+        if let Err(e) = write(schema, &snapshot) {
+            // Keep the change dirty so the next flush retries it.
+            let mut inner = self.inner.lock().unwrap();
+            inner.dirty = true;
+            return Err(e);
         }
-        write_file(
-            &self.path,
-            inner.schema,
-            self.key,
-            &inner.payload,
-            self.pretty,
-        )?;
-        inner.dirty = false;
         Ok(())
     }
 
-    /// Drops a change still waiting on its debounce and hands back the lock, so the
-    /// caller can move or delete the file without a write bringing it back.
-    pub(crate) fn discard(&self) -> std::sync::MutexGuard<'_, Inner> {
+    /// Drops a change still waiting on its debounce and marks the store
+    /// discarded; holding the returned guard holds `io_lock`, so no in-flight
+    /// flush is still writing the file and none can start until after the
+    /// caller moves or deletes it. New in-memory updates clear the flag.
+    pub(crate) fn discard(&self) -> DiscardGuard<'_> {
+        let io = self.io_lock.lock().unwrap();
         let mut inner = self.inner.lock().unwrap();
         inner.dirty = false;
-        inner
+        inner.discarded = true;
+        DiscardGuard { _io: io }
+    }
+
+    pub(crate) fn flush_hooked(
+        &self,
+        write: &dyn Fn(u64, &Value) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        self.flush_with(write)
     }
 
     /// Merges top-level fields only: each field in `patch` replaces that field
@@ -201,6 +270,7 @@ impl Store {
             merge_top_level(&mut inner.payload, &missing);
             inner.rev += 1;
             inner.dirty = true;
+            inner.discarded = false;
             (missing, inner.rev)
         };
         self.schedule_flush();
@@ -226,6 +296,10 @@ impl Store {
     pub fn clear(self: &Arc<Self>) -> u64 {
         self.update(|payload| as_list(payload).clear()).1
     }
+}
+
+pub(crate) struct DiscardGuard<'a> {
+    _io: std::sync::MutexGuard<'a, ()>,
 }
 
 /// Writes `{"schemaVersion": schema, "<key>": payload}` to `path` with the

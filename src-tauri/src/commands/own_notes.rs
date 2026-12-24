@@ -77,7 +77,7 @@ pub async fn own_notes_write(
             .await
             .map_err(|e| e.to_string())?;
     }
-    crate::atomic::write(&file, value)
+    crate::atomic::write(&file, value.into_bytes())
         .await
         .map_err(|e| e.to_string())
 }

@@ -59,8 +59,7 @@ pub fn flush_all(app: &AppHandle) {
 /// (some before any webview exists).
 pub fn read_setting(app: &AppHandle, key: &str) -> Option<Value> {
     let stores = app.try_state::<Stores>()?;
-    let (settings, _) = stores.settings.snapshot();
-    settings.get(key).cloned()
+    stores.settings.get(key)
 }
 
 /// Delivers an event to every window, one by one: every event is
