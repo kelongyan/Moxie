@@ -213,6 +213,35 @@ describe("the preview's parse by pieces", () => {
     expect(got!.doc.eq(whole(next).doc)).toBe(true);
     expect(ms).toBeLessThan(80);
   });
+
+  it("re-reads around a blank-gap edit by pieces instead of falling back whole", () => {
+    const text =
+      Array.from({ length: 500 }, (_, i) =>
+        i % 25 === 0
+          ? `## Section ${i / 25 + 1}`
+          : `Paragraph ${i} with plain text.`,
+      ).join("\n\n") + "\n";
+    const was = whole(text);
+    // Type into the blank line right under the first heading and at the
+    // very end of the file: both used to fail the right seam check and
+    // re-parse all blocks.
+    const headingEnd = text.indexOf("\n\n");
+    for (const [at, put] of [
+      [headingEnd, "\nnew line in the gap"],
+      [text.length - 1, "tail words"],
+    ] as const) {
+      const next = text.slice(0, at) + put + text.slice(at);
+      const got = change(was, next);
+      expect(got).not.toBeNull();
+      expect(got!.doc.eq(whole(next).doc)).toBe(true);
+      expect(got!.units).toEqual(whole(next).units);
+      // Blocks past the changed neighbourhood keep their exact node
+      // reference (untouched by the partial parse).
+      const shift = got!.doc.childCount - was.doc.childCount;
+      for (let i = 100; i < was.doc.childCount - 5; i++)
+        expect(got!.doc.child(i + shift)).toBe(was.doc.child(i));
+    }
+  });
 });
 
 function parseMarkdownSourceInTest(text: string) {

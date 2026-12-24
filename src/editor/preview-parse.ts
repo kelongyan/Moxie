@@ -117,8 +117,18 @@ export function parseChange(
   if (first < 0) first = units.length;
   let last = units.length - 1;
   while (last >= 0 && units[last]!.start > oldTo) last--;
-  const lo = Math.max(0, Math.min(first, last + 1) - 1);
-  const hi = Math.min(units.length - 1, Math.max(last, first - 1) + 1);
+  // Units the edit can change. Text typed in the blank gap between two
+  // units (or at the end of the file) joins one or both neighbours, so
+  // both adjacent units belong to the re-read, not to the seam checks:
+  // checking an adjacent unit as unchanged sent the first keystroke in a
+  // gap back to reading the whole document (200ms+).
+  const innerLo = last < first ? Math.max(0, first - 1) : first;
+  const innerHi =
+    last < first
+      ? Math.min(units.length - 1, first)
+      : Math.min(units.length - 1, last);
+  const lo = Math.max(0, innerLo - 1);
+  const hi = Math.min(units.length - 1, innerHi + 1);
   const start = lo === 0 ? 0 : units[lo]!.start;
   const oldEnd = hi === units.length - 1 ? old.length : units[hi + 1]!.start;
   const delta = text.length - old.length;
@@ -151,23 +161,39 @@ export function parseChange(
 
   const before = blocksBefore(units, lo);
   const after = blocksBefore(units, hi + 1);
-  if (lo > 0 && !sameEdge(was.doc, units[lo]!, before, read[0], blocks, 0, 0))
+  if (
+    innerLo > lo &&
+    (read.length === 0 ||
+      !sameEdge(was.doc, units[lo]!, before, read[0], blocks, 0, 0))
+  )
     return null;
-  if (hi < units.length - 1) {
-    const end = read.length - 1;
-    const tail = blocks.length - (read[end]?.count ?? 0);
+  if (innerHi < hi) {
+    // The outer right seam sits at the unit whose offset moved by `delta`.
+    // Find it by position rather than assuming it is `read`'s last entry.
+    const wantStart = units[hi]!.start + delta;
+    let ri = -1;
+    for (let i = read.length - 1; i >= 0; i--)
+      if (read[i]!.start === wantStart) {
+        ri = i;
+        break;
+      }
+    if (ri < 0) return null;
+    const tail = blocksBefore(read, ri);
     if (
       !sameEdge(
         was.doc,
         units[hi]!,
         blocksBefore(units, hi),
-        read[end],
+        read[ri],
         blocks,
         tail,
         delta,
       )
     )
       return null;
+    // Only keep re-read blocks up to the right seam; anything past it
+    // (never expected) is replaced by the kept tail below.
+    blocks.length = tail + read[ri]!.count;
   }
 
   const kept = (lo2: number, hi2: number) => {
