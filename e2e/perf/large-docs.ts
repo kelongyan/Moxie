@@ -242,3 +242,52 @@ export function plainDoc(chars: number): LargeDoc {
     lastHeading,
   };
 }
+
+/** ~`blocks` plain paragraphs and headings, about 95% of paragraphs holding
+ *  `needle`, for find-while-typing and Replace All benchmarks. */
+export function findReplaceDoc(blocks = 6000, needle = "foo"): LargeDoc {
+  const out: string[] = [];
+  let lastHeading = "";
+  for (let i = 0; i < blocks; i++) {
+    if (i % 20 === 0) {
+      lastHeading = `章节 ${i}`;
+      out.push(`## ${lastHeading}`);
+    } else if (i % 20 !== 19) {
+      out.push(`城市更新段落 ${i}，${needle} 词频测试文本。`);
+    } else {
+      out.push(`普通段落 ${i}，不含目标词，作为未命中对照。`);
+    }
+  }
+  return {
+    name: `find-${blocks}`,
+    markdown: out.join("\n\n") + "\n",
+    blocks: out.length,
+    lastHeading,
+  };
+}
+
+/** A long paper with `footnotes` definitions at the end, a few references
+ *  per paragraph, for typing and save costs that grow with definitions. */
+export function footnoteDoc(blocks = 8000, footnotes = 300): LargeDoc {
+  const w = new Writer(random(300_800), "zh");
+  const out: string[] = [];
+  let lastHeading = "";
+  for (let i = 0; i < blocks; i++) {
+    if (i % 40 === 0) {
+      lastHeading = `第${out.length / 40 + 1}章`;
+      out.push(`## ${lastHeading}`);
+    }
+    const ref = i % Math.max(1, footnotes);
+    out.push(`${w.paragraph()} 引注[^n${ref}]。`);
+  }
+  for (let i = 0; i < footnotes; i++)
+    out.push(
+      `[^n${i}]: 第 ${i} 条注释，包含 _斜体_ 与 [链接](https://example.org/${i})。`,
+    );
+  return {
+    name: `footnote-${blocks}-${footnotes}`,
+    markdown: out.join("\n\n") + "\n",
+    blocks: out.length,
+    lastHeading,
+  };
+}

@@ -3,7 +3,16 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { openApp } from "../helpers";
-import { mixedDoc, plainDoc, type LargeDoc } from "./large-docs";
+import {
+  findReplaceDoc,
+  mixedDoc,
+  plainDoc,
+  type LargeDoc,
+} from "./large-docs";
+import {
+  measureFindScenarios,
+  measureSplitSourceTyping,
+} from "./scenario-benches";
 
 // The large-document benchmark: measures opening, memory, typing, scrolling,
 // saving and tab switching per generated document. Asserts nothing about the
@@ -646,6 +655,51 @@ for (const doc of docs) {
     mkdirSync(out, { recursive: true });
     writeFileSync(
       join(out, `${doc.name}.json`),
+      JSON.stringify(result, null, 2),
+    );
+  });
+}
+
+const SCENARIOS: { name: string; doc: () => LargeDoc }[] = [
+  { name: "find-6k", doc: () => findReplaceDoc(6000, "foo") },
+  { name: "split-6k", doc: () => plainDoc(190_000) },
+];
+const scenarioOnly = process.env.PERF_SCENARIOS?.split(",").map((s) =>
+  s.trim(),
+);
+
+for (const scenario of SCENARIOS) {
+  test(`roadmap scenario: ${scenario.name}`, async ({ page }) => {
+    if (scenarioOnly && !scenarioOnly.includes(scenario.name)) return;
+    test.setTimeout(15 * 60_000);
+    await page.addInitScript(installProbes);
+    await openApp(page, {
+      settings: {
+        language: "zh",
+        newDocumentMode: "tab",
+        enableCompletion: false,
+        enableGrammarCheck: false,
+      },
+    });
+    const doc = scenario.doc();
+    const path = `/bench/${scenario.name}.md`;
+    await openDoc(page, doc, path);
+    const result =
+      scenario.name === "find-6k"
+        ? await measureFindScenarios(page)
+        : { splitSourceTyping: await measureSplitSourceTyping(page) };
+    console.log(
+      JSON.stringify({ scenario: scenario.name, ...result }, null, 2),
+    );
+    const out = join(
+      root,
+      "test-results",
+      "perf",
+      process.env.PERF_LABEL ?? "",
+    );
+    mkdirSync(out, { recursive: true });
+    writeFileSync(
+      join(out, `${scenario.name}.json`),
       JSON.stringify(result, null, 2),
     );
   });

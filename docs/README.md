@@ -64,7 +64,9 @@ Shipping and the project:
   [releases/next/](releases/next/README.md), one file per change.
 - [plans/](plans/) - working plans and progress records; the current one is
   [ai-review-and-fix-plan.zh.md](plans/ai-review-and-fix-plan.zh.md), the AI
-  review findings and phased fix plan (in Chinese).
+  review findings and phased fix plan (in Chinese). See also
+  [performance-audit-and-roadmap.zh.md](plans/performance-audit-and-roadmap.zh.md)
+  for the performance bottleneck audit and phased optimization plan (in Chinese).
 - [images/](images/) - README and App Store screenshots
   (`npm run screenshots:readme` regenerates the README's).
 - [archive/](archive/) - records that are no longer updated (some in Chinese).

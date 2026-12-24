@@ -64,15 +64,10 @@ export function largeFolder(
   return files;
 }
 
-/** One small block of each kind the editor draws. */
+/** One small block of each diagram kind the editor draws. */
 const DRAWN = [
-  "```markmap\n# 城市更新\n## 访谈\n- 居民\n- 店主\n## 数据\n- 年鉴\n```",
-  '```echarts\n{ xAxis: { type: "category", data: ["一月", "二月", "三月"] }, yAxis: { type: "value" }, series: [{ type: "bar", data: [120, 200, 150] }] }\n```',
-  '```chartjs\n{ type: "line", data: { labels: ["一月", "二月", "三月"], datasets: [{ label: "访谈", data: [12, 19, 30] }] } }\n```',
-  "```abc\nX:1\nT:音阶\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |\n```",
-  '```wavedrom\n{ signal: [{ name: "clk", wave: "p....." }, { name: "data", wave: "x.345x", data: ["a", "b", "c"] }] }\n```',
-  "```function-plot\nsin(x)\nx^2 / 4 - 1\n```",
-  "```timeline\n2024-03 | 初稿 | 提纲和两章\n2024-09 | 审阅 | 三位读者的意见\n2025-01 | 出版\n```",
+  "```mermaid\nflowchart LR\n  A[开始] --> B{通过?}\n  B -->|是| C[完成]\n  B -->|否| D[重试]\n```",
+  '```chart\n{"type": "bar", "labels": ["一月", "二月"], "data": [12, 30]}\n```',
 ];
 
 /** The benchmark's largest mixed document, with the folder's kinds of links,
