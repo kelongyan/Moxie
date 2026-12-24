@@ -135,14 +135,39 @@ export function readWith(
   text: string,
   definitions: Definitions,
 ): { read: ProseNode[]; count: number } {
-  if (!definitions.parts.length)
-    return { read: readBlocks(ctx, text), count: 0 };
   const suffix = definitionsFor(text, definitions);
+  const full = suffix ? `${text}\n\n${suffix}` : text;
+  const memoizable = full.length <= MAX_MEMO_READ;
+  if (memoizable) {
+    const hit = memo.reads.get(full);
+    if (hit) return hit;
+  }
+  if (!definitions.parts.length) {
+    const read = readBlocks(ctx, text);
+    const value = { read, count: 0 };
+    if (memoizable) rememberRead(memo, full, value);
+    return value;
+  }
   let count = memo.counts.get(suffix);
   if (count === undefined) {
     count = readBlocks(ctx, suffix).length;
     if (memo.counts.size > 64) memo.counts.clear();
     memo.counts.set(suffix, count);
   }
-  return { read: readBlocks(ctx, `${text}\n\n${suffix}`), count };
+  const read = readBlocks(ctx, full);
+  const value = { read, count };
+  if (memoizable) rememberRead(memo, full, value);
+  return value;
+}
+
+const MAX_MEMO_READ = 8_192;
+const MOST_MEMO_READS = 1_024;
+
+function rememberRead(
+  memo: SaveMemo,
+  key: string,
+  value: { read: ProseNode[]; count: number },
+): void {
+  if (memo.reads.size >= MOST_MEMO_READS) memo.reads.clear();
+  memo.reads.set(key, value);
 }

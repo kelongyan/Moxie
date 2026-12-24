@@ -120,6 +120,7 @@ export function readSourceBlocks(
       joins: new WeakMap(),
       definitions: new WeakMap(),
       counts: new Map(),
+      reads: new Map(),
     },
   };
 }
@@ -166,7 +167,9 @@ function matchUnits(
           const { nodes } = units[f];
           if (
             writable(f) &&
-            nodes.every((node, k) => sameBlock(ctx, doc.child(at + k), node))
+            nodes.every((node, k) =>
+              sameTextOrBlock(ctx, doc.child(at + k), node),
+            )
           ) {
             unitAt[at] = f;
             claimed.add(f);
@@ -181,6 +184,15 @@ function matchUnits(
     }
   }
   return unitAt;
+}
+
+/** Cheap `sameBlock` that checks text first: changed blocks whose plain text
+ *  already differs from an unclaimed unit never pay a remark serialization
+ *  (thousands of them after a Replace All). */
+function sameTextOrBlock(ctx: Ctx, a: ProseNode, b: ProseNode): boolean {
+  if (a === b) return true;
+  if (a.type === b.type && a.textContent !== b.textContent) return false;
+  return sameBlock(ctx, a, b);
 }
 
 /** The output in pieces, given which blocks are kept. */

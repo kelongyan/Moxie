@@ -88,6 +88,10 @@ export interface SaveMemo {
   definitions: WeakMap<ProseNode, string>;
   /** How many blocks a text of definitions reads as. */
   counts: Map<string, number>;
+  /** Small pieces read back for a save, by their text: a Replace All of
+   *  thousands of matches joins only a few dozen distinct left/right texts,
+   *  which were otherwise parsed again at every join. */
+  reads: Map<string, { read: ProseNode[]; count: number }>;
 }
 
 export interface Positioned {
