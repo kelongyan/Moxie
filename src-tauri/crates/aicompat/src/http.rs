@@ -229,6 +229,10 @@ pub(crate) fn long_client(timeout: Duration) -> reqwest::Client {
 #[derive(Default)]
 struct SseLineBuffer {
     buf: Vec<u8>,
+    /// Bytes before `pos` have already been consumed (avoiding `drain` memmoves
+    /// per line when one network chunk carries many SSE lines); compacted once
+    /// it grows past 16 KB.
+    pos: usize,
     overflowed: bool,
 }
 
@@ -247,22 +251,35 @@ impl SseLineBuffer {
         if self.overflowed {
             return false;
         }
+        if self.pos > 0 {
+            self.buf.drain(..self.pos);
+            self.pos = 0;
+        }
         self.buf.extend_from_slice(chunk);
-        while let Some(newline) = self.buf.iter().position(|&b| b == b'\n') {
-            let line: Vec<u8> = self.buf.drain(..=newline).collect();
-            let line = String::from_utf8_lossy(&line);
+        let mut cursor = 0;
+        while let Some(nl_rel) = self.buf[cursor..].iter().position(|&b| b == b'\n') {
+            let newline = cursor + nl_rel;
+            let line_bytes = &self.buf[cursor..=newline];
+            cursor = newline + 1;
+            let line = String::from_utf8_lossy(line_bytes);
             let line = line.trim_end_matches(['\n', '\r']);
             if let Some(data) = line.strip_prefix("data:") {
                 let data = data.strip_prefix(' ').unwrap_or(data);
                 on_data(data);
                 if ends_stream(data) {
+                    // Drop consumed bytes up to the last line handed on.
+                    self.pos = cursor;
                     return true;
                 }
             }
         }
+        if cursor > 0 {
+            self.pos = cursor;
+        }
         if self.buf.len() > MAX_SSE_LINE_BYTES {
             self.overflowed = true;
             self.buf.clear();
+            self.pos = 0;
         }
         false
     }
