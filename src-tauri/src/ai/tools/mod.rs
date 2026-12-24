@@ -81,6 +81,7 @@ impl<'a> ToolContext<'a> {
         static NO_DOCUMENT: crate::ai::doc_blocks::Document = crate::ai::doc_blocks::Document {
             text: String::new(),
             blocks: Vec::new(),
+            id_index: std::sync::OnceLock::new(),
         };
         ToolContext::for_document(&NO_DOCUMENT)
     }

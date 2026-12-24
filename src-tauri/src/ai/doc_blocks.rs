@@ -36,10 +36,62 @@ pub struct Block {
 }
 
 /// The document a request is about: its text and its blocks.
-#[derive(Debug, Clone, Default)]
 pub struct Document {
     pub text: String,
     pub blocks: Vec<Block>,
+    /// Lazily-built id → index map: building a `Document` from thousands of
+    /// blocks stays linear with no allocation until an id is looked up,
+    /// then each lookup is O(1) instead of scanning `blocks` linearly.
+    pub id_index: std::sync::OnceLock<std::collections::HashMap<String, usize>>,
+}
+
+impl Document {
+    /// Builds a `Document` with only its text and blocks set (index lazy).
+    pub fn bare(text: String, blocks: Vec<Block>) -> Self {
+        Self {
+            text,
+            blocks,
+            id_index: std::sync::OnceLock::new(),
+        }
+    }
+
+    fn index(&self) -> &std::collections::HashMap<String, usize> {
+        self.id_index.get_or_init(|| {
+            self.blocks
+                .iter()
+                .enumerate()
+                .map(|(i, b)| (b.id.clone(), i))
+                .collect()
+        })
+    }
+
+    fn block_index_of(&self, id: &str) -> Option<usize> {
+        self.index().get(id).copied()
+    }
+
+    fn has_id(&self, id: &str) -> bool {
+        self.id_index
+            .get()
+            .map_or_else(|| self.blocks.iter().any(|b| b.id == id), |m| m.contains_key(id))
+    }
+}
+
+impl Default for Document {
+    fn default() -> Self {
+        Self::bare(String::new(), Vec::new())
+    }
+}
+
+impl Clone for Document {
+    fn clone(&self) -> Self {
+        Self::bare(self.text.clone(), self.blocks.clone())
+    }
+}
+
+impl PartialEq for Document {
+    fn eq(&self, other: &Self) -> bool {
+        self.text == other.text && self.blocks == other.blocks
+    }
 }
 
 /// What blocks are joined with: one blank line.
@@ -63,7 +115,7 @@ impl Document {
                 kind: block.kind,
             });
         }
-        Self { text, blocks }
+        Self::bare(text, blocks)
     }
 
     /// A document no editor stands behind (a project file, a test's) in its
@@ -86,10 +138,7 @@ impl Document {
                 end,
             })
             .collect();
-        Self {
-            text: text.to_string(),
-            blocks,
-        }
+        Self::bare(text.to_string(), blocks)
     }
 
     /// A block's markdown.
@@ -100,10 +149,7 @@ impl Document {
     /// The run `block` (to `last_block`) names: its first and last index.
     /// None when an id names no block, or the run is backwards.
     pub fn run(&self, block: &str, last_block: Option<&str>) -> Option<(usize, usize)> {
-        let find = |id: &str| {
-            let id = clean_id(id);
-            self.blocks.iter().position(|b| b.id == id)
-        };
+        let find = |id: &str| self.block_index_of(clean_id(id));
         let first = find(block)?;
         let last = match last_block {
             Some(id) => find(id).filter(|&i| i >= first)?,
@@ -126,11 +172,16 @@ impl Document {
         let start = self.blocks[run.0].start;
         let text = self.run_text(run);
         match args.get("anchor").and_then(|v| v.as_str()) {
-            Some(quote) if !quote.is_empty() && quote != text => (text.matches(quote).count() == 1)
-                .then(|| {
-                    let at = start + text.find(quote).unwrap_or(0);
-                    (at, at + quote.len())
-                }),
+            Some(quote) if !quote.is_empty() && quote != text => {
+                // Stop scanning at the second occurrence: no full count pass.
+                let mut found = text.match_indices(quote);
+                let (at, _) = found.next()?;
+                if found.next().is_some() {
+                    None
+                } else {
+                    Some((start + at, start + at + quote.len()))
+                }
+            }
             _ => Some((start, start + text.len())),
         }
     }
@@ -314,7 +365,7 @@ fn strip_markers(text: &str, document: &Document) -> String {
                 && after[..n]
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || c == '-')
-                && document.blocks.iter().any(|b| b.id == after[..n])
+                && document.has_id(&after[..n])
         });
         match id_len {
             Some(n) => {

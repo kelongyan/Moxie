@@ -65,7 +65,9 @@ pub(crate) fn write(path: &Path, content: &str) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    crate::atomic::write_sync(path, content).map_err(|e| e.to_string())
+    crate::atomic::write_sync(path, content).map_err(|e| e.to_string())?;
+    crate::ai::workspace::invalidate_workspace_cache();
+    Ok(())
 }
 
 /// Now, as `2026-10-18T09:30:00Z` (UTC).

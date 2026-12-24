@@ -141,8 +141,10 @@ pub async fn folder_documents(root: String) -> Result<WorkspaceDocuments, String
 /// webview. A file qualifies when:
 /// - it is itself moved (`from` or inside `from/`), so its relative links
 ///   may need rebasing even if its text names no old path; or
-/// - its text has a `[` (any Markdown/wikilink needs one) and its lower-cased
-///   text contains one of `needles` (old file name / stem, URI-encoded forms).
+/// - its text has a `[` (any Markdown/wikilink needs one) and one of its link
+///   bracket segments' lower-cased text contains one of `needles` (old file
+///   name / stem, URI-encoded forms).
+///
 /// Over-matching is harmless: the frontend's exact `linkPlanner` still
 /// decides each link. Never under-matches a link `link-rewrite.ts` rewrites.
 fn link_candidates_in(

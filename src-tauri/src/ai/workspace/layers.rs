@@ -58,21 +58,99 @@ pub(crate) fn project_root(doc_path: Option<&str>, root_override: Option<&str>) 
     resolve_root(doc_path, root_override).filter(|root| !crate::ai::project::is_too_broad(root))
 }
 
+/// A fingerprint of the files `load_layers` reads: their paths, sizes and
+/// mtimes. Stat-ing a directory of text files takes under a millisecond,
+/// while re-reading and parsing every memory, style and library file takes
+/// tens of milliseconds — so a hit skips all the reads and can never serve
+/// stale content after an edit.
+pub(crate) fn workspace_stamp(global_dir: Option<&Path>, root: Option<&Path>) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let stamp_dir = |dir: &Path, hasher: &mut std::collections::hash_map::DefaultHasher| {
+        dir.hash(hasher);
+        if let Ok(entries) = std::fs::read_dir(dir) {
+            let mut items: Vec<(PathBuf, u64, u128)> = entries
+                .flatten()
+                .filter_map(|e| {
+                    let meta = e.metadata().ok()?;
+                    if meta.is_dir() {
+                        return Some((e.path(), u64::MAX, 0));
+                    }
+                    let mtime = meta
+                        .modified()
+                        .ok()?
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .ok()?
+                        .as_nanos();
+                    Some((e.path(), meta.len(), mtime))
+                })
+                .collect();
+            items.sort_by(|a, b| a.0.cmp(&b.0));
+            items.hash(hasher);
+        }
+    };
+    if let Some(g) = global_dir {
+        stamp_dir(g, &mut hasher);
+        stamp_dir(&g.join("memory"), &mut hasher);
+    }
+    if let Some(r) = root {
+        let moxie = project_dir(r);
+        stamp_dir(&moxie, &mut hasher);
+        stamp_dir(&moxie.join("library"), &mut hasher);
+        stamp_dir(&moxie.join("memory"), &mut hasher);
+    }
+    hasher.finish()
+}
+
+static WORKSPACE_CACHE: std::sync::Mutex<Vec<(String, u64, AgentWorkspace)>> =
+    std::sync::Mutex::new(Vec::new());
+const WORKSPACE_CACHE_SLOTS: usize = 8;
+
+/// Drops cached workspaces for a root (called when a tool writes into
+/// `.moxie/` so the very next read sees the new file even within the same
+/// millisecond on coarse-mtime filesystems).
+pub(crate) fn invalidate_workspace_cache() {
+    if let Ok(mut cache) = WORKSPACE_CACHE.lock() {
+        cache.clear();
+    }
+}
+
 /// Loads the agent workspace for a document: the global config folder, then
-/// the project folder's `.moxie/` layer on top.
+/// the project folder's `.moxie/` layer on top. Cached against the files'
+/// mtime/size stamp so a burst of tool calls or completions in one document
+/// doesn't re-parse the same style, library and memories every turn.
 pub fn load(
     app: &AppHandle,
     doc_path: Option<&str>,
     root_override: Option<&str>,
 ) -> AgentWorkspace {
-    AgentWorkspace {
-        remember: crate::ai::memory::remember_enabled(app),
-        ..load_layers(
-            global_agent_dir(app).ok().as_deref(),
-            doc_path,
-            root_override,
-        )
+    let remember = crate::ai::memory::remember_enabled(app);
+    let global_dir = global_agent_dir(app).ok();
+    let root = resolve_root(doc_path, root_override);
+    let key = format!(
+        "{:?}|{:?}|{}",
+        global_dir, root, remember
+    );
+    let stamp = workspace_stamp(global_dir.as_deref(), root.as_deref());
+    if let Ok(mut cache) = WORKSPACE_CACHE.lock() {
+        if let Some(pos) = cache.iter().position(|(k, s, _)| k == &key && *s == stamp) {
+            let entry = cache.remove(pos);
+            let ws = entry.2.clone();
+            cache.push(entry);
+            return ws;
+        }
     }
+    let mut ws = load_layers(global_dir.as_deref(), doc_path, root_override);
+    ws.remember = remember;
+    if let Ok(mut cache) = WORKSPACE_CACHE.lock() {
+        cache.retain(|(k, _, _)| k != &key);
+        cache.push((key, stamp, ws.clone()));
+        let overflow = cache.len().saturating_sub(WORKSPACE_CACHE_SLOTS);
+        if overflow > 0 {
+            cache.drain(..overflow);
+        }
+    }
+    ws
 }
 
 /// [`load`] with the global layer's folder given directly, for the live eval.

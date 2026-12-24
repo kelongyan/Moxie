@@ -436,6 +436,7 @@ fn a_long_document_still_carries_the_section_being_worked_on() {
         &doc_blocks::Document {
             text: focus.clone(),
             blocks: Vec::new(),
+            id_index: std::sync::OnceLock::new(),
         },
         0,
         focus.len(),

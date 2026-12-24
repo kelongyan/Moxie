@@ -161,7 +161,10 @@ async fn ai_agent_message_inner(
     let web = &web_plan;
     // What the user still has undecided is read from the full history: a
     // compacted one may have dropped the exchange a proposal was made in.
-    let full_history = history.clone();
+    // Extract only the small undecided lists instead of cloning every past
+    // turn (a long conversation can hold megabytes of tool outputs).
+    let undecided_from_full = crate::ai::images::undecided_edits(&history);
+    let undecided_pictures_from_full = crate::ai::images::undecided_pictures(&history);
     let mut sent_history = web::with_sources_in_text(history);
     // A provider that can't see must not be sent earlier attachments.
     if !entry.supports_vision {
@@ -216,7 +219,7 @@ async fn ai_agent_message_inner(
             );
             // The text of proposals still undecided from earlier requests: an edit or
             // a picture may go into it.
-            let undecided = crate::ai::images::undecided_edits(&full_history);
+            let undecided = undecided_from_full;
             let tool_ctx = ToolContext {
                 document: &document,
                 undecided: &undecided,
@@ -228,7 +231,7 @@ async fn ai_agent_message_inner(
                 // The pictures not decided yet: this request's text may
                 // carry them, each once.
                 proposed: std::sync::Mutex::new(tools::ProposalLedger::with_pictures(
-                    crate::ai::images::undecided_pictures(&full_history),
+                    undecided_pictures_from_full,
                 )),
                 checks: Default::default(),
                 targets: tools::EditTargets::from_message(&message),

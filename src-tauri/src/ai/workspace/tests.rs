@@ -7,6 +7,20 @@ fn strips_comments_leaving_instructions() {
 }
 
 #[test]
+fn workspace_stamp_changes_when_a_moxie_file_is_written() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("proj");
+    let moxie = project_dir(&root);
+    std::fs::create_dir_all(&moxie).unwrap();
+    std::fs::write(moxie.join("style.md"), "style one").unwrap();
+    let first = workspace_stamp(None, Some(&root));
+    invalidate_workspace_cache();
+    std::fs::write(moxie.join("style.md"), "style two, longer").unwrap();
+    let second = workspace_stamp(None, Some(&root));
+    assert_ne!(first, second);
+}
+
+#[test]
 fn a_linked_moxie_folder_cannot_escape_the_project() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("project");
