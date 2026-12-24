@@ -69,11 +69,13 @@ export function loadedModules(): string[] {
     .map((entry) => entry.module.name);
 }
 
-/** Loads a module declared elsewhere by `name` (e.g. preloading from a menu
- *  hover), if it has been registered; a no-op otherwise. */
-export function warmLazyModule(name: string): Promise<unknown> {
-  const entry = entries.get(name);
-  return entry ? entry.module.load() : Promise.resolve(undefined);
+/** Starts loading a module declared elsewhere by `name` (e.g. on a menu
+ *  hover), if registered. */
+export function warmLazyModule(name: string): void {
+  void entries
+    .get(name)
+    ?.module.load()
+    .catch(() => {});
 }
 
 // For e2e: what a development build has loaded.

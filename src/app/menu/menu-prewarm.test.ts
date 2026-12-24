@@ -3,9 +3,8 @@ import { prewarmForMenuEntry } from "./menu-prewarm";
 
 const warmed: string[] = [];
 vi.mock("../../lazy/lazy-module", () => ({
-  warmLazyModule: async (name: string) => {
+  warmLazyModule: (name: string) => {
     warmed.push(name);
-    return {};
   },
 }));
 

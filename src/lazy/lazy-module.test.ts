@@ -37,13 +37,13 @@ describe("lazyModule", () => {
     expect(loadedModules()).not.toContain("test:drop");
   });
 
-  it("warms a named module by name and ignores unregistered names", async () => {
+  it("warms a named module by name and ignores unregistered names", () => {
     const loader = vi.fn(async () => "ready");
     lazyModule("test:named", loader);
     expect(loader).not.toHaveBeenCalled();
-    expect(await warmLazyModule("test:named")).toBe("ready");
+    warmLazyModule("test:named");
     expect(loader).toHaveBeenCalledTimes(1);
-    await expect(warmLazyModule("test:missing")).resolves.toBeUndefined();
+    warmLazyModule("test:missing");
   });
 
   it("warms a warm module once the window is idle, not before", async () => {

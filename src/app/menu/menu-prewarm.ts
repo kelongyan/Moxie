@@ -11,6 +11,6 @@ export function prewarmForMenuEntry(item: MenuEntry): void {
   if (!("action" in item) || !item.action || !("native" in item.action)) return;
   const id = item.action.native;
   if (id === "toggle-source-mode" || id === "toggle-split-view")
-    void warmLazyModule("doc-source-editor").catch(() => {});
-  else if (id === "settings") void warmLazyModule("settings").catch(() => {});
+    warmLazyModule("doc-source-editor");
+  else if (id === "settings") warmLazyModule("settings");
 }
