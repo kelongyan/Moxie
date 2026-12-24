@@ -64,6 +64,35 @@ for (const [way, write] of ways)
     expect(t.markdown()).toBe(`${LINK}\n\n${IMAGE}`);
   });
 
+for (const autoCloseBrackets of [true, false])
+  it.each([
+    "[a](<b>) c",
+    "![a](<b>) c",
+    "[x<b>](y) z",
+    "[^<b>] c",
+    "[**b**](u) c",
+    "![**b**](u) c",
+    "<a **b**> c",
+  ])(
+    `%s typed (brackets closed: ${autoCloseBrackets}) saves and reopens to the same document`,
+    async (line) => {
+      const { parserCtx } = await import("@milkdown/kit/core");
+      const t = await openView("", {
+        enableCompletion: false,
+        autoCloseBrackets,
+      });
+      t.type(line);
+      t.press("Enter");
+      const before = t.view.state.doc;
+      const firstParagraph = before.child(0);
+      const saved = t.markdown();
+      const reopened = t.editor.action((ctx) =>
+        ctx.get(parserCtx)(saved),
+      ).firstChild;
+      expect(reopened?.eq(firstParagraph)).toBe(true);
+    },
+  );
+
 it("an image typed mid-sentence goes in where it was typed", async () => {
   const t = await open();
   t.type("See ![](assets/a.png) here");

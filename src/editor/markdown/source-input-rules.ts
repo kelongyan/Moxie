@@ -1,5 +1,6 @@
 import { InputRule } from "@milkdown/kit/prose/inputrules";
 import { $inputRule } from "@milkdown/kit/utils";
+import { plainTextRun } from "./link-input-rule";
 
 /**
  * Markup typed out becomes the node Moxie reads it as from a file, or
@@ -10,9 +11,22 @@ import { $inputRule } from "@milkdown/kit/utils";
  *  inline node in the rule's view of the text. */
 export const TYPED_TAG = /<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>\n￼]*)?\/?>$/;
 
+/** The tag's end offset and its position: a tag opening a link's `](<dest>)`
+ *  belongs to that link, not to raw HTML. */
+const tagSpan = (text: string) => {
+  const match = TYPED_TAG.exec(text);
+  if (!match) return null;
+  const start = match.index;
+  return text.slice(0, start).endsWith("](")
+    ? null
+    : { start, end: start + match[0].length, tag: match[0] };
+};
+
 /** A footnote reference just closed: `[^1]`, `[^note]`. Not a link's
- *  `[^x](url)`, which the link rule takes once its `)` goes in. */
-export const TYPED_FOOTNOTE = /\[\^([^\]\s^￼]+)\]$/;
+ *  `[^x](url)`, which the link rule takes once its `)` goes in, nor a label
+ *  holding `<` or `>`: Markdown reads an unescaped tag inside it as HTML
+ *  rather than a footnote. */
+export const TYPED_FOOTNOTE = /\[\^([^\]\s^<>￼]+)\]$/;
 
 /** The tag as raw HTML, kept as written and drawn while the caret is away. */
 export const htmlTagInputRule = $inputRule(
@@ -20,11 +34,18 @@ export const htmlTagInputRule = $inputRule(
     new InputRule(TYPED_TAG, (state, match, start, end) => {
       const html = state.schema.nodes.html;
       const $start = state.doc.resolve(start);
-      if (!html || $start.parent.type.spec.code) return null;
+      const span = tagSpan($start.parent.textContent);
+      if (
+        !html ||
+        !span ||
+        !plainTextRun(state, start, end) ||
+        $start.parent.type.spec.code
+      )
+        return null;
       return state.tr.replaceWith(
         start,
         end,
-        html.create(null, state.schema.text(match[0])),
+        html.create(null, state.schema.text(span.tag)),
       );
     }),
 );
@@ -35,7 +56,12 @@ export const footnoteInputRule = $inputRule(
     new InputRule(TYPED_FOOTNOTE, (state, match, start, end) => {
       const reference = state.schema.nodes.footnote_reference;
       const $start = state.doc.resolve(start);
-      if (!reference || $start.parent.type.spec.code) return null;
+      if (
+        !reference ||
+        !plainTextRun(state, start, end) ||
+        $start.parent.type.spec.code
+      )
+        return null;
       return state.tr.replaceWith(
         start,
         end,
