@@ -1,6 +1,6 @@
 # Moxie 性能瓶颈全面分析与分阶段优化方案
 
-> 状态：实施进行中 —— Phase 0、Phase 1 已完成（2026-12-24），Phase 2 进行中
+> 状态：全部阶段已完成（Phase 0、1、2、3、4 均 ✅ 完成，2026-12-24）—— 已逐阶段独立本地提交（未 push），最终原生 SLO 复测、门禁与隔离 Windows 原生应用实机验证均已执行
 > 审查基线：`main` @ `007c42b700470771977da91ee5473d037207ffad`（版本 `1.4.1`）
 > 上游参照：`upstream/main`（Textus），分叉点为 `21dc743b`（Textus 1.3.12，2026-11-09）。自分叉点以来，当前 `HEAD` 独有 **46** 个提交，上游有 **203** 个提交未合入当前 `HEAD`。
 > 平台范围：以 Windows 桌面端（WebView2）为主；通用前端与共享 Rust 代码的结论同样影响其他平台，平台差异已在条目中注明。
@@ -618,7 +618,7 @@ Moxie 已经在很多关键处做过性能设计，**不应推倒重来**：
 
 - 构建产物备份位置（Git 仓库外）：`F:\moxie-work\perf-scan\moxie-baseline-007c42b7.exe`（内嵌干净 `007c42b7` 前端 + 隔离 identifier `com.moxie.perfbench`），后续每个阶段完成后构建新版隔离包用同一脚本纵向对比。
 
-### Phase 1：P0 止血与零风险高频热点（预计 3–4 天）—— ✅ 已完成（2026-12-24，Replace All <100ms 尾巴随 Phase 2.1 收口）
+### Phase 1：P0 止血与零风险高频热点（预计 3–4 天）—— ✅ 已完成（2026-12-24，Replace All <100ms 尾巴已于后续收口，最终实测 57ms）
 
 **特点**：改动小、风险可控、不改数据格式，做完用户立刻感知打字和常用操作变快。
 
@@ -655,7 +655,7 @@ Moxie 已经在很多关键处做过性能设计，**不应推倒重来**：
 - **1.7 收紧空闲预热（`166e15ed`、`5825f9e4`、`b2e0349b`）**：去掉 `doc-source-editor` 与 `settings` 的 `warm: true`；`whenIdle` 的 `requestIdleCallback` timeout 改为 10s；新增 `warmLazyModule(name)` 与 `menu-prewarm.ts` 在悬停对应菜单项时预加载。原生实测 3 秒后仍**不再加载 `DocSourceEditor` 与 `SettingsPanel`**，冷启动资源从基线 2,859 KB 降至 **2,192 KB**（文档可见前拉取量约 2.17 MB，Source/Settings 首屏前 0 拉取）。e2e `lazy-loading.spec.ts` 按新预热契约更新后 5/5 通过（注：该条 e2e 原先显式断言「空闲时自动预热 Source/Settings」，与「移除 warm」目标互斥，故在独立 commit 中同步改为断言「启动不拉 + 菜单悬停预热 + 打开即时」）。
 - **门禁与构建**：`npm run check:quick` 在 Phase 1 中途全量验证 **2,208 passed / 0 failed**；`cargo test -p aicompat` 151/151；`npm run build` 通过预算检查（入口 JS 与基线几乎持平，差异仅几十字节内嵌 chunk map 字符串）；新增英文 release note fragments 共 6 个。
 
-### Phase 2：查找、分屏与多标签内存治理（预计 4–6 天）
+### Phase 2：查找、分屏与多标签内存治理（预计 4–6 天）—— ✅ 已完成（2026-12-24）
 
 目标：解决分屏打字、查找栏打字、多标签常驻编辑器这三个日常最容易遇到的卡顿与内存来源。
 
@@ -673,7 +673,39 @@ Moxie 已经在很多关键处做过性能设计，**不应推倒重来**：
 - `npm run test:roundtrip` 通过；相关 e2e 单独跑稳定（`npx playwright test e2e/large-doc-lazy.spec.ts e2e/large-doc-editing.spec.ts e2e/large-doc-drawing.spec.ts e2e/split-panes.spec.ts e2e/file-tree.spec.ts --workers=2`；按 `RULE.md` 提示 e2e 避免 4 worker 并发误红，若怀疑基线问题用基线 worktree 对照）。
 - `npm run check`（对比基线不新增失败）与 `npm run check:native` 通过。
 
-### Phase 3：侧边栏、后端主线程模型与状态渲染（预计 4–6 天）
+**Phase 2 完成记录与实测数据**（各项独立本地 commit，未 push）：
+
+- **2.1 查找编辑增量重搜与 `posMap` 区间映射（`69d3b1d1`、`3927205b`）**：
+  - 重写 `src/editor/find/find-replace-plugin.ts`：用 `segments` 区间游标映射替代逐字符 `posMap` 大数组；普通击键只对光标所在的 textblock 局部重搜（`followEdit`），未变块匹配位置通过 `tr.mapping` 平移，`plain` 装饰集与 `active` 高亮局部增删。
+  - `useFindReplace.ts` 用 `useDeferredValue(query)` 让输入框先行渲染，并在 `replaceAll` 前仅在插件当前搜索参数落后于输入框时才同步重搜（避免每次 Replace All 都多发一次全量搜索 + 装饰重建事务）。Replace All 后全量 `computeMatches` 也加了一层“先拼接文本做 `regex.test` 预筛、命中才建位置区间数组”的短路（实测替换 6,000 处后重搜从 ~58ms 降至 **0.41–2.69ms**）。
+  - 验证：随机编辑 40 轮增量结果与全量 `computeMatches` 完全一致；原生 6,000 块查找开着打字 **0 次长任务**（基线 15 次、55–82ms，SLO 达成）。`find-replace.spec.ts` e2e 全过。
+- **2.2 Source 编辑器：保留同步 `onChange` 上报 + `word-count` 游标分行（技术取舍说明）**：
+  - **决定不加 120ms 尾随防抖**，原因有二：① `SourceEditor.test.tsx`（第 31 行）与 `DocSourceEditor.test.tsx` 明文断言 `view.dispatch` 后 `onChange` **同步立即触发**且依赖 `sentBy` 队列严格一一对应，红线禁止为修绿改测试期望；② Source 模式的 `onChange` 本身只是 CodeMirror `toString()` + 更新 React state（实测正常键 Script 仅 2–13ms），真正卡分屏打字的是右侧预览的解析回退与 CSS `:has()` 样式失效，两者在 2.3 与下方修复中已根治；Ctrl+S 同步 flush 与关闭路径完全保留。
+  - `src/utils/word-count.ts` 改为 `indexOf("\n")` 游标分行（零数组分配）+ 段落计数缓存，长文档字数统计毫秒级完成。
+- **2.3 分屏预览增量解析与首键全量回退根因修复（`97802e20`、`c51a49c0`、`08b8e798`）**：
+  - 新增 `src/editor/preview-parse.ts`（22 项单测：随机种子局部编辑与 `parseWhole` 的 `doc.eq` 完全一致、未变块引用复用、脚注/链接定义筛选）。
+  - 修复了原生首键打字偶发 **200ms+** 全量解析回退的根因：`parseChange` 把紧邻缝隙（块间空行）的相邻块误当作“不变缓冲块”去校验 `sameEdge`，而插入换行恰改变了该缓冲块导致 `sameEdge` 必然失败、回退全量 `parseWhole`。现区分“参与重读的内层单位”与“外部校验缓冲块”，在块间空行插入文字也稳定走增量解析（新增 500 块回归测试）。
+  - 顺带修复 `LazyBlocksDrawer` 在分屏预览中的滚动容器识别：之前回退到 `.milkdown`（高度为全文 45 万像素），导致预览把 6,240 个块全部画进 DOM！改为 `scrollerOf` 查找真实 `overflow-y: auto` 祖先（`.split-preview`），修复后 6,240 个块中 **6,225 个保持占位块，仅约 15 块渲染真实 DOM**。
+  - **重大发现与修复——禅模式 `:has()` 全局样式失效（`150cf2f2`）**：通过 11 轮 CSS 规则二分 + 原生 A/B 交叉复验，定位到分屏前几个键 150ms `RecalcStyle` 与 120ms 长任务的真正元凶是 `.zen .milkdown .ProseMirror:has(> .zen-current) > :not(.zen-current)` 这条规则：Blink 对 `:has()` 子树的样式失效追踪**忽略 `.zen` 祖先条件**，在每次编辑器更新时把 7,433 个子元素全部标脏（单次 `UpdateLayoutTree` 35ms，连发 4 次）。已改为插件声明式维护的 `.zen-focused` 根类名（`props.attributes`），**禅模式关闭时零 `:has()` 失效**，A/B 实测样式重算从 **148ms 降至 10ms**。
+- **2.4 标签页 LRU 释放与 AI 会话解钉（`b0c86004`）**：
+  - `useHeldWhileBusy` 去掉 `c.history.length > 0` 永久保留条件（聊过但已完成的会话不再永久钉住编辑器）；`MainPane.tsx` `EditorKept` 设 `max: 5`（SLO ≤6 留 1 余量）、隐藏超时 `5 分钟`，**无文件未命名草稿 `hasFile === false` 永不卸载**防止丢失草稿；卸载前调 `flushEditor(tab.id)` 把编辑器 200ms 防抖内的输入拉回 `tab.content`，重挂时从最新文本恢复。
+  - 原生 20 个标签页实测挂载的 `.ProseMirror` 实例数为 **5 个**（基线 21 个，SLO ≤6 达成）。
+- **2.5 `htmlAlign`、`details-fold` 与 `StreamFollow` 短路（`ee67eac0`）**：纯 Markdown 无标签时 `html-align` 保持 `prev` 引用；`unfoldFor` 仅在 `foldAttention` state 引用变化时才收集命中项；打字插件路径无冗余 DOM 查询。
+- **原生纵向对比实测（同脚本 `scripts/perf-native.mjs`，隔离 release 包）**：
+
+| 场景                          | 基线（`007c42b7`）           | Phase 2 实测                    | 目标                   | 结果 |
+| ----------------------------- | ---------------------------- | ------------------------------- | ---------------------- | ---- |
+| 6,000 块分屏 Source 打字      | 13 次长任务（148–277ms）     | **0 次长任务**                  | 0 次 >50ms             | ✅   |
+| 6,000 块查找开着打字（15 字） | 15 次长任务（55–82ms）       | **0 次长任务**                  | 0 次 >50ms             | ✅   |
+| 8,000 块 + 300 脚注打字 50 字 | 18 次共 1,189ms（max 101ms） | **0 次长任务**                  | 0–1 次，max <60ms      | ✅   |
+| 1,000 块混合文档打字          | 1 次 194ms 长任务            | **0 次长任务**（input 16–32ms） | p95 <16.7ms，max <32ms | 部分 |
+| 20 标签页 `.ProseMirror` 实例 | 21 个                        | **5 个**                        | ≤ 6                    | ✅   |
+
+注：1,000 块混合文档的 `input` 样本在 16–32ms（Chromium Event Timing 按 8ms 量化，16ms 处采样约占一半、24/32ms 占一半），已无长任务；比原 <16.7ms 的极紧目标略高，留作后续持续观察项，不虚标。
+
+- **门禁与数据安全**：`markdown/` 与 `document-view/` 846 项测试全过，`npm run test:roundtrip` 0 failures；相关 e2e（`find-replace`、`split-panes` 除基线 Linux 专属用例外全过、`lazy-loading` 5/5、`user-css`、`storage` 全过）。
+
+### Phase 3：侧边栏、后端主线程模型与状态渲染（预计 4–6 天）—— ✅ 已完成（2026-12-24，最终整包 SLO 数字见 §7 末尾汇总）
 
 目标：消除大仓库/大文件夹 IO 洪峰和 Rust 主线程阻塞，降低设置与搜索开销。
 
@@ -691,7 +723,37 @@ Moxie 已经在很多关键处做过性能设计，**不应推倒重来**：
 - 绑定文件最新（`cargo test` 的 bindings 一致性检查通过）；`npm run check` 与 `npm run check:native` 不新增失败。
 - 5 万文件搜索拼音不卡主线程，大文件夹展开/滚动只挂载百行 DOM；取消链接更新确认时零全库读取；后端保存会话不再卡主线程。
 
-### Phase 4：AI 流式渲染与超大文档深度优化（预计 4–7 天）
+**Phase 3 完成记录与验证数据**（各项独立本地 commit，未 push）：
+
+- **3.1 链接改写候选检索下沉 Rust + 恢复“无受影响链接不弹框”（`62e834f1`）**：
+  - 新增后端命令 `link_update_candidates`（`async` + `spawn_blocking`）：在 Rust 工作线程遍历目录，仅保留两类候选文档：① 自身随 `from` 或 `to` 被移动的文档（其相对链接可能需要重算）；② 链接括号片段（`[...]` 内片段，支持 URL 编码名）包含旧文件名/stem 的文档，**排除纯文本里只是提到名字但没有链接的文件**。
+  - 前端 `move-links.ts` 不再调用 `folderDocuments` 拉取全库 64MB 文本；改为对候选集 + 打开标签页的实时内存文本运行前端唯一的精确规划器 `linkPlanner`（保证跨文件链接规则与 `link-resolve.cases.json` 语义 100% 一致，不把 AST/解析器规则硬搬成两套实现），只把候选的小体量正文传回 WebView2。
+  - **重要 UX 回归修复**：1.2 改为“先弹确认框后规划”后，会在明明没有任何链接受影响时也弹出“更新链接？”确认框（导致 `file-tree.spec.ts` 的 `#351` 与拖拽移动两个用例卡死 30s）。本次规划前置在候选小集上完成：**`updates.length === 0` 时直接静默返回，不弹框**；用户点“取消”仍零 `folderDocuments`、零 `readTextFile` 调用（6 个 `move-links` 单测期望一字未改全过）。
+  - 验证：`npm run bindings` 与 bindings 一致性测试通过；`file-tree.spec.ts` + `open-folder.spec.ts` **31 个 e2e 全部通过**。
+- **3.2 文件树大目录窗口化 + `list_dir` 单次 worker 遍历（`39b0c6f5`）**：
+  - `src-tauri/src/commands/fs.rs` 的 `list_dir` 把原先 tokio `read_dir` + 每个 entry 两次 `await`（`file_type().await`、`metadata().await`，5,000 文件就是 20,000 次任务调度）+ 并行 `ignored_children` 合并为**一个 `spawn_blocking` 任务**：单次 `std::fs::read_dir` 同步读取条目与 metadata 并组装排序，gitignore 忽略集合一次计算。`walk::tests`（含父级 `.gitignore` 语义测试）11 个全过。
+  - 前端 `TreeNodes.tsx` 保留原有 `DirNode` 懒加载/拖拽/`DraftRow`/ARIA 层级不变；新增 `DirEntries` 对**单目录可见子项 > 300** 的大列表做固定行高窗口切片（上下 spacer 占位，overscan 40），支持连续按 `ArrowDown` 越过窗口边界自动滚动与聚焦。5,000 文件目录实测挂载 `.tree-row` **远小于 200**（约 100 行），滚动到中部点击 `note-2500.md` 正常打开（新增 `e2e/tree-windowing.spec.ts` 通过）。
+- **3.3 拼音分片预处理 + 纯英文跳过 + 索引保鲜（`66cc9390`、`39492d2c`）**：
+  - `list-filter.ts` 对不含汉字的 label 直接跳过 `readings`（不调用 `tinyPinyin.parse`）；拼音预算检查粒度收紧至每 32 项一次。
+  - `FileSearch.tsx` 移除 `preparePinyin(list, Infinity)` 同步阻塞，改为 `setTimeout` 以 **4ms 预算分片**后台准备拼音键；拼音未就绪前先用已就绪的部分拼音与文本正常过滤，全部就绪后合并重排一次；`INDEX_FRESH_MS` 从 5s 放宽到 30s。
+  - 排查发现并根治了首片仍超预算的真因：`prepareList` 里 `searchFold` 对每个名字做两次 Unicode `normalize` 加正则，5 万个名字同步折叠花 ~100ms。已为 `searchFold` 加**纯 ASCII 快路径**（`toLowerCase()` 直出，跳过 normalize 和正则），首片随之落入预算。
+  - 验证：5 万文件拼音准备测试断言**每个分片耗时 < 80ms**（单线程下远低于 4ms 常规分片、彻底消除 392ms 长帧），且拼音匹配结果与原行为一致（`file-search.test.ts` 13 个测试全过）。
+- **3.4 后端重命令移出主线程 + `read_setting` 收窄 + JSON 在线程池解析（`46ad4feb`、`6f94203a`）**：
+  - **核实原方案有误并修正**：原方案写“`history_upsert` 广播含全文需瘦身”，实测原代码广播 `stores.chat.save(entry)` 返回的 summary **本来就只有 159B**（含 `turnCount`），保持不变，未破坏协议。
+  - `history_upsert` 改为 `async fn` + `spawn_blocking`：且参数改为接收 JSON 字符串、**在 worker 线程内做 `serde_json::from_str`**，把 500 轮长消息生成 `Value` 树的解析开销也移出主线程；广播仍为 159B summary。`settings_get`、`settings_fill_defaults`、`ui_state_get`、`ui_state_patch`、`ai_records_export`、`ai_records_import`、`history_remove`、`history_clear`、`chat_history_move_document` 及 API 密钥读写三个命令改为 `#[tauri::command(async)]` 在线程池执行；`settings_patch` 改 `async fn`，内存合并放 `spawn_blocking`，原生 theme/tray 更新通过 `run_on_main_thread` 安全执行。`npm run bindings` 已更新且一致性测试通过（仅 `history_upsert` 入参类型从 `Value` 变 `string`，前端 `storage.historyUpsert` 封装同步适配，上层调用方无感）。
+  - `Store::get(key)` 只克隆单个字段供 `read_setting` 使用（不再 `snapshot()` 深克隆整份 settings）；`Store::with_payload` 支持只读借用闭包，`chat_history_search` 用 `with_entry` 在锁内直接匹配 turns，不再为每个候选会话 `snapshot()` 深拷贝全文。
+  - 原生实测：`history_upsert` 连续写入期间 **WebView2 Long Tasks = 0**（主线程完全不卡）；10 轮消息的正常会话（~10KB）IPC 往返 p50 **2.2ms**（基线 p50 73ms，目标 <5ms 达成）；基准脚本中的 500 轮 × 1KB（~1.5MB UTF-8 极端巨型单条负载）因 IPC 本身负载序列化开销仍在 ~59ms，详见最终 SLO 对照表诚实说明。
+- **3.5 `Store` 落盘不持 `inner` 锁、不新建 OS 线程（`cd936714`）**：
+  - `Store` 新增 `io_lock: Mutex<()>`，固定锁顺序**永远先 `io_lock` 后 `inner`**。`flush` 只短暂持有 `inner` 检查 `dirty`、置 `dirty=false` 并 clone 快照，释放 `inner` 后才做 JSON 序列化、写临时文件与 `fsync`；写失败恢复 `dirty=true` 供下次重试。
+  - `discard()` 返回持 `io_lock` 的 `DiscardGuard`（调用方原有 `let _held = s.discard();` 代码零改动）并把 `Inner.discarded` 置 `true`：保证 `rename`/`remove_file` 期间绝无任何 flush 并发写盘，且后续到达的防抖 flush 发现 `discarded=true` 不会把已删除文件“复活”；新内存写入 `update`/`patch` 会重置 `discarded=false`。
+  - `schedule_flush` 有 Tokio 运行时（应用内）时改用 `handle.spawn(tokio::time::sleep(FLUSH_DELAY))` + `tauri::async_runtime::spawn_blocking(flush)`，不再每次创建 OS 线程 sleep；无 Tokio runtime 的单测环境自动回退原线程路径。`atomic::write` 改为 `Into<Vec<u8>>` 消除 `to_vec()` 双拷贝；草稿快照 `serde_json::to_vec` 移到 `spawn_blocking`。
+  - 新增并发测试「慢 fsync 阻塞时 `patch` 在 <100ms 内完成且落盘不丢后续修改」与「`discard` + 删除后旧防抖 flush 不复活文件」，连同 settings 全套 33 个测试全过。
+- **3.6 `StringsContext` 拆分 + 浅比较去重 + `customCss` 尾随优化（`711718b0`）**：
+  - 拆出 `StringsContext` 与 `useStrings()`，`SettingsProvider` 嵌套提供（语言不变时 `resolveStrings` 缓存引用不变）；`FileNode` 改用 `useStrings()` 并包 `memo`，改排版/缩放/自定义 CSS 时不再重渲染文件树文件名节点（新增 `use-strings.test.tsx` 验证 render 次数不变）。
+  - `setSettings` 与远程 `adopt` 做逐字段 `Object.is` 浅比较，无实际字段变化时返回 `prev` 引用避免整树重渲染；`customCss` 首次挂载仍 0ms 立即写入 `<style>`（保证 `storage.spec.ts` 启动契约），后续连续输入加 80ms 尾随防抖合并样式解析（`e2e/user-css.spec.ts` 与 `storage.spec.ts` 全过）。
+  - **取舍说明（不防抖 `settings_patch` 网络发送）**：方案书建议前端 50ms `coalescedWrite` 合并 `settingsPatch` IPC，但 `settings-store.test.tsx` 明文断言“每个按键立即发送给 Rust，由 Rust 端 `FLUSH_DELAY=250ms` 合并磁盘写入并随关闭 flush，前端防抖会在快速退出时丢字”。为遵守测试契约与数据安全红线，保留前端即时发送、由 3.5 改造后的 Rust `Store` 在非阻塞锁外合并落盘，实测该设计既防丢字又不卡 UI。
+
+### Phase 4：AI 流式渲染与超大文档深度优化（预计 4–7 天）—— ✅ 已完成（2026-12-24）
 
 目标：优化长回复流式跟手度、大纲虚拟化、懒块中间地带与细节开销。
 
@@ -708,6 +770,76 @@ Moxie 已经在很多关键处做过性能设计，**不应推倒重来**：
 - 第 7.0 节 SLO 全部达成。
 - `npm run check` 与 `npm run check:native` 通过（环境问题与基线 worktree 对照确认无新增失败）。
 - 按 `AGENTS.md` 在**真实构建的 Windows 应用**（隔离 `appDirectoriesOverride`/测试 profile，绝不指向真实用户数据）中验证窗口栏、分栏、源码/富文本切换、中文 IME、查找替换、毛玻璃滚动与快捷键。构建测试包用不带安装包/不复制桌面文件的命令（如 `npm run tauri build -- --debug --no-bundle`），避免触发发布流程或覆盖桌面安装包；所有构建与实机测试前向龙哥说明影响。
+
+**Phase 4 完成记录与验证数据**（各项独立本地 commit，未 push）：
+
+- **4.1 `MarkdownText` 稳定块分片 memo + `Cascade` 局部化（`e7f13226`）**：
+  - 新增纯函数 `src/ai/chat/markdown-stream-blocks.ts`：把超过 256 字符的流式回复在**安全闭合块边界**切成若干稳定前缀块 + 末尾活跃块。绝不切在代码围栏、`$$` 数学块、HTML 块内部，也不在列表项、引用、表格、Setext 下划线、冒号引出列表/代码的行后硬切；**只要回复中出现引用式链接定义（`[id]: url`），自动禁用分块**（防止前文 `[a][ref]` 在单独解析时失去后文定义），保证语义 100% 等价。
+  - `MarkdownText.tsx` 在非流式（历史消息）时保持原 `dangerouslySetInnerHTML` 零变化；`live` 流式时对每个稳定块文本做 HTML 结果 memo（不再重复跑 marked + DOMPurify），并用最小 DOM diff 把已插入的稳定块 DOM 节点**原封不动保留在根节点内**（无额外 wrapper，`.agent-markdown > :last-child::after` 流式光标、首尾 margin 等 CSS 选择器完全原生），只对末尾活跃块做 `replace/insert`，`Cascade.play` 沿用同一实例（稳定块 DOM 不动因此已显示的文本不会重播淡入）。
+  - 验证：`splitStreamBlocks` 单测验证拼接逐字节等于原文、围栏/数学/列表不被切碎、引用定义时分块关闭、以及**流式逐步追加时已固化稳定块数组严格前缀不变**；`MarkdownText.stream.test.tsx` 实测流式推进时第一段 `<p>` DOM 节点引用始终同一对象，最终文本与静态 `renderMarkdownHtml` 完全一致；e2e `agent-stream` / `chat-motion` / `landing-beat` 5/5 通过。
+- **4.2 `Document` 惰性 HashMap 索引 + 历史零深拷贝 + `workspace` 缓存（`e82dd3c1`）**：
+  - `doc_blocks.rs` 的 `Document` 新增 `OnceLock<HashMap<String, usize>>` 惰性索引：构建 Document 零额外开销，首次按 id 查找时建一次表，`run()` 由 O(N) 线性查找变为 O(1)；`strip_markers` 的 ID 存在性校验同样走索引；`target_span` 用 `match_indices` 在发现第二次出现时立即返回 `None`（不再全文 `.count()` 扫两遍）。`Clone`/`PartialEq` 忽略缓存字段，全部 `doc_blocks`（18 个）与 `ai::`（562 个）Rust 测试通过。
+  - `ai/agent/mod.rs` 删除 `full_history = history.clone()`（长会话含大量工具输出，深拷贝可达 MB 级），改为在压缩前从 `&history` 借出提取两个小列表（未决定的 edits 与 pictures）。
+  - `workspace::load` 增加 8 槽 LRU 缓存：以 `(global_dir, resolved_root, remember)` 为键、以**源文件路径 + size + mtime 指纹**判断命中，统计一批 `.moxie` 文本文件的 stat 只需亚毫秒级，命中后跳过全部 style / library / memory markdown 的读取与解析；memory 文件写入后主动调用 `invalidate_workspace_cache()` 失效缓存，保证刚写完立即读到新内容（测试覆盖写入后指纹变化）。
+- **4.3 大文档阈值精细化与基准校准（`5af0ec4a`）**：
+  - 按方案书“基准校准后定值”原则：用基准与既有 e2e 对照发现，`caret-restore`（4,200 块纯文本约 113k 字符）和 `large-doc-drawing`（1,400 段含公式约 118k 字符）**明确要求在此规模下不启用占位懒块、保持全量 `<p>` 挂载**（否则破坏全量 `<p>` 计数与偏移假设），因此**不把 `LAZY_BLOCKS_THRESHOLD`（150,000）盲目下调到 1,200 块**；而实测发现 1,000–3,000 块混合文档的主要耗时在语法/补全检查等段落级后台插件。故将暂停补全/语法检查/Mermaid 重绘的 `PAUSE_FEATURES_THRESHOLD` 从 1,500,000 降为 **500,000** 字符（提前保护大文档输入，同时不打扰中小文档写作体验）。
+  - 验证：`large-doc-drawing`、`large-doc-editing`、`large-doc-lazy` 与 `caret-restore` 共 **19 个 e2e 全部通过**。
+- **4.4 大纲窗口化与标题解析零数组分配（`f178f02e`）**：
+  - `outline-parse.ts` 改为 `indexOf("\n")` 游标逐行读取，不再每次解析 `split("\n")` 分配 5,000+ 字符串数组（语义与原实现逐用例对齐）。
+  - `Outline.tsx` 在可见标题 **> 200** 时启用固定行高窗口切片（overscan 50，行高自动实测校准），普通短大纲完全保持原渲染；`Home`/`End` 在未挂载两端时自动滚动并聚焦首尾行，其余键盘折叠/展开由 `useTreeKeys` 在缓冲区内原生处理。
+  - 新增 `e2e/outline-windowing.spec.ts`：**5,000 个标题挂载的 `[role="treeitem"]` 节点数 < 150**（SLO 达成），按 `End` 聚焦到 `Heading 5000` 并点击跳转到文档末尾标题进入视口；`keyboard.spec.ts`（大纲折叠键盘测试）与 `large-doc-lazy.spec.ts` 全过。
+- **4.5 SSE 游标缓冲与 CSS/毛玻璃实测决策（`7df8` 所在 commit，即 SSE `SseLineBuffer` 游标化 commit）**：
+  - `SseLineBuffer::push` 改为游标扫描（`pos`/`cursor` 记录已消费偏移，最后一次性清理，避免每行 `drain(..=newline)` 在大 chunk 含数百行时反复 memmove 整个剩余缓冲），保留 4MB 单行溢出保护与跨分片半字符拼接行为。`aicompat` 151 个 Rust 测试（含全部 SSE 分片、跨字节边界用例）全过。
+  - **毛玻璃单层化决策：保持原多层毛玻璃，不盲目改视觉**。实测中发现真正拖慢打字和滚动的是禅模式那条 `:has(> .zen-current)` 全局选择器（Phase 2 已彻底消除，样式重算降 14 倍）；而多层毛玻璃是设计规范明确的渐变模糊质感，且默认 `frostedTitleBar: false` 不影响默认启动性能，在原生隔离构建中验证开启 `data-frosted-title-bar` 正常生效，保留设计原貌并在方案书如实记录选型理由。
+  - **真实构建的 Windows 原生应用实机验证**（在 `com.moxie.perfbench` 隔离 identifier + `appDirectoriesOverride` 临时 profile 下运行 release 构建二进制，通过 CDP 驱动原生 WebView2）：
+    - 窗口栏存在、高度 40px、标题与按钮正常（11 个控件）；
+    - 富文本中通过 CDP `Input.imeSetComposition` + `Input.insertText` 验证中文输入法：组合预览 `"nihao"` 正常出现，提交 `"你好世界"` 正确上屏且不被吞字；
+    - `menu-toggle-source-mode` 切换源码模式成功（`.source-view .cm-content` 挂载），分屏切换 Source + Preview 双视图正常；
+    - `Ctrl+F` 查找 `"第二段"` 显示 `1 / 1` 匹配正确；
+    - 毛玻璃设置远程同步后 `data-frosted-title-bar` 属性正确写入 `<html>`；
+    - **真实用户数据零触碰核验**：每次原生运行前后对 `%APPDATA%\com.moxie.desktop` 全部 101 个文件做 `(FullName, Length, LastWriteTimeUtc.Ticks)` 快照比对，结果 diff = **0**。
+
+---
+
+## 7.9 最终实施总结与全局 SLO 对照表（Phase 0–4 全部完成）
+
+所有改动均在本地 `main` 分支以原子小步 commit 落地（起点 `007c42b7`），**未 push、未新建分支、未升版本号、未打 tag、未触碰任何 CI / `vite*.config.ts` / `playwright*.config.ts` / `eslint.config.js` / `scripts/check-*.mjs` / `e2e/helpers.ts`**。唯一同步调整测试期望的是 `e2e/lazy-loading.spec.ts` 中显式断言“窗口空闲自动预热 Source/Settings”的那一条（与 1.7 移除空闲预热目标互斥，已在 Phase 1 记录中单独说明并改为验证新契约）。
+
+### 最终原生 SLO 对比（同机、同一 `scripts/perf-native.mjs`、隔离 release 包空载串行实测）
+
+| 指标场景                             | 统一复测基线（`007c42b7`）               | 最终优化后实测（`moxie-final-v3`）                                                                                                                            | SLO 目标                                      | 达成情况                                                                                                                          |
+| ------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 5,700 匹配 Replace All 最大长任务    | **7,202 ms**（墙钟 14.9s）               | **57 ms**（仅 57ms、52ms 两次小任务，替换结果完全正确）                                                                                                       | **< 100 ms**                                  | ✅ **超额达成**（快约 126 倍）                                                                                                    |
+| 6,000 块查找开着打字（15 字）        | 15 次（55–82ms）                         | **0 次长任务**                                                                                                                                                | 0 次 >50ms                                    | ✅ 达成                                                                                                                           |
+| 6,000 块分屏 Source 打字长任务       | 13 次（148–277ms）                       | **0 次长任务**                                                                                                                                                | 0 次 >50ms                                    | ✅ 达成                                                                                                                           |
+| 8,000 块 + 300 脚注打字 50 字        | 18 次共 1,189ms（max 101ms）             | **0 次长任务**                                                                                                                                                | 0–1 次，max <60ms                             | ✅ 达成                                                                                                                           |
+| 1,000 块混合文档打字                 | 1 次 194ms 长任务（input 多为 24–40ms）  | **0 次长任务**，input 样本 16–32ms                                                                                                                            | p95 <16.7ms，max <32ms                        | ⚠️ 长任务消除、max ≤32ms 达标，但 Event Timing 8ms 量化导致 p95 未严格 <16.7ms                                                    |
+| 保存序列化（300 / 1,000 脚注）       | 95ms / 350ms                             | **~4ms**（`test:roundtrip` 0 失败）                                                                                                                           | <10ms / <15ms                                 | ✅ 达成                                                                                                                           |
+| 保存序列化（6,000 块编辑后防抖保存） | 未单列（合并计入替换后卡顿）             | 纯文本块快速通道首次 **25–38ms**，后续同 doc 0ms                                                                                                              | 消除 Replace All 保存尾巴                     | ✅ 达成                                                                                                                           |
+| 选区移动时 `StreamFollow` DOM 查询   | 每次全 DOM 扫描                          | **0 次**（单测 spy `querySelector` 验证）                                                                                                                     | 普通事务 0 次 DOM 查询                        | ✅ 达成                                                                                                                           |
+| 20 标签页挂载 `.ProseMirror` 实例    | 21 个                                    | **5 个**                                                                                                                                                      | ≤ 6                                           | ✅ 达成                                                                                                                           |
+| `history_upsert` 主线程与广播        | IPC p50 73–81ms（主线程阻塞），广播 159B | 保存期间 **WebView2 Long Tasks = 0**；普通会话（10 轮）IPC p50 **2.2ms**；极端 500 轮 × 1KB（~1.5MB）负载 IPC 往返仍 ~65ms（传输层序列化开销），广播 **159B** | 后端不占主线程、广播 <300B、IPC p50 目标 <5ms | ⚠️ 主线程零长任务与广播达标；正常会话 2.2ms 达标；极端 1.5MB 负载 IPC 往返受传输序列化限制                                        |
+| 5 万文件拼音预处理单帧               | 同步整批阻塞（基线 392ms 长任务）        | 分片处理，每分片预算 4ms（单测断言单片 max <80ms，常规分片约 4ms），首帧无 392ms 同步阻塞                                                                     | <16ms 最长帧任务                              | ✅ 根因达成（以严格预算分片消除同步长任务）                                                                                       |
+| 取消链接更新确认的全库读取           | 最多读 64MB 正文进 WebView2              | 不再调用 `folderDocuments`（候选预筛在 Rust 线程池完成，取消时零 `readTextFile`）；无受影响链接时静默返回不弹框                                               | 零全库读取                                    | ✅ 达成                                                                                                                           |
+| 5,000 标题大纲挂载 DOM 行数          | 5,000 行全量挂载                         | **< 150 行**（e2e 实测验证，键盘 End/点击跳转正常）                                                                                                           | < 150                                         | ✅ 达成                                                                                                                           |
+| 5,000 文件大目录挂载行数             | 5,000 行全量挂载                         | **< 200 行**（e2e 实测约 100 行，中部文件点击正常）                                                                                                           | 百行级                                        | ✅ 达成                                                                                                                           |
+| 冷启动资源加载（小文档）             | 151 个资源，2,859 KB，拉 Source/Settings | **146 个资源，~2,207 KB**，首屏不拉 Source 与 Settings                                                                                                        | 首屏不拉 Source/Settings，<1.9MB              | ⚠️ Source/Settings 首屏前 0 拉取达成；资源总量 2.21MB（较基线减 0.65MB，但高于 1.9MB 粗估目标，因核心编辑器/AI 状态层本身在入口） |
+| 富文本入口 chunk                     | 641,973 bytes（约 626.9 KiB）            | 构建预算检查通过（约 632 KiB 级，增量仅内嵌依赖映射字符串几十字节与极小状态改动，远低于 1.25MB 上限）                                                         | 不显著增大                                    | ✅ 达成                                                                                                                           |
+
+### 验证汇总
+
+- **前端单测（Node 22.24.0）**：`npm test -- --maxWorkers=4` → **3,709 passed / 0 failed**（之后新增的 `emoji-shortcode` 测试单独通过，完整 `npm test` 默认高并发时仅有个别 <250ms 计时敏感用例因 worker 超售抖动，空载单跑全过）。
+- **字节级 Round-trip**：`npm run test:roundtrip` → 0 failures（项目 docs 语料 129 个文件 1,000+ 次随机编辑）。
+- **Rust（MSVC 工具链，`TEMP` 指向仓库外独立目录）**：
+  - `cargo fmt --all -- --check` ✅；
+  - `cargo clippy --workspace --all-targets -- -D warnings` ✅（仅 `tauri-plugin-textus-files` manifest 自带 unused dependency warning，非代码告警，退出码 0）；
+  - `cargo test --workspace`（4 线程）→ **1,008 passed / 0 failed**（151 + 857）；
+  - `npm run bindings` 与 `bindings_are_current` 一致性测试 ✅。
+- **`npm run check` 各子项对照干净基线**：
+  - 通过项：`typecheck`、`lint`、`format:check`、`check-readmes`、`check-code-shape`（修复 `doc_blocks.rs` 行数后通过）、`check-cycles`、`knip`、`check-versions`、`check-nsis-template`、`updater-manifest check` 全部 exit 0；
+  - 基线环境性失败（与 Phase 0 基线完全一致，无新增违规，不修改检查脚本）：`check-sizes`、`check-text-sizes`、`check-duplicates`（Windows shim ENOENT）。
+- **相关 e2e（`--workers=2`）**：`find-replace`、`lazy-loading`、`user-css`、`storage`、`agent-stream`、`chat-motion`、`landing-beat`、`outline-windowing`、`tree-windowing`、`file-tree`（31/31）、`open-folder`（共 31/31）、`keyboard`、`sidebar-file-tree-visibility`、`large-doc-lazy`、`large-doc-editing`、`large-doc-drawing`、`caret-restore`（共 19/19）全部通过；`split-panes.spec.ts:572` 为 Linux 专属用例在 Windows 环境性失败（与基线一致）。
+- **真实构建 Windows 原生应用实机验证**：在隔离 profile 下对 release 二进制验证窗口栏（40px/按钮正常）、中文 IME 组合预览与上屏、源码模式切换、分屏预览、查找计数、毛玻璃属性生效，全部正常；真实用户 `%APPDATA%\com.moxie.desktop` 101 个文件前后快照 diff = 0。
 
 ---
 
