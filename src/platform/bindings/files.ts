@@ -78,6 +78,13 @@ export const commands = {
 	 */
 	folder_documents: (root: string) => __TAURI_INVOKE<WorkspaceDocuments>("folder_documents", { root }),
 	/**
+	 *  Candidate documents for a link update after `from` became `to` (see
+	 *  `link_candidates_in`). Off the main thread; rejects "TOO_BROAD" as
+	 *  `folder_documents` does. Returns only candidates' text, never the whole
+	 *  vault's 64 MB.
+	 */
+	link_update_candidates: (root: string, from: string, to: string, needles: string[]) => __TAURI_INVOKE<WorkspaceDocuments>("link_update_candidates", { root, from, to, needles }),
+	/**
 	 *  File > Open Folder…: a folder picker. The home folder or a drive root is
 	 *  refused with "TOO_BROAD" for the frontend to explain.
 	 */

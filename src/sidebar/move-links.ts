@@ -5,12 +5,28 @@ import { openDocumentAt } from "../document/open-documents";
 import { lazyModule } from "../lazy/lazy-module";
 import { showConfirm, showMessage } from "../ui/app-dialog";
 import { FILE_WRITTEN_EVENT } from "../utils/events";
-import { basename } from "../utils/path";
+import { basename, slashed } from "../utils/path";
 
 const linkRewrite = lazyModule(
   "link-rewrite",
   () => import("../links/link-rewrite"),
 );
+
+/** Old target's name spellings a link to it can contain, lower-cased (plus
+ *  URI-encoded forms for names with spaces or non-ASCII characters). */
+function candidateNeedles(from: string): string[] {
+  const clean = slashed(from).replace(/\/+$/, "");
+  const name = clean.slice(clean.lastIndexOf("/") + 1).toLowerCase();
+  const dot = name.lastIndexOf(".");
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const out = new Set<string>();
+  for (const n of [name, stem]) {
+    if (!n) continue;
+    out.add(n);
+    out.add(encodeURI(n).toLowerCase());
+  }
+  return [...out];
+}
 
 /**
  * After the sidebar renamed or moved `from` to `to`: the links to it, and its
@@ -34,12 +50,43 @@ export async function updateLinksAfterMove(
   const root = notesRoot(conventions) ?? base;
   let files: string[];
   try {
-    // Only path names: also proves the folder isn't too broad before we ask.
+    // Only path names: also proves the folder isn't too broad before we scan.
     const index = await fs.indexFolder(root);
     files = index.files.map((f) => f.path);
   } catch {
     return; // too broad a folder, or gone: nothing to search
   }
+  // Rust pre-filters on its blocking pool to documents whose links could
+  // actually point at the old target (plus the moved documents themselves),
+  // instead of sending the vault's 64 MB into the webview. Plan precisely
+  // with `linkPlanner` first so a rename with no affected links never
+  // bothers the user with an empty confirmation dialog.
+  let candidates: { path: string; text: string }[];
+  try {
+    candidates = (
+      await fs.linkUpdateCandidates(root, from, to, candidateNeedles(from))
+    ).documents;
+  } catch {
+    return;
+  }
+  const { linkPlanner } = await linkRewrite.load();
+  const planner = linkPlanner(files, { root, from, to, linkRoot });
+  // What is typed in a tab counts, not the copy on disk. Open tabs are few,
+  // so check their live text directly as well (unsaved links included).
+  const tab = (path: string) => openDocumentAt(path);
+  const seen = new Set<string>();
+  const current: { path: string; text: string }[] = [];
+  for (const d of candidates) {
+    current.push({ path: d.path, text: tab(d.path)?.text() ?? d.text });
+    seen.add(d.path);
+  }
+  for (const path of files) {
+    if (seen.has(path)) continue;
+    const open = tab(path);
+    if (open) current.push({ path, text: open.text() });
+  }
+  const updates = current.flatMap((doc) => planner(doc) ?? []);
+  if (updates.length === 0) return;
   const automatic = update === "always";
   if (
     !automatic &&
@@ -49,22 +96,6 @@ export async function updateLinksAfterMove(
     ))
   )
     return;
-  let documents: { path: string; text: string }[];
-  try {
-    documents = (await fs.folderDocuments(root)).documents;
-  } catch {
-    return;
-  }
-  const { linkPlanner } = await linkRewrite.load();
-  const planner = linkPlanner(files, { root, from, to, linkRoot });
-  // What is typed in a tab counts, not the copy on disk.
-  const tab = (path: string) => openDocumentAt(path);
-  const current = documents.map((d) => ({
-    path: d.path,
-    text: tab(d.path)?.text() ?? d.text,
-  }));
-  const updates = current.flatMap((doc) => planner(doc) ?? []);
-  if (updates.length === 0) return;
   const failed: string[] = [];
   for (const { path } of updates) {
     // Planned again on the text as it is now: it may have changed meanwhile.

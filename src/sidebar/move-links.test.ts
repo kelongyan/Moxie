@@ -10,6 +10,7 @@ vi.mock("../platform/ipc", () => ({
     folderConventions: vi.fn(),
     documentLinkRoot: vi.fn(),
     folderDocuments: vi.fn(),
+    linkUpdateCandidates: vi.fn(),
     indexFolder: vi.fn(),
     readTextFile: vi.fn(),
     writeTextFile: vi.fn(),
@@ -66,6 +67,22 @@ beforeEach(() => {
     })),
     truncated: false,
   });
+  vi.mocked(fs.linkUpdateCandidates).mockImplementation(
+    async (_root, from, to, needles) => ({
+      documents: Object.entries(disk)
+        .filter(
+          ([path, text]) =>
+            path.startsWith(from + "/") ||
+            path === from ||
+            path.startsWith(to + "/") ||
+            path === to ||
+            (text.includes("[") &&
+              needles.some((n) => text.toLowerCase().includes(n))),
+        )
+        .map(([path, text]) => ({ path, rel: path.slice(3), text })),
+      truncated: false,
+    }),
+  );
   vi.mocked(fs.indexFolder).mockResolvedValue({
     files: [...Object.keys(disk), "/w/pic.png"].map((path) => ({
       path,

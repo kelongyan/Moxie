@@ -502,6 +502,48 @@ export function installDevTauriShim(): void {
           }));
         return Promise.resolve({ documents, truncated: false });
       }
+      case "link_update_candidates": {
+        const fromPath = String(args.from)
+          .replace(/\\/g, "/")
+          .replace(/\/+$/, "");
+        const toPath = String(args.to).replace(/\\/g, "/").replace(/\/+$/, "");
+        const needles = (args.needles as string[]).map((n) => n.toLowerCase());
+        const documents = Object.keys(files)
+          .filter((file) => {
+            if (
+              !file.startsWith(`${path}/`) ||
+              file.slice(path.length).includes("/.") ||
+              !/\.(md|markdown)$/i.test(file)
+            )
+              return false;
+            if (
+              file === fromPath ||
+              file.startsWith(`${fromPath}/`) ||
+              file === toPath ||
+              file.startsWith(`${toPath}/`)
+            )
+              return true;
+            const text = files[file];
+            for (
+              let at = text.indexOf("[");
+              at >= 0;
+              at = text.indexOf("[", at + 1)
+            ) {
+              const slice = text.slice(at + 1, at + 193);
+              const cut = slice.search(/[)\]\n]/);
+              const seg = (cut < 0 ? slice : slice.slice(0, cut)).toLowerCase();
+              if (needles.some((n) => n && seg.includes(n))) return true;
+            }
+            return false;
+          })
+          .sort()
+          .map((file) => ({
+            path: file,
+            rel: file.slice(path.length + 1),
+            text: files[file],
+          }));
+        return Promise.resolve({ documents, truncated: false });
+      }
       case "folder_conventions": {
         const none = {
           sources: [],

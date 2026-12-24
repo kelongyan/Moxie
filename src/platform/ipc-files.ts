@@ -83,6 +83,22 @@ export const fs = {
   /** Every Markdown document under `root` with its text, for the links a
    *  rename updates. Rejects as `indexFolder` does. */
   folderDocuments: (root: string) => command("folder_documents", root),
+  /** Only documents that could hold links affected by `from` moving:
+   *  pre-filtered on Rust's blocking pool so a big vault never sends 64 MB
+   *  into the webview. Returns the same shape as `folderDocuments`. */
+  linkUpdateCandidates: (
+    root: string,
+    from: string,
+    to: string,
+    needles: string[],
+  ) =>
+    command(
+      "link_update_candidates",
+      root,
+      from,
+      to,
+      needles,
+    ) as Promise<Generated.WorkspaceDocuments>,
   // No change watching for picked documents: the coordinator serialises
   // our writes with iCloud's, and the app re-reads on open.
   fileMtimeMs: (path: string): Promise<number | null> =>

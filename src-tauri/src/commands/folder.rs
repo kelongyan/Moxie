@@ -136,6 +136,108 @@ pub async fn folder_documents(root: String) -> Result<WorkspaceDocuments, String
     read_folder(root, documents_in).await
 }
 
+/// Reads only the documents that could possibly hold a link affected by
+/// `from` becoming `to`, instead of shipping a whole 64 MB vault into the
+/// webview. A file qualifies when:
+/// - it is itself moved (`from` or inside `from/`), so its relative links
+///   may need rebasing even if its text names no old path; or
+/// - its text has a `[` (any Markdown/wikilink needs one) and its lower-cased
+///   text contains one of `needles` (old file name / stem, URI-encoded forms).
+/// Over-matching is harmless: the frontend's exact `linkPlanner` still
+/// decides each link. Never under-matches a link `link-rewrite.ts` rewrites.
+fn link_candidates_in(
+    root: &Path,
+    from: &str,
+    to: &str,
+    needles: &[String],
+) -> WorkspaceDocuments {
+    let slashed_from = from.replace('\\', "/");
+    let from_prefix = format!("{}/", slashed_from.trim_end_matches('/'));
+    let slashed_to = to.replace('\\', "/");
+    let to_prefix = format!("{}/", slashed_to.trim_end_matches('/'));
+    let walk = walk(root, &LIMITS, is_markdown);
+    let mut total = 0u64;
+    let mut documents = Vec::new();
+    for file in walk.files {
+        let size = std::fs::metadata(&file.path).map_or(0, |m| m.len());
+        if size > MAX_DOCUMENT_BYTES || total + size > MAX_TOTAL_BYTES {
+            continue;
+        }
+        let full_slashed = file.path.to_string_lossy().replace('\\', "/");
+        let self_moved = full_slashed == slashed_from
+            || full_slashed.starts_with(&from_prefix)
+            || full_slashed == slashed_to
+            || full_slashed.starts_with(&to_prefix);
+        let Ok(text) = std::fs::read_to_string(&file.path) else {
+            continue;
+        };
+        if !self_moved {
+            // Only check text inside link brackets (`](...)`, `](...)`'s
+            // target, `[[...]]` or `[id]: target`), not prose mentioning
+            // the old name: keeps candidate IPC tiny on large vaults while
+            // never dropping a real link target.
+            let bytes = text.as_bytes();
+            let mut hit = false;
+            let mut cursor = 0;
+            while let Some(pos) = text[cursor..].find('[') {
+                let start = cursor + pos + 1;
+                let end = (start + 192).min(text.len());
+                let slice = &text[start..end];
+                let cut = slice.find([')', ']', '\n']).unwrap_or(slice.len());
+                let segment = slice[..cut].to_lowercase();
+                if needles.iter().any(|n| !n.is_empty() && segment.contains(n.as_str())) {
+                    hit = true;
+                    break;
+                }
+                cursor = start;
+                if cursor >= bytes.len() {
+                    break;
+                }
+            }
+            if !hit {
+                continue;
+            }
+        }
+        total += size;
+        documents.push(WorkspaceDocument {
+            path: file.path.to_string_lossy().to_string(),
+            rel: file.rel,
+            text,
+        });
+    }
+    WorkspaceDocuments {
+        documents,
+        truncated: walk.truncated,
+    }
+}
+
+/// Candidate documents for a link update after `from` became `to` (see
+/// `link_candidates_in`). Off the main thread; rejects "TOO_BROAD" as
+/// `folder_documents` does. Returns only candidates' text, never the whole
+/// vault's 64 MB.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn link_update_candidates(
+    root: String,
+    from: String,
+    to: String,
+    needles: Vec<String>,
+) -> Result<WorkspaceDocuments, String> {
+    crate::commands::fs::require_non_empty(&root)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let root = PathBuf::from(root);
+        if is_too_broad(&root) {
+            return Err("TOO_BROAD".to_string());
+        }
+        if !root.is_dir() {
+            return Err("NOT_A_FOLDER".to_string());
+        }
+        Ok(link_candidates_in(&root, &from, &to, &needles))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// File > Open Folder…: a folder picker. The home folder or a drive root is
 /// refused with "TOO_BROAD" for the frontend to explain.
 #[cfg(desktop)]
@@ -238,5 +340,34 @@ mod tests {
                 start.elapsed()
             );
         }
+    }
+
+    #[test]
+    fn link_update_candidates_skips_plain_text_without_links_or_old_names() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("plain.md"), "Bravo and plan without brackets").unwrap();
+        std::fs::write(dir.path().join("linked.md"), "See [p](plan.md) and [[plan]]").unwrap();
+        std::fs::write(dir.path().join("other.md"), "See [p](other-note.md)").unwrap();
+        std::fs::create_dir_all(dir.path().join("moving")).unwrap();
+        std::fs::write(dir.path().join("moving/inside.md"), "Local ![i](pic.png)").unwrap();
+        let needles = vec!["plan".to_string()];
+        let out = link_candidates_in(
+            dir.path(),
+            &dir.path().join("moving").to_string_lossy().replace('\\', "/"),
+            &dir.path().join("moved-to").to_string_lossy().replace('\\', "/"),
+            &needles,
+        );
+        let mut rels: Vec<&str> = out.documents.iter().map(|d| d.rel.as_str()).collect();
+        rels.sort();
+        assert_eq!(rels, ["linked.md", "moving/inside.md"]);
+        // Mentioning the old name in prose only is not a link: left out.
+        std::fs::write(dir.path().join("prose.md"), "The plan for tomorrow.").unwrap();
+        let out2 = link_candidates_in(
+            dir.path(),
+            &dir.path().join("moving").to_string_lossy().replace('\\', "/"),
+            &dir.path().join("moved-to").to_string_lossy().replace('\\', "/"),
+            &needles,
+        );
+        assert_eq!(out2.documents.len(), 2);
     }
 }
