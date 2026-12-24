@@ -1,5 +1,3 @@
-use super::*;
-
 /// FNV-1a over the block's bytes, as six base-36 digits, matching the
 /// frontend's hashId (four collided in long documents).
 fn hash_id(text: &str) -> String {
