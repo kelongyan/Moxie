@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Views that are heavy to keep and cheap to load again: one out of sight
@@ -30,12 +30,19 @@ export interface KeepOptions {
   max?: number;
   /** True while it must stay loaded though hidden: asked again later. */
   hold?: () => boolean;
+  /** Runs synchronously just before the view unmounts to free memory. */
+  onUnload?: () => void;
 }
 
 export function keepLoaded(
   group: string,
   unload: () => void,
-  { hiddenMs = KEEP_HIDDEN_MS, max = 3, hold = () => false }: KeepOptions = {},
+  {
+    hiddenMs = KEEP_HIDDEN_MS,
+    max = 3,
+    hold = () => false,
+    onUnload,
+  }: KeepOptions = {},
 ): KeptHandle {
   const kept = groups.get(group) ?? new Map<object, Kept>();
   groups.set(group, kept);
@@ -48,6 +55,7 @@ export function keepLoaded(
     unload: () => {
       kept.delete(key);
       clearTimeout(timer);
+      onUnload?.();
       unload();
     },
   };
@@ -87,8 +95,21 @@ export function useKeptLoaded(
   options?: KeepOptions,
 ): boolean {
   const [loaded, setLoaded] = useState(visible);
+  const latest = useRef(options);
+  latest.current = options;
   const [handle] = useState(() =>
-    keepLoaded(group, () => setLoaded(false), options),
+    keepLoaded(
+      group,
+      () => {
+        setLoaded(false);
+      },
+      {
+        hiddenMs: options?.hiddenMs,
+        max: options?.max,
+        hold: () => latest.current?.hold?.() ?? false,
+        onUnload: () => latest.current?.onUnload?.(),
+      },
+    ),
   );
   useEffect(() => {
     if (visible) {

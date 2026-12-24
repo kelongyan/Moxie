@@ -1,7 +1,6 @@
-// Tabs whose editor must stay loaded though out of sight: Moxie AI has a
-// conversation, Quick Ask or a proposal open in it, or changes in it wait
-// to be decided. Reported by each editor, read when a hidden tab would be
-// let go.
+// Tabs whose editor must stay loaded though out of sight: Moxie AI is still
+// writing, Quick Ask is open, or a proposal or change in it waits to be
+// decided. Reported by each editor, read when a hidden tab would be let go.
 
 const held = new Set<string>();
 

@@ -40,3 +40,16 @@ it("keeps one held while it must stay, and lets it go once it needn't", () => {
   vi.advanceTimersByTime(KEEP_HIDDEN_MS);
   expect(unload).toHaveBeenCalledTimes(1);
 });
+
+it("calls onUnload synchronously before letting a view go to free memory", () => {
+  vi.useFakeTimers();
+  const order: string[] = [];
+  const handle = keepLoaded("unload-cb", () => order.push("unmounted"), {
+    hiddenMs: 1000,
+    onUnload: () => order.push("flushed"),
+  });
+  handle.shown();
+  handle.hidden();
+  vi.advanceTimersByTime(1000);
+  expect(order).toEqual(["flushed", "unmounted"]);
+});

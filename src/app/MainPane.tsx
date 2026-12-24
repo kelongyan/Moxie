@@ -1,6 +1,7 @@
 import { useKeptLoaded } from "../utils/kept-loaded";
 import { useStartupReady } from "../document/startup-state";
 import { editorHeld } from "../document/editor-held";
+import { flushEditor } from "../editor/editor-flush";
 import type { ReactNode } from "react";
 import { Suspense, type ComponentProps, type CSSProperties } from "react";
 import { usePhoneLayout } from "../ui/usePhoneLayout";
@@ -50,24 +51,32 @@ const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth"];
 
 /** The document column: the tab bar over every open tab's editor. */
 
-/** A document's editor out of sight ten minutes is let go, unless Moxie
- *  AI or undecided changes live in it, or it has no file to come back
- *  from; shown again, it opens at its text with its undo history. */
-const EDITOR_HIDDEN_MS = 10 * 60_000;
+/** A document's editor out of sight for five minutes is let go (and at
+ *  most five hidden editors stay mounted at once), unless Moxie AI is still
+ *  working or undecided changes live in it, or it is an unsaved draft; shown
+ *  again, it opens at its flushed text with its undo history restored. */
+const EDITOR_HIDDEN_MS = 5 * 60_000;
 
 function EditorKept({
   tabId,
   shown,
+  hasFile,
   children,
 }: {
   tabId: string;
   shown: boolean;
+  hasFile?: boolean;
   children: ReactNode;
 }) {
   const loaded = useKeptLoaded("editor", shown, {
     hiddenMs: EDITOR_HIDDEN_MS,
-    max: Infinity,
-    hold: () => editorHeld(tabId),
+    max: 5,
+    hold: () => editorHeld(tabId) || hasFile === false,
+    // Pull edits still in Milkdown's 200ms debounce into the tab's content
+    // before the editor unmounts, so reopening it shows every typed letter.
+    onUnload: () => {
+      flushEditor(tabId);
+    },
   });
   return loaded ? children : null;
 }
@@ -280,6 +289,7 @@ export function MainPane({
                 <EditorKept
                   tabId={tab.id}
                   shown={tab.id === activeTabId || !!pane || !tab.path}
+                  hasFile={tab.path !== null}
                 >
                   <EditorPane
                     key={`${tab.id}-${tab.reloadKey}`}

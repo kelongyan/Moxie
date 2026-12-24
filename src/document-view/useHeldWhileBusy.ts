@@ -3,8 +3,9 @@ import { setEditorHeld } from "../document/editor-held";
 import { undecidedIn } from "../document/undecided";
 import type { PendingStatus } from "../ai/revision/usePendingEdits";
 
-/** Keeps a hidden tab's editor loaded while anything of Moxie AI's lives
- *  in it, or changes in it wait to be decided. */
+/** Keeps a hidden tab's editor loaded while Moxie AI is still writing, a
+ *  proposal or review is open in it, or changes wait to be decided.
+ *  Finished chats live in chat history and don't pin an editor forever. */
 export function useHeldWhileBusy({
   tabId,
   filePath,
@@ -20,7 +21,7 @@ export function useHeldWhileBusy({
 }): void {
   const held =
     quickAskOpen ||
-    chats.some((c) => c.busy || c.history.length > 0) ||
+    chats.some((c) => c.busy) ||
     Object.values(statuses).some((s) => s === "pending" || s === "streaming") ||
     (filePath !== null && undecidedIn(filePath) > 0);
   useEffect(() => {
