@@ -20,7 +20,13 @@ export function parseHeadings(markdown: string): HeadingInfo[] {
   const headings: HeadingInfo[] = [];
   let fence: string | null = null;
 
-  for (const line of markdown.split("\n")) {
+  // Walk lines by cursor instead of allocating a `split("\n")` array on
+  // every edit (a 5,000-heading document's lines are only read, not stored).
+  let from = 0;
+  for (;;) {
+    const nl = markdown.indexOf("\n", from);
+    const line = nl < 0 ? markdown.slice(from) : markdown.slice(from, nl);
+    from = nl < 0 ? markdown.length + 1 : nl + 1;
     const fenceMatch = FENCE.exec(line.replace(CONTAINER_PREFIX, ""));
     if (fence) {
       if (
@@ -31,21 +37,16 @@ export function parseHeadings(markdown: string): HeadingInfo[] {
       ) {
         fence = null;
       }
-      continue;
-    }
-    // A backtick fence's info string can't hold a backtick: ```a``` is code.
-    if (
+    } else if (
       fenceMatch &&
       !(fenceMatch[1][0] === "`" && fenceMatch[2].includes("`"))
     ) {
       fence = fenceMatch[1];
-      continue;
+    } else {
+      const match = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+      if (match) headings.push({ level: match[1].length, text: match[2] });
     }
-
-    const match = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
-    if (match) {
-      headings.push({ level: match[1].length, text: match[2] });
-    }
+    if (nl < 0) break;
   }
 
   return headings;

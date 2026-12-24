@@ -20,7 +20,7 @@ function nodesFor(
   template.innerHTML = html;
   const nodes = Array.from(template.content.childNodes).map((n) =>
     n.cloneNode(true),
-  );
+  ) as ChildNode[];
   if (cache.size > 64) cache.clear();
   cache.set(html, nodes);
   return nodes;

@@ -4,6 +4,7 @@ import { ChevronIcon } from "../ui/icons";
 import { useSettings } from "../prefs/SettingsContext";
 import { HEADING_PLACEHOLDER } from "../editor/lazy-blocks/lazy-block-dom";
 import { useTreeKeys } from "../ui/useTreeKeys";
+import { useWindowedRows } from "../ui/useWindowedRows";
 import { Tooltip } from "../ui/Tooltip";
 import { ContextMenu } from "../ui/ContextMenu";
 import { Presence } from "../ui/usePresence";
@@ -57,42 +58,18 @@ export function Outline({ content, tabId }: OutlineProps) {
     noteJump();
     setTabJump(tabId, { kind: "outline", index }, true);
   };
-  const headings = useMemo(() => {
-    // Collapse is keyed by level + text + repeat, not index, so a new heading
-    // above doesn't move it.
-    const seen = new Map<string, number>();
-    return parseHeadings(content).map((h, index, all) => {
-      const base = `${h.level}|${h.text}`;
-      const nth = seen.get(base) ?? 0;
-      seen.set(base, nth + 1);
-      const next = all[index + 1];
-      return {
-        ...h,
-        index,
-        id: `${base}|${nth}`,
-        hasChildren: next !== undefined && next.level > h.level,
-      };
-    });
-  }, [content]);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const { headings, collapsed, setCollapsed, visible } =
+    useOutlineRows(content);
   const treeRef = useRef<HTMLDivElement>(null);
   const treeKeys = useTreeKeys(treeRef);
   const current = useCurrentHeading(content);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-
-  const visible = useMemo(() => {
-    const rows: typeof headings = [];
-    // While inside a collapsed section, everything deeper than its heading
-    // stays hidden until a heading at its level or above closes it.
-    let hiddenBelow = Infinity;
-    for (const h of headings) {
-      if (h.level > hiddenBelow) continue;
-      hiddenBelow = Infinity;
-      rows.push(h);
-      if (h.hasChildren && collapsed.has(h.id)) hiddenBelow = h.level;
-    }
-    return rows;
-  }, [headings, collapsed]);
+  const windowRows = useWindowedRows({
+    count: visible.length,
+    enabled: visible.length > 200,
+    rowHeight: 30,
+    overscan: 50,
+  });
 
   if (headings.length === 0) {
     return <div className="clipboard-empty">{t.outlineEmpty}</div>;
@@ -106,6 +83,10 @@ export function Outline({ content, tabId }: OutlineProps) {
     });
   const parents = headings.filter((h) => h.hasChildren).map((h) => h.id);
   const foldAll = (fold: boolean) => setCollapsed(new Set(fold ? parents : []));
+  const windowed = visible.length > 200;
+  const rowsToDraw = windowed
+    ? visible.slice(windowRows.start, windowRows.end)
+    : visible;
 
   // A tree: arrow keys fold and walk it, Enter goes to the heading.
   return (
@@ -114,18 +95,45 @@ export function Outline({ content, tabId }: OutlineProps) {
       ref={treeRef}
       role="tree"
       aria-label={t.outlineTab}
-      onKeyDown={treeKeys}
+      onKeyDown={(e) => {
+        if (
+          windowed &&
+          !e.altKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          (e.key === "Home" || e.key === "End")
+        ) {
+          const target = e.key === "Home" ? 0 : visible.length - 1;
+          e.preventDefault();
+          windowRows.reveal(target);
+          requestAnimationFrame(() => {
+            const rows = Array.from(
+              treeRef.current?.querySelectorAll<HTMLElement>(
+                '.outline-row[role="treeitem"]',
+              ) ?? [],
+            );
+            const pick = e.key === "Home" ? rows[0] : rows.at(-1);
+            pick?.focus();
+          });
+          return;
+        }
+        treeKeys(e);
+      }}
       onContextMenu={(e) => {
         e.preventDefault();
         setMenu({ x: e.clientX, y: e.clientY });
       }}
     >
-      {visible.map((h) => {
+      {windowed && windowRows.padTop > 0 && (
+        <div aria-hidden="true" style={{ height: windowRows.padTop }} />
+      )}
+      {rowsToDraw.map((h) => {
         const isCollapsed = collapsed.has(h.id);
         return (
           <div
             key={h.id}
             className="outline-row"
+            data-windowed-row={windowed ? "true" : undefined}
             role="treeitem"
             aria-level={h.level}
             aria-expanded={h.hasChildren ? !isCollapsed : undefined}
@@ -162,6 +170,9 @@ export function Outline({ content, tabId }: OutlineProps) {
           </div>
         );
       })}
+      {windowed && windowRows.padBottom > 0 && (
+        <div aria-hidden="true" style={{ height: windowRows.padBottom }} />
+      )}
       <Presence show={menu !== null} exitMs={120}>
         {menu && (
           <ContextMenu
@@ -177,6 +188,41 @@ export function Outline({ content, tabId }: OutlineProps) {
       </Presence>
     </div>
   );
+}
+
+/** Parses headings, folds collapsed sections, and keeps collapse state keyed
+ *  by level + text + repeat so inserting a heading above doesn't move it. */
+function useOutlineRows(content: string) {
+  const headings = useMemo(() => {
+    const seen = new Map<string, number>();
+    return parseHeadings(content).map((h, index, all) => {
+      const base = `${h.level}|${h.text}`;
+      const nth = seen.get(base) ?? 0;
+      seen.set(base, nth + 1);
+      const next = all[index + 1];
+      return {
+        ...h,
+        index,
+        id: `${base}|${nth}`,
+        hasChildren: next !== undefined && next.level > h.level,
+      };
+    });
+  }, [content]);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const visible = useMemo(() => {
+    const rows: typeof headings = [];
+    // While inside a collapsed section, everything deeper than its heading
+    // stays hidden until a heading at its level or above closes it.
+    let hiddenBelow = Infinity;
+    for (const h of headings) {
+      if (h.level > hiddenBelow) continue;
+      hiddenBelow = Infinity;
+      rows.push(h);
+      if (h.hasChildren && collapsed.has(h.id)) hiddenBelow = h.level;
+    }
+    return rows;
+  }, [headings, collapsed]);
+  return { headings, collapsed, setCollapsed, visible };
 }
 
 /** The index of the heading the reader is at, following any scroller: the
