@@ -8,6 +8,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import {
   changedRanges,
+  mapRangesExceed,
   redrawBlocks,
   replaceDrawn,
   touchedBlocks,
@@ -147,14 +148,6 @@ export function redrawReveal(
   };
 }
 
-const MANY_RANGES = 1000;
-
-const rangesIn = (tr: Transaction) => {
-  let count = 0;
-  for (const map of tr.mapping.maps) map.forEach(() => count++);
-  return count;
-};
-
 /**
  * The shared state.apply: an edit redraws only the blocks it changed, a
  * caret move only where it flips a recorded range, instead of walking the
@@ -169,7 +162,7 @@ export function applyReveal(
 ): RevealState {
   if (
     (reveal.config && reveal.config() !== prev.config) ||
-    rangesIn(tr) > MANY_RANGES
+    mapRangesExceed(tr, 256)
   )
     return revealAll(newState, reveal);
   if (!tr.docChanged && !revealMoved(oldState, newState)) return prev;

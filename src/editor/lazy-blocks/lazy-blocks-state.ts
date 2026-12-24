@@ -13,6 +13,7 @@ import {
 } from "@milkdown/kit/prose/view";
 import { drawsLazily, keepsDrawingLazily } from "../large-doc";
 import { topLevelIndex, topLevelStarts } from "../top-level-blocks";
+import { changedRanges, mapRangesExceed } from "../changed-ranges";
 
 export { topLevelIndex, topLevelStarts };
 
@@ -156,18 +157,6 @@ function drawSelection(drawn: DecorationSet, state: EditorState) {
   return drawBlock(drawn, state.doc, blockAt($head));
 }
 
-/** What a transaction changed, as ranges of the document after it. */
-function changedRanges(tr: Transaction): [number, number][] {
-  const ranges: [number, number][] = [];
-  tr.mapping.maps.forEach((map, i) => {
-    const after = tr.mapping.slice(i + 1);
-    map.forEach((_oldStart, _oldEnd, newStart, newEnd) => {
-      ranges.push([after.map(newStart, -1), after.map(newEnd, 1)]);
-    });
-  });
-  return ranges;
-}
-
 function firstDrawn(state: EditorState): DecorationSet {
   const { doc } = state;
   const at = state.selection.$head.index(0);
@@ -198,8 +187,30 @@ function applyMeta(
       .map((pos) => tr.mapping.map(pos, 1))
       .filter((pos) => pos < doc.content.size)
       .map((pos) => topLevelBlock(doc, pos));
-  for (const block of blocks(meta.draw)) drawn = drawBlock(drawn, doc, block);
-  const gone = blocks(meta.release).flatMap((b) =>
+  const drawPos = meta.draw ?? [];
+  const releasePos = meta.release ?? [];
+  if (drawPos.length + releasePos.length > 256) {
+    // Thousands of placeholders flipping at once (e.g. after a Replace All):
+    // rebuild the drawn set in one pass instead of thousands of remove/add.
+    const release = new Set<number>();
+    for (const b of blocks(releasePos)) release.add(b.from);
+    const decos: Decoration[] = [];
+    const seen = new Set<number>();
+    for (const d of drawn.find()) {
+      if (!release.has(d.from) && !seen.has(d.from)) {
+        seen.add(d.from);
+        decos.push(Decoration.node(d.from, d.to, {}, SPEC));
+      }
+    }
+    for (const b of blocks(drawPos))
+      if (!seen.has(b.from)) {
+        seen.add(b.from);
+        decos.push(Decoration.node(b.from, b.from + b.node.nodeSize, {}, SPEC));
+      }
+    return DecorationSet.create(doc, decos);
+  }
+  for (const block of blocks(drawPos)) drawn = drawBlock(drawn, doc, block);
+  const gone = blocks(releasePos).flatMap((b) =>
     drawnAt(drawn, b.from, b.node),
   );
   return gone.length ? drawn.remove(gone) : drawn;
@@ -246,8 +257,20 @@ function apply(
   const meta = tr.getMeta(lazyBlocksKey) as LazyBlocksMeta | undefined;
   if (meta) drawn = applyMeta(drawn, meta, tr);
   // What was just written or pasted is drawn, wherever it lands; of a
-  // large change (the file reloaded) only its two ends.
-  if (tr.docChanged)
+  // large change (a Replace All across thousands of blocks, a file reload)
+  // only its two ends, leaving the drawer to draw what is on screen.
+  if (tr.docChanged && mapRangesExceed(tr, 256)) {
+    const { doc } = state;
+    const a = tr.before.content.findDiffStart(doc.content);
+    if (a !== null) {
+      const b = tr.before.content.findDiffEnd(doc.content)!.a;
+      for (const end of [a, b]) {
+        const p = Math.min(end, doc.content.size);
+        if (p < doc.content.size)
+          drawn = drawBlock(drawn, doc, blockAt(doc.resolve(p)));
+      }
+    }
+  } else if (tr.docChanged) {
     for (const [from, to] of changedRanges(tr)) {
       if (to - from <= LARGE_CHANGE)
         drawn = drawRange(drawn, state.doc, from, to);
@@ -255,6 +278,7 @@ function apply(
         for (const end of [from, to])
           drawn = drawBlock(drawn, state.doc, blockAt(state.doc.resolve(end)));
     }
+  }
   if (tr.docChanged || tr.selectionSet || meta)
     drawn = drawSelection(drawn, state);
   const flips =

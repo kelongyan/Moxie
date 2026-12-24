@@ -86,7 +86,7 @@ export function changedRanges(tr: Transaction): [number, number][] {
 
 /** Past this many ranges, one span from first to last change is cheaper
  *  to redraw than hundreds of scattered blocks. */
-const MANY_BLOCKS = 512;
+const MANY_BLOCKS = 128;
 
 /** The top-level blocks of `doc` that the ranges touch (or end beside),
  *  as [from, to], in document order and each once. */
@@ -225,6 +225,9 @@ export function redecorateChanged(
   decorate: (node: ProseNode, pos: number) => Decoration[],
 ): DecorationSet {
   if (!tr.docChanged) return set;
+  // A Replace All maps thousands of decorations only to throw them away and
+  // draw them again across most of the document: drawing once is linear.
+  if (mapRangesExceed(tr, 256)) return decorateAll(tr.doc, match, decorate);
   return redrawBlocks(
     set.map(tr.mapping, tr.doc),
     tr.doc,
@@ -232,6 +235,18 @@ export function redecorateChanged(
     match,
     decorate,
   );
+}
+
+/** True once `tr`'s maps hold more than `limit` ranges (counted cheaply by
+ *  StepMap's range count when available, else `forEach`). */
+export function mapRangesExceed(tr: Transaction, limit: number): boolean {
+  let count = 0;
+  for (const map of tr.mapping.maps) {
+    const ranges = (map as unknown as { ranges: readonly number[] }).ranges;
+    count += ranges ? Math.floor(ranges.length / 3) : 1;
+    if (count > limit) return true;
+  }
+  return false;
 }
 
 /** Every node `match`es in `doc`, drawn with `decorate`. */

@@ -9,6 +9,7 @@ import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { shownText } from "./link-source";
+import { changedRanges } from "../changed-ranges";
 
 const isHeading = (node: ProseNode) => node.type.name === "heading";
 
@@ -20,6 +21,39 @@ const headingId = (node: ProseNode) =>
 /** Whether `tr` wrote into a heading, or removed or added one. */
 export function touchesHeading(tr: Transaction): boolean {
   let found = false;
+  // Many scattered steps (a Replace All): map a single span per step map
+  // instead of 5,700 separate `nodesBetween` walks.
+  let totalRanges = 0;
+  for (const m of tr.mapping.maps) {
+    const ranges = (m as unknown as { ranges?: readonly number[] }).ranges;
+    totalRanges += ranges ? Math.floor(ranges.length / 3) : 1;
+    if (totalRanges > 64) break;
+  }
+  if (totalRanges > 64) {
+    let from = Infinity;
+    let to = -Infinity;
+    for (const [a, b] of changedRanges(tr)) {
+      if (a < from) from = a;
+      if (b > to) to = b;
+    }
+    if (!Number.isFinite(from)) return false;
+    const { doc } = tr;
+    const hasIn = (target: ProseNode, a: number, b: number) =>
+      target.nodesBetween(
+        Math.max(0, a - 1),
+        Math.min(target.content.size, b + 1),
+        (node) => {
+          if (isHeading(node)) found = true;
+          return !found && !node.isTextblock;
+        },
+      );
+    hasIn(doc, from, to);
+    if (!found) {
+      const back = tr.mapping.invert();
+      hasIn(tr.before, back.map(from, -1), back.map(to, 1));
+    }
+    return found;
+  }
   tr.mapping.maps.forEach((map, i) => {
     if (found) return;
     const before = tr.docs[i];
