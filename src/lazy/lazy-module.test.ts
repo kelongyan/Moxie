@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { lazyModule, loadedModules, startWarming } from "./lazy-module";
+import {
+  lazyModule,
+  loadedModules,
+  startWarming,
+  warmLazyModule,
+} from "./lazy-module";
 
 describe("lazyModule", () => {
   it("loads on first use, once, and says so", async () => {
@@ -30,6 +35,15 @@ describe("lazyModule", () => {
     await mod.load();
     mod.drop();
     expect(loadedModules()).not.toContain("test:drop");
+  });
+
+  it("warms a named module by name and ignores unregistered names", async () => {
+    const loader = vi.fn(async () => "ready");
+    lazyModule("test:named", loader);
+    expect(loader).not.toHaveBeenCalled();
+    expect(await warmLazyModule("test:named")).toBe("ready");
+    expect(loader).toHaveBeenCalledTimes(1);
+    await expect(warmLazyModule("test:missing")).resolves.toBeUndefined();
   });
 
   it("warms a warm module once the window is idle, not before", async () => {

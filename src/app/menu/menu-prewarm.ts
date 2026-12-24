@@ -1,14 +1,5 @@
-import { lazyModule } from "../../lazy/lazy-module";
+import { warmLazyModule } from "../../lazy/lazy-module";
 import type { MenuEntry } from "./app-menu-model";
-
-const sourceModule = lazyModule(
-  "doc-source-editor",
-  () => import("../../editor/modes/DocSourceEditor"),
-);
-const settingsModule = lazyModule(
-  "settings",
-  () => import("../../settings/SettingsPanel"),
-);
 
 /**
  * Preloads a heavy pane when the pointer reaches the menu row that opens it:
@@ -20,6 +11,6 @@ export function prewarmForMenuEntry(item: MenuEntry): void {
   if (!("action" in item) || !item.action || !("native" in item.action)) return;
   const id = item.action.native;
   if (id === "toggle-source-mode" || id === "toggle-split-view")
-    void sourceModule.load().catch(() => {});
-  else if (id === "settings") void settingsModule.load().catch(() => {});
+    void warmLazyModule("doc-source-editor").catch(() => {});
+  else if (id === "settings") void warmLazyModule("settings").catch(() => {});
 }

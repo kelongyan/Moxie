@@ -1,26 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prewarmForMenuEntry } from "./menu-prewarm";
 
-vi.mock("../../lazy/lazy-module", () => {
-  const loads = new Map<string, ReturnType<typeof vi.fn>>();
-  return {
-    lazyModule: (name: string) => {
-      const load = vi.fn(async () => ({}));
-      loads.set(name, load);
-      return { load };
-    },
-    __loads: loads,
-  };
-});
+const warmed: string[] = [];
+vi.mock("../../lazy/lazy-module", () => ({
+  warmLazyModule: async (name: string) => {
+    warmed.push(name);
+    return {};
+  },
+}));
 
 describe("prewarmForMenuEntry", () => {
-  let loads: Map<string, ReturnType<typeof vi.fn>>;
-  beforeEach(async () => {
-    const mod = (await import("../../lazy/lazy-module")) as unknown as {
-      __loads: Map<string, ReturnType<typeof vi.fn>>;
-    };
-    loads = mod.__loads;
-    for (const load of loads.values()) load.mockClear();
+  beforeEach(() => {
+    warmed.length = 0;
   });
 
   it("loads source editor only for source or split view rows", () => {
@@ -28,8 +19,7 @@ describe("prewarmForMenuEntry", () => {
       label: "Source",
       action: { native: "toggle-source-mode" },
     });
-    expect(loads.get("doc-source-editor")).toHaveBeenCalledTimes(1);
-    expect(loads.get("settings")).not.toHaveBeenCalled();
+    expect(warmed).toEqual(["doc-source-editor"]);
   });
 
   it("loads Settings only for the Settings row", () => {
@@ -37,8 +27,7 @@ describe("prewarmForMenuEntry", () => {
       label: "Settings",
       action: { native: "settings" },
     });
-    expect(loads.get("settings")).toHaveBeenCalledTimes(1);
-    expect(loads.get("doc-source-editor")).not.toHaveBeenCalled();
+    expect(warmed).toEqual(["settings"]);
   });
 
   it("does nothing for unrelated rows or separators", () => {
@@ -47,7 +36,6 @@ describe("prewarmForMenuEntry", () => {
       label: "Mode",
       submenu: [],
     });
-    expect(loads.get("settings")).not.toHaveBeenCalled();
-    expect(loads.get("doc-source-editor")).not.toHaveBeenCalled();
+    expect(warmed).toEqual([]);
   });
 });
