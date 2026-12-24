@@ -63,7 +63,7 @@ export function preparePinyin(list: PreparedList, deadline: number): boolean {
             .join("")
         : "",
     );
-    if ((pinyin.length & 63) === 0 && performance.now() > deadline)
+    if ((pinyin.length & 31) === 0 && performance.now() > deadline)
       return pinyin.length === items.length;
   }
   return true;
