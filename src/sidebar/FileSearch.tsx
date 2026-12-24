@@ -16,6 +16,7 @@ import { localeOf } from "../i18n/langs";
 import { nameCollator } from "../utils/name-order";
 import {
   matchFiles,
+  prepareFilePinyin,
   searchEntries,
   type SearchEntry,
   type SearchScope,
@@ -26,7 +27,10 @@ import { isImeKeydown } from "../utils/ime";
 
 /** An index older than this is built again the next time the box gains
  *  focus: files come and go while the box sits unused. */
-const INDEX_FRESH_MS = 5_000;
+const INDEX_FRESH_MS = 30_000;
+/** Time budget per idle slice spent converting Chinese file names to
+ *  pinyin, so a 50,000-file folder never blocks the first keystroke. */
+const PINYIN_SLICE_MS = 4;
 
 type IndexState =
   | { kind: "none" }
@@ -105,12 +109,47 @@ function useFileMatches(
   scope: SearchScope,
 ) {
   const deferredQuery = useDeferredValue(query);
+  // Whether pinyin keys for the index have all been prepared. Until then
+  // names still match by their text (and any pinyin keys already done).
+  const [pinyinReady, setPinyinReady] = useState(false);
+  const entries = index.kind === "ready" ? index.entries : null;
+  useEffect(() => {
+    setPinyinReady(false);
+    if (!entries) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const step = () => {
+      if (cancelled) return;
+      if (!pinyinEngine.peek()) {
+        timer = setTimeout(step, 50);
+        return;
+      }
+      if (prepareFilePinyin(entries, PINYIN_SLICE_MS)) {
+        if (!cancelled) setPinyinReady(true);
+        return;
+      }
+      timer = setTimeout(step, 0);
+    };
+    step();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [entries]);
   return useMemo(
     () =>
-      index.kind === "ready"
-        ? matchFiles(index.entries, deferredQuery, scope)
+      entries
+        ? matchFiles(
+            entries,
+            deferredQuery,
+            scope,
+            200,
+            // Synchronous: only once all pinyin keys exist, otherwise use
+            // the partial keys already prepared by the background slices.
+            pinyinReady,
+          )
         : [],
-    [index, deferredQuery, scope],
+    [entries, deferredQuery, scope, pinyinReady],
   );
 }
 

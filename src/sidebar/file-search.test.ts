@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isDocumentName, matchFiles, searchEntries } from "./file-search";
+import {
+  isDocumentName,
+  matchFiles,
+  prepareFilePinyin,
+  searchEntries,
+} from "./file-search";
 import { nameCollator } from "../utils/name-order";
 import { pinyinEngine } from "../utils/pinyin";
 
@@ -98,6 +103,32 @@ describe("file name search", () => {
       "第10章.md",
     ]);
   });
+
+  it("prepares 50,000 files' pinyin in small background slices, never one long frame", () => {
+    const big = searchEntries(
+      Array.from({ length: 50_000 }, (_, i) =>
+        i % 2 === 0
+          ? { path: `/w/第${i + 1}章.md`, rel: `第${i + 1}章.md` }
+          : { path: `/w/note-${i}.md`, rel: `note-${i}.md` },
+      ),
+      nameCollator("zh-CN"),
+    );
+    const durations: number[] = [];
+    let done = false;
+    for (let slice = 0; slice < 20_000 && !done; slice++) {
+      const t = performance.now();
+      done = prepareFilePinyin(big, 4);
+      durations.push(performance.now() - t);
+    }
+    expect(done).toBe(true);
+    // Every slice is a small budget of work (a 64-label batch overshoot at
+    // worst), never the ~400ms single synchronous pass.
+    expect(Math.max(...durations)).toBeLessThan(80);
+    // Once prepared, matching pinyin returns the same answers as before.
+    const hits = matchFiles(big, "d", "all", 5, false);
+    expect(hits.length).toBe(5);
+    expect(hits.some((e) => e.name.startsWith("第"))).toBe(true);
+  }, 30_000);
 });
 
 describe("isDocumentName", () => {

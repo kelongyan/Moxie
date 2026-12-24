@@ -68,6 +68,7 @@ export function matchFiles(
   query: string,
   scope: SearchScope = "all",
   limit = MAX_SHOWN_MATCHES,
+  preparePinyinSync = true,
 ): SearchEntry[] {
   if (!query.trim()) return [];
   let list = prepared.get(entries);
@@ -75,9 +76,24 @@ export function matchFiles(
     list = prepareList(entries);
     prepared.set(entries, list);
   }
-  preparePinyin(list, Infinity);
+  if (preparePinyinSync) preparePinyin(list, Infinity);
   const found = rankList(list, query, Infinity);
   const documents = found.filter((entry) => entry.isDocument);
   const others = scope === "all" ? found.filter((e) => !e.isDocument) : [];
   return [...documents, ...others].slice(0, limit);
+}
+
+/** Progresses `entries`' pinyin keys for up to ~`budgetMs` (e.g. 4ms per
+ *  slice), returning true once every file has its pinyin keys. Does nothing
+ *  while the pinyin engine itself is still loading. */
+export function prepareFilePinyin(
+  entries: SearchEntry[],
+  budgetMs = 4,
+): boolean {
+  let list = prepared.get(entries);
+  if (!list) {
+    list = prepareList(entries);
+    prepared.set(entries, list);
+  }
+  return preparePinyin(list, performance.now() + budgetMs);
 }

@@ -1,6 +1,8 @@
 import { mayBePinyin, pinyinEngine, pinyinIndexOf, readings } from "./pinyin";
 import { searchFold } from "./search-fold";
 
+const HAN_LABEL = /\p{Script=Han}/u;
+
 /**
  * Filtering a whole list as the user types - the / panel, the command
  * palette, the file search: each label's folded and pinyin keys are worked
@@ -47,7 +49,11 @@ export function preparePinyin(list: PreparedList, deadline: number): boolean {
   // Not before the readings' source is in: every label would read as none.
   if (!pinyinEngine.peek()) return false;
   while (pinyin.length < items.length) {
-    const chars = readings(items[pinyin.length].label);
+    const label = items[pinyin.length].label;
+    // A label with no Han characters has no pinyin reading; skipping the
+    // parser call for it makes a 50,000-file English folder's preparation
+    // almost free (and lets ASCII folders pass the deadline far less).
+    const chars = HAN_LABEL.test(label) ? readings(label) : null;
     pinyin.push(chars);
     initials.push(
       chars
