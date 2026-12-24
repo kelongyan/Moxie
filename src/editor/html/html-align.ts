@@ -1,4 +1,5 @@
-import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
+import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
+import { ReplaceStep } from "@milkdown/kit/prose/transform";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
@@ -72,7 +73,7 @@ export function alignedBlocks(
 function draw(
   doc: ProseNode,
   selection: { from: number; to: number },
-): DecorationSet {
+): { set: DecorationSet; tags: { from: number; to: number }[] } {
   const tags: { from: number; to: number }[] = [];
   const blocks = alignedBlocks(doc, tags).map(({ from, to, align }) =>
     Decoration.node(from, to, { class: `html-align-${align}` }),
@@ -82,24 +83,58 @@ function draw(
     .map(({ from, to }) =>
       Decoration.node(from, to, { class: "html-align-tag" }),
     );
-  return DecorationSet.create(doc, [...blocks, ...hidden]);
+  return {
+    set: DecorationSet.create(doc, [...blocks, ...hidden]),
+    tags,
+  };
 }
 
-const key = new PluginKey<DecorationSet>("html-align");
+interface AlignState {
+  set: DecorationSet;
+  hasTags: boolean;
+}
+
+const key = new PluginKey<AlignState>("html-align");
+
+/** Whether this transaction could introduce or remove a lone HTML tag:
+ *  cheap text check, so ordinary prose edits skip a full-document scan. */
+function touchesHtml(tr: Transaction): boolean {
+  for (const step of tr.steps) {
+    if (!(step instanceof ReplaceStep)) return true;
+    if (step.slice.content.textBetween(0, step.slice.size, "\n").includes("<"))
+      return true;
+  }
+  return false;
+}
 
 export const htmlAlignPlugin = $prose(
   () =>
-    new Plugin<DecorationSet>({
+    new Plugin<AlignState>({
       key,
       state: {
-        init: (_config, state) => draw(state.doc, revealSelection(state)),
-        apply: (tr, prev, oldState, state) =>
-          tr.docChanged || revealMoved(oldState, state)
-            ? draw(state.doc, revealSelection(state))
-            : prev,
+        init: (_config, state) => {
+          const d = draw(state.doc, revealSelection(state));
+          return { set: d.set, hasTags: d.tags.length > 0 };
+        },
+        apply: (tr, prev, oldState, state) => {
+          if (tr.docChanged) {
+            // Plain Markdown documents (no `align=` tags): return the exact
+            // same DecorationSet reference instead of scanning every block
+            // and rebuilding on every keystroke or caret move.
+            if (!prev.hasTags && !touchesHtml(tr)) return prev;
+            const d = draw(state.doc, revealSelection(state));
+            const hasTags = d.tags.length > 0;
+            if (!hasTags) return { set: prev.set, hasTags: false };
+            return { set: d.set, hasTags };
+          }
+          if (!prev.hasTags || !revealMoved(oldState, state)) return prev;
+          // Caret moved in a document with tags: re-draw to update hidden tags.
+          const d = draw(state.doc, revealSelection(state));
+          return { set: d.set, hasTags: d.tags.length > 0 };
+        },
       },
       props: {
-        decorations: (state) => key.getState(state),
+        decorations: (state) => key.getState(state)?.set,
       },
     }),
 );

@@ -73,15 +73,21 @@ export function countWords(markdown: string): WordCount {
     }
     paragraph = "";
   };
-  for (const line of markdown.split("\n")) {
+  // Walk lines with indexOf instead of `split("\n")`: a 50,000-line file
+  // would otherwise allocate a 50,000-element array on every count.
+  let from = 0;
+  for (;;) {
+    const nl = markdown.indexOf("\n", from);
+    const line = nl < 0 ? markdown.slice(from) : markdown.slice(from, nl);
+    from = nl < 0 ? markdown.length + 1 : nl + 1;
     if (/^\s*(```|~~~)/.test(line)) {
       inFence = !inFence;
       flush();
-      continue;
+    } else if (!inFence) {
+      if (line.trim() === "") flush();
+      else paragraph += line + "\n";
     }
-    if (inFence) continue;
-    if (line.trim() === "") flush();
-    else paragraph += line + "\n";
+    if (nl < 0) break;
   }
   flush();
   if (paragraphCounts.size > Math.max(PARAGRAPHS_KEPT, 2 * paragraphs.length)) {

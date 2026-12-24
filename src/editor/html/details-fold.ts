@@ -1,4 +1,8 @@
-import { PluginKey, TextSelection } from "@milkdown/kit/prose/state";
+import {
+  PluginKey,
+  TextSelection,
+  type Plugin,
+} from "@milkdown/kit/prose/state";
 import { Decoration } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { Mapping } from "@milkdown/kit/prose/transform";
@@ -182,16 +186,6 @@ export type FoldAttention = (
   state: EditorState,
 ) => readonly FoldAttentionItem[];
 
-function attentionItems(state: EditorState): FoldAttentionItem[] {
-  const items: FoldAttentionItem[] = [];
-  for (const plugin of state.plugins) {
-    const read = (plugin.spec as { foldAttention?: FoldAttention })
-      .foldAttention;
-    if (read) items.push(...read(state));
-  }
-  return items;
-}
-
 const UNFOLD_META = "details-unfold";
 
 /** The folded <details> whose hidden text holds part of [from, to]. */
@@ -241,6 +235,13 @@ export function unfoldFor(
   const plugin = rawHtmlPreviewKey.getState(newState);
   if (!plugin || plugin.spans.length === 0) return null;
   const { open, spans } = plugin;
+  const closed = spans.filter((s) => !isFoldOpen(s, open));
+  if (closed.length === 0) return null;
+  const closedHiding = (from: number, to: number) =>
+    closed.some(
+      (s) => s.endPos > s.bodyFrom && from < s.endPos && to > s.bodyFrom,
+    );
+
   const ranges: [number, number][] = [];
   if (trs.some((tr) => tr.selectionSet || tr.docChanged))
     ranges.push([newState.selection.from, newState.selection.to]);
@@ -249,15 +250,38 @@ export function unfoldFor(
       { from: number; to: number } | undefined;
     if (unfold) ranges.push([unfold.from, unfold.to]);
   }
-  const seen = new Set(attentionItems(oldState).map((item) => item.key));
-  for (const item of attentionItems(newState))
-    if (!seen.has(item.key)) ranges.push([item.from, item.to]);
+  // Only collect a provider's `foldAttention` items when that plugin's own
+  // state changed across these transactions: ordinary caret moves and plain
+  // typing leave grammar notes, review notes and AI previews unchanged.
+  const providers: Plugin[] = newState.plugins.filter((p) =>
+    Boolean((p.spec as { foldAttention?: FoldAttention }).foldAttention),
+  );
+  const changedProviders = providers.filter(
+    (p: Plugin) => p.getState(oldState) !== p.getState(newState),
+  );
+  if (changedProviders.length > 0) {
+    const seen = new Set<string>();
+    for (const p of changedProviders)
+      for (const item of readAttention(p, oldState)) seen.add(item.key);
+    for (const p of changedProviders)
+      for (const item of readAttention(p, newState))
+        if (!seen.has(item.key) && closedHiding(item.from, item.to))
+          ranges.push([item.from, item.to]);
+  }
 
   const heads = new Set<number>();
   for (const [from, to] of ranges)
     for (const head of foldsHiding(spans, open, from, to)) heads.add(head);
   if (heads.size === 0) return null;
   return { set: [...heads].map((head) => [head, true]) };
+}
+
+function readAttention(
+  plugin: Plugin,
+  state: EditorState,
+): readonly FoldAttentionItem[] {
+  const read = (plugin.spec as { foldAttention?: FoldAttention }).foldAttention;
+  return read ? read(state) : [];
 }
 
 /** ArrowUp/Down into a paragraph that is all HTML drawn as a block or
