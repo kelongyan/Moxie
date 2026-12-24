@@ -236,6 +236,7 @@ impl Store {
         DiscardGuard { _io: io }
     }
 
+    #[cfg(test)]
     pub(crate) fn flush_hooked(
         &self,
         write: &dyn Fn(u64, &Value) -> std::io::Result<()>,

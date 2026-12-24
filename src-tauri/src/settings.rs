@@ -37,7 +37,7 @@ struct SettingsChanged {
 }
 
 /// The live settings, for a window to correct its boot snapshot with.
-#[tauri::command]
+#[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn settings_get(stores: tauri::State<Stores>) -> Snapshot {
     let (value, rev) = stores.settings.snapshot();
@@ -48,22 +48,45 @@ pub fn settings_get(stores: tauri::State<Stores>) -> Snapshot {
 /// ("settings-changed").
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn settings_patch(
+pub async fn settings_patch(
     app: AppHandle,
     window: tauri::WebviewWindow,
-    stores: tauri::State<Stores>,
     patch: Map<String, Value>,
 ) -> u64 {
-    let rev = stores.patch_settings(&patch);
-    if patch.contains_key("theme") {
-        theme_changed(&app);
-    }
-    // Background mode's tray follows the setting and the UI language.
-    #[cfg(desktop)]
-    if patch.contains_key(crate::background::ENABLED_SETTING) {
-        crate::background::apply(&app, crate::background::Change::Settings);
-    } else if patch.contains_key("language") {
-        crate::background::apply(&app, crate::background::Change::Language);
+    let rev = {
+        let handle = app.clone();
+        let to_merge = patch.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            handle.state::<Stores>().patch_settings(&to_merge)
+        })
+        .await
+        .unwrap_or(0)
+    };
+    if patch.contains_key("theme")
+        || patch.contains_key("language")
+        || cfg!(desktop)
+            && patch.contains_key(crate::background::ENABLED_SETTING)
+    {
+        let handle = app.clone();
+        let native_patch = patch.clone();
+        let _ = app.run_on_main_thread(move || {
+            if native_patch.contains_key("theme") {
+                theme_changed(&handle);
+            }
+            // Background mode's tray follows the setting and the UI language.
+            #[cfg(desktop)]
+            if native_patch.contains_key(crate::background::ENABLED_SETTING) {
+                crate::background::apply(
+                    &handle,
+                    crate::background::Change::Settings,
+                );
+            } else if native_patch.contains_key("language") {
+                crate::background::apply(
+                    &handle,
+                    crate::background::Change::Language,
+                );
+            }
+        });
     }
     emit_to_all(
         &app,
@@ -79,7 +102,7 @@ pub fn settings_patch(
 
 /// Writes out the frontend's defaults for missing settings fields, never over a
 /// set one, and answers with the live settings for the window to adopt.
-#[tauri::command]
+#[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn settings_fill_defaults(
     app: AppHandle,
@@ -102,7 +125,7 @@ pub fn settings_fill_defaults(
     Snapshot { value, rev }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn ui_state_get(stores: tauri::State<Stores>) -> Value {
     stores.ui_state.snapshot().0
@@ -110,7 +133,7 @@ pub fn ui_state_get(stores: tauri::State<Stores>) -> Value {
 
 /// Same top-level merge as settings. Not broadcast: remembered for the next
 /// window or launch only.
-#[tauri::command]
+#[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn ui_state_patch(stores: tauri::State<Stores>, patch: Map<String, Value>) {
     stores.ui_state.patch(&patch);
@@ -153,37 +176,42 @@ pub fn history_list(stores: tauri::State<Stores>, kind: HistoryKind) -> Value {
 /// front. One entry per call, so two windows saving at once both land.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn history_upsert(
+pub async fn history_upsert(
     app: AppHandle,
     window: tauri::WebviewWindow,
-    stores: tauri::State<Stores>,
     kind: HistoryKind,
     entry: Value,
 ) -> Result<(), String> {
     if !kind.valid(&entry) {
         return Err(format!("invalid {kind:?} history entry"));
     }
-    let entry = match kind {
-        HistoryKind::Chat => stores.chat.save(entry),
-        HistoryKind::Clipboard => {
-            stores.clipboard.upsert(kind, entry.clone());
-            entry
-        }
-    };
-    emit_to_all(
-        &app,
-        "history-changed",
-        HistoryChanged {
-            kind,
-            op: HistoryOp::Upsert { entry },
-            from: window.label().to_string(),
-        },
-    );
-    Ok(())
+    let from = window.label().to_string();
+    tauri::async_runtime::spawn_blocking(move || {
+        let stores = app.state::<Stores>();
+        let entry = match kind {
+            HistoryKind::Chat => stores.chat.save(entry),
+            HistoryKind::Clipboard => {
+                stores.clipboard.upsert(kind, entry.clone());
+                entry
+            }
+        };
+        emit_to_all(
+            &app,
+            "history-changed",
+            HistoryChanged {
+                kind,
+                op: HistoryOp::Upsert { entry },
+                from,
+            },
+        );
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Every conversation and memory, for a settings file.
-#[tauri::command]
+#[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn ai_records_export(
     app: AppHandle,
@@ -195,7 +223,7 @@ pub fn ai_records_export(
 
 /// Adds a settings file's conversations and memories; every window's history
 /// hears of each conversation saved.
-#[tauri::command]
+#[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn ai_records_import(
     app: AppHandle,
@@ -218,7 +246,7 @@ pub fn ai_records_import(
     Ok(imported)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn history_remove(
     app: AppHandle,
@@ -244,7 +272,7 @@ pub fn history_remove(
     );
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn history_clear(
     app: AppHandle,
@@ -292,7 +320,7 @@ pub fn chat_history_archived(stores: tauri::State<Stores>) -> usize {
 }
 
 /// A document saved under a new path: its conversations follow it.
-#[tauri::command]
+#[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn chat_history_move_document(
     app: AppHandle,
