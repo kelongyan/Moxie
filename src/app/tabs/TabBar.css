@@ -33,6 +33,10 @@
   height: 100%;
   gap: calc(4px * var(--chrome-scale));
   padding: 0 calc(2px * var(--chrome-scale));
+  /* The sidebar's surface runs to the window's top (window-bar.css), so the
+     tabs carry the bar's own fill: inactive tabs are transparent and would
+     otherwise show that surface through. */
+  background: var(--ui-bg);
 }
 
 .window-bar-tabs .tab-pill {

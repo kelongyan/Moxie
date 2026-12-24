@@ -410,6 +410,28 @@ test("the sidebar's surface reaches the window's top, its own layout does not", 
   expect(Math.round(hidden.left)).toBe(-Math.round(width));
 });
 
+test("the tabs sit on the window bar, not on the sidebar's surface", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { language: "en" } });
+  await page.locator(toggle).click();
+  await expect(page.locator(sidebar)).not.toHaveClass(/sidebar-collapsed/);
+
+  const colours = await page.evaluate(() => {
+    const bar = document.querySelector(".window-bar")!;
+    return {
+      bar: getComputedStyle(bar).backgroundColor,
+      tabs: getComputedStyle(document.querySelector(".window-bar-tabs")!)
+        .backgroundColor,
+      sidebar: getComputedStyle(bar, "::before").backgroundColor,
+    };
+  });
+  // Inactive tabs are transparent: they must show the bar behind them, never
+  // the sidebar's fill running up to the window's top.
+  expect(colours.tabs).toBe(colours.bar);
+  expect(colours.tabs).not.toBe(colours.sidebar);
+});
+
 test(
   "the surface slides with the sidebar, frame for frame",
   { tag: "@perf" },
