@@ -75,6 +75,26 @@ function touchesDefinition(tr: Transaction): boolean {
     return hit;
   };
   return tr.steps.some((step, i) => {
+    const map = step.getMap() as unknown as {
+      ranges?: readonly number[];
+      forEach: (
+        f: (oS: number, oE: number, _nS: number, nE: number) => void,
+      ) => void;
+    };
+    if (map.ranges && map.ranges.length / 3 > 32) {
+      let first = Infinity;
+      let oldEnd = -Infinity;
+      let newEnd = -Infinity;
+      map.forEach((oS, oE, _nS, nE) => {
+        if (oS < first) first = oS;
+        if (oE > oldEnd) oldEnd = oE;
+        if (nE > newEnd) newEnd = nE;
+      });
+      return (
+        inRange(tr.docs[i], first, oldEnd) ||
+        inRange(tr.docs[i + 1] ?? tr.doc, first, newEnd)
+      );
+    }
     let hit = false;
     step.getMap().forEach((oldFrom, oldTo, newFrom, newTo) => {
       hit ||=

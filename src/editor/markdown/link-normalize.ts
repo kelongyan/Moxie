@@ -2,6 +2,7 @@ import { parserCtx } from "@milkdown/kit/core";
 import { isHistoryTransaction } from "@milkdown/kit/prose/history";
 import { Fragment } from "@milkdown/kit/prose/model";
 import type { Node as ProseNode, Schema } from "@milkdown/kit/prose/model";
+import { ReplaceStep } from "@milkdown/kit/prose/transform";
 import {
   Plugin,
   PluginKey,
@@ -151,13 +152,23 @@ function tracked(
     const mapped = tr.mapping.map(pos, 1);
     if (!done && tr.doc.nodeAt(mapped)?.type.name === LINK) found.add(mapped);
   }
-  if (tr.docChanged && !tr.getMeta(key))
+  if (tr.docChanged && !tr.getMeta(key) && typedEdit(tr))
     for (const [from, to] of changedRanges(tr))
       tr.doc.nodesBetween(from, to, (node, pos) => {
         if (node.type.name === LINK) found.add(pos);
         return node.isBlock || node.type.name === LINK;
       });
   return [...found];
+}
+
+/** Only typing creates a link node that needs normalizing after it: pasted
+ *  or replaced text was read by the parser (or serializer) already, and
+ *  re-reading thousands of link nodes one by one on a Replace All takes
+ *  hundreds of milliseconds to arrive at the same nodes. */
+function typedEdit(tr: Transaction): boolean {
+  return tr.steps.every(
+    (step) => step instanceof ReplaceStep && step.slice.size <= 4,
+  );
 }
 
 export const linkNormalizePlugin = $prose((ctx) => {
