@@ -143,8 +143,10 @@ export function installDevTauriShim(): void {
       case "history_list":
         return Promise.resolve(store.histories[kind] ?? []);
       case "history_upsert": {
-        const key = historyKey(kind, args.entry);
-        const entry = args.entry as Record<string, unknown>;
+        const entry = (
+          typeof args.entry === "string" ? JSON.parse(args.entry) : args.entry
+        ) as Record<string, unknown>;
+        const key = historyKey(kind, entry);
         const listed = kind === "chat" ? keepConversation(entry) : entry;
         store.histories[kind] = [
           listed,

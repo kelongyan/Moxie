@@ -173,13 +173,17 @@ pub async fn history_upsert(
     app: AppHandle,
     window: tauri::WebviewWindow,
     kind: HistoryKind,
-    entry: Value,
+    entry: String,
 ) -> Result<(), String> {
-    if !kind.valid(&entry) {
-        return Err(format!("invalid {kind:?} history entry"));
-    }
     let from = window.label().to_string();
     tauri::async_runtime::spawn_blocking(move || {
+        // Parse the JSON payload on the blocking pool, not the main thread
+        // (a 500-turn conversation's Value tree otherwise builds in the IPC handler).
+        let entry: Value = serde_json::from_str(&entry)
+            .map_err(|e| format!("invalid {kind:?} history entry: {e}"))?;
+        if !kind.valid(&entry) {
+            return Err(format!("invalid {kind:?} history entry"));
+        }
         let stores = app.state::<Stores>();
         let entry = match kind {
             HistoryKind::Chat => stores.chat.save(entry),

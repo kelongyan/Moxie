@@ -171,15 +171,25 @@ export function useFindReplace(run: EditorRunner) {
       const view = ctx.get(editorViewCtx);
       // Run the latest query synchronously first: `deferredQuery` may trail
       // the box's text by a keystroke, and Replace All must never replace
-      // matches of an older query.
-      view.dispatch(
-        view.state.tr.setMeta(findReplaceKey, {
-          type: "search",
-          query,
-          caseSensitive,
-          useRegex,
-        }),
-      );
+      // matches of an older query. Only dispatch when the plugin's search
+      // actually trails the box: re-dispatching an identical search rebuilt
+      // thousands of match decorations and walked the whole DOM for nothing.
+      const cur = findReplaceKey.getState(view.state);
+      if (
+        !cur ||
+        cur.query !== query ||
+        cur.caseSensitive !== caseSensitive ||
+        cur.useRegex !== useRegex
+      ) {
+        view.dispatch(
+          view.state.tr.setMeta(findReplaceKey, {
+            type: "search",
+            query,
+            caseSensitive,
+            useRegex,
+          }),
+        );
+      }
       const s = findReplaceKey.getState(view.state);
       if (!s || s.matches.length === 0) {
         setStatus(readStatus(view));

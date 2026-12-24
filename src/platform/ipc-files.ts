@@ -198,7 +198,6 @@ export interface StoredSnapshot {
 }
 
 /** The frontend's shapes, which Rust keeps as opaque JSON, handed over as they are. */
-const json = (value: unknown) => value as Generated.Value;
 const jsonObject = (value: Record<string, unknown>) =>
   value as Record<string, Generated.Value>;
 
@@ -220,7 +219,7 @@ export const storage = {
   historyList: (kind: HistoryKind) =>
     command("history_list", kind) as Promise<unknown[]>,
   historyUpsert: (kind: HistoryKind, entry: unknown) =>
-    command("history_upsert", kind, json(entry)),
+    command("history_upsert", kind, JSON.stringify(entry)),
   historyRemove: (kind: HistoryKind, key: string) =>
     command("history_remove", kind, key),
   historyClear: (kind: HistoryKind) => command("history_clear", kind),

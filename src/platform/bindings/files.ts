@@ -183,7 +183,7 @@ export const commands = {
 	 *  Adds an entry, or replaces the one with the same key, and moves it to the
 	 *  front. One entry per call, so two windows saving at once both land.
 	 */
-	history_upsert: (kind: HistoryKind, entry: Value) => __TAURI_INVOKE<null>("history_upsert", { kind, entry }),
+	history_upsert: (kind: HistoryKind, entry: string) => __TAURI_INVOKE<null>("history_upsert", { kind, entry }),
 	history_remove: (kind: HistoryKind, key: string) => __TAURI_INVOKE<void>("history_remove", { kind, key }),
 	/**  Every conversation and memory, for a settings file. */
 	ai_records_export: () => __TAURI_INVOKE<AiRecords>("ai_records_export"),

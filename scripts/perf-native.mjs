@@ -415,7 +415,7 @@ if (wanted("ipc")) {
       try {
         await invoke("history_upsert", {
           kind: "chat",
-          entry: makeEntry(),
+          entry: JSON.stringify(makeEntry()),
         });
       } catch (err) {
         firstError ??= String(err);
@@ -435,7 +435,7 @@ if (wanted("ipc")) {
     });
     await invoke("history_upsert", {
       kind: "chat",
-      entry: makeEntry(),
+      entry: JSON.stringify(makeEntry()),
     }).catch(() => null);
     await new Promise((r) => setTimeout(r, 500));
     await invoke("plugin:event|unlisten", {
