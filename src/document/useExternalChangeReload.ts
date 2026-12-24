@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { thisWindow } from "../platform/this-window";
 import { readDocText, statMtime, tabIsDirty, type DocTab } from "./doc-tabs";
+import { flushEditor } from "../editor/editor-flush";
 import { unlistenAll } from "../platform/events";
 import { FILE_RELOADED_EVENT, FILE_WRITTEN_EVENT } from "../utils/events";
 import { fileTextFor } from "./tracked-file";
@@ -9,7 +10,9 @@ import { fileTextFor } from "./tracked-file";
 // file changed on disk reload; dirty tabs wait for the save-time prompt.
 // While the window shows, the documents on screen are also checked every
 // moment, so another app writing one shows up without a click back into
-// Moxie. `liveTabs` includes edits the editor hasn't reported yet.
+// Moxie. Only `tabsRef` (paths and times as they stand) is read until a file's
+// time changes: `liveTabs()` would flush every editor, writing out each long
+// document just to learn nothing changed.
 
 /** How often the shown documents' times are read while the window shows. */
 const WATCH_MS = 1500;
@@ -27,7 +30,7 @@ function shownTabIds(): Set<string> {
 }
 
 export function useExternalChangeReload(
-  liveTabs: () => DocTab[],
+  tabsRef: { readonly current: DocTab[] },
   updateTab: (id: string, patch: Partial<DocTab>) => void,
 ): void {
   useEffect(() => {
@@ -40,21 +43,29 @@ export function useExternalChangeReload(
       }
       checking = true;
       void (async () => {
-        for (const tab of liveTabs()) {
-          if (!tab.path || (only && !only.has(tab.id))) continue;
-          const mtime = await statMtime(tab.path);
+        for (const initial of tabsRef.current) {
+          if (!initial.path || (only && !only.has(initial.id))) continue;
+          const path = initial.path;
+          const mtime = await statMtime(path);
           // Deleted or unreadable: keep the buffer as-is; Save asks before recreating.
           if (mtime === null) continue;
-          if (tab.diskMtime === null) {
-            updateTab(tab.id, { diskMtime: mtime });
+          const known = tabsRef.current.find((t) => t.id === initial.id);
+          if (known && known.diskMtime === null) {
+            updateTab(initial.id, { diskMtime: mtime });
             continue;
           }
-          if (mtime === tab.diskMtime) continue;
+          if (known && mtime === known.diskMtime) continue;
+          // A file on disk actually changed: pull in any edit still in this
+          // tab's debounce before deciding whether it is dirty.
+          flushEditor(initial.id);
+          const tab =
+            tabsRef.current.find((t) => t.id === initial.id) ?? initial;
+          if (!tab.path) continue;
           if (tabIsDirty(tab)) continue; // dirty: defer to the save-time prompt
           const content = await readDocText(tab.path).catch(() => null);
           if (content === null) continue;
           // Re-check the live tab: the user may have typed during the read.
-          const live = liveTabs().find((tb) => tb.id === tab.id);
+          const live = tabsRef.current.find((tb) => tb.id === tab.id);
           if (!live || tabIsDirty(live)) continue;
           // Touched but unchanged (iCloud re-stamps files): a remount would
           // only throw away the open AI conversation.
@@ -97,5 +108,5 @@ export function useExternalChangeReload(
       stopFocus();
       clearInterval(watch);
     };
-  }, [updateTab, liveTabs]);
+  }, [updateTab, tabsRef]);
 }

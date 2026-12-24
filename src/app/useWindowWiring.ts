@@ -105,7 +105,7 @@ export function useWindowWiring({
     settings.keepUnsavedOnClose && settings.enableDraftRecovery,
   );
 
-  useExternalChangeReload(liveTabs, tabState.updateTab);
+  useExternalChangeReload(tabState.tabsRef, tabState.updateTab);
 
   const actions = useDocumentActions({
     tabState,
