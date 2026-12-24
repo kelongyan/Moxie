@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { closeHistory } from "@milkdown/kit/prose/history";
 import { TextSelection } from "@milkdown/kit/prose/state";
@@ -66,6 +72,9 @@ export function useFindReplace(run: EditorRunner) {
     setOpenState(value);
   }, []);
   const [query, setQuery] = useState("");
+  // On a long document React evaluates the search for a deferred query so
+  // the input box's own keystrokes never wait on scanning the document.
+  const deferredQuery = useDeferredValue(query);
   const [replacement, setReplacement] = useState("");
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [useRegex, setUseRegex] = useState(false);
@@ -87,16 +96,16 @@ export function useFindReplace(run: EditorRunner) {
       view.dispatch(
         view.state.tr.setMeta(findReplaceKey, {
           type: "search",
-          query,
+          query: deferredQuery,
           caseSensitive,
           useRegex,
         }),
       );
       setStatus(readStatus(view));
       // Instant: a smooth scroll per keystroke would chase its own tail.
-      if (query) scrollToActive(view, "auto");
+      if (deferredQuery) scrollToActive(view, "auto");
     });
-  }, [open, query, caseSensitive, useRegex, run]);
+  }, [open, deferredQuery, caseSensitive, useRegex, run]);
 
   const toggleCaseSensitive = useCallback(
     () => setCaseSensitive((v) => !v),
@@ -160,8 +169,22 @@ export function useFindReplace(run: EditorRunner) {
   const replaceAll = useCallback(() => {
     run((ctx) => {
       const view = ctx.get(editorViewCtx);
+      // Run the latest query synchronously first: `deferredQuery` may trail
+      // the box's text by a keystroke, and Replace All must never replace
+      // matches of an older query.
+      view.dispatch(
+        view.state.tr.setMeta(findReplaceKey, {
+          type: "search",
+          query,
+          caseSensitive,
+          useRegex,
+        }),
+      );
       const s = findReplaceKey.getState(view.state);
-      if (!s || s.matches.length === 0) return;
+      if (!s || s.matches.length === 0) {
+        setStatus(readStatus(view));
+        return;
+      }
       const replace = makeReplacer();
       let tr = replaceEachTr(
         view.state,
@@ -183,7 +206,7 @@ export function useFindReplace(run: EditorRunner) {
       view.focus();
       setStatus(readStatus(view));
     });
-  }, [run, makeReplacer]);
+  }, [run, makeReplacer, query, caseSensitive, useRegex]);
 
   const close = useCallback(() => {
     run((ctx) => {
