@@ -31,7 +31,7 @@ export const TYPED_FOOTNOTE = /\[\^([^\]\s^<>￼]+)\]$/;
 /** The tag as raw HTML, kept as written and drawn while the caret is away. */
 export const htmlTagInputRule = $inputRule(
   () =>
-    new InputRule(TYPED_TAG, (state, match, start, end) => {
+    new InputRule(TYPED_TAG, (state, _match, start, end) => {
       const html = state.schema.nodes.html;
       const $start = state.doc.resolve(start);
       const span = tagSpan($start.parent.textContent);

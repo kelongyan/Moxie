@@ -1,7 +1,8 @@
-import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
+import { Plugin, PluginKey, type EditorState } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { duration, length, motionAllowed } from "../../ui/motion";
+import { pendingEditKey } from "./pending-types";
 
 /** How near the bottom of the page the writing may be and still count as
  *  in view - a wheel's last step short of it. */
@@ -56,10 +57,16 @@ class StreamFollow {
     });
   }
 
-  /** A transaction may have started the writing; the frames after it,
-   *  which write without one, carry it on. */
-  update() {
-    if (this.live || this.view.dom.querySelector(WRITING) === null) return;
+  /** Only a proposal changing its state can start or draw the writing;
+   *  once `live`, the rAF loop in `tick` follows it (and stops itself)
+   *  without each transaction starting another loop or scanning the DOM. */
+  update(view: EditorView, prevState: EditorState) {
+    if (this.live) return;
+    if (
+      pendingEditKey.getState(view.state) === pendingEditKey.getState(prevState)
+    )
+      return;
+    if (this.view.dom.querySelector(WRITING) === null) return;
     this.live = true;
     this.start();
     this.tick();
