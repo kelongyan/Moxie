@@ -265,3 +265,21 @@ describe("a jump or an export reaching blocks out of sight", () => {
     expect(placeholders(view)).toBeGreaterThan(1500);
   });
 });
+
+describe("scrollerOf", () => {
+  it("finds .split-preview (a scrollable parent) for a preview, not the tall inner content div", async () => {
+    const { scrollerOf } = await import("./lazy-blocks-drawer");
+    const split = document.createElement("div");
+    split.className = "split-preview";
+    split.style.overflowY = "auto";
+    const milkdown = document.createElement("div");
+    milkdown.className = "milkdown";
+    const pm = document.createElement("div");
+    pm.className = "ProseMirror";
+    split.appendChild(milkdown);
+    milkdown.appendChild(pm);
+    document.body.appendChild(split);
+    expect(scrollerOf(pm)).toBe(split);
+    split.remove();
+  });
+});

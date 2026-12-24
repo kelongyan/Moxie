@@ -209,6 +209,32 @@ export function drawAllBlocks(editorDom: Element): void {
 /** Input that means the user is back at the page, not an export. */
 const USER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
+/** The scroll container an editor lives in: `.editor-scroll` for the main
+ *  editor, or `.split-preview` (any scrollable ancestor) in Source and
+ *  Preview. Falling back to `parentElement` used to pick `.milkdown` in a
+ *  preview, whose height is the WHOLE document's height (450,000px), so the
+ *  drawer thought every block was on screen and drew all 6,000 of them. */
+export function scrollerOf(dom: HTMLElement): HTMLElement | null {
+  const direct = dom.closest<HTMLElement>(".editor-scroll");
+  if (direct) return direct;
+  let el = dom.parentElement;
+  while (el) {
+    if (typeof getComputedStyle === "function") {
+      const overflow = getComputedStyle(el).overflowY;
+      if (
+        overflow === "auto" ||
+        overflow === "scroll" ||
+        overflow === "overlay"
+      )
+        return el;
+    } else if (el.classList.contains("split-preview")) {
+      return el;
+    }
+    el = el.parentElement;
+  }
+  return dom.parentElement;
+}
+
 export class LazyBlocksDrawer implements PluginView {
   private frame = 0;
   private pausedUntil = 0;
@@ -220,8 +246,7 @@ export class LazyBlocksDrawer implements PluginView {
   private width = 0;
 
   constructor(readonly view: EditorView) {
-    this.scroller =
-      view.dom.closest(".editor-scroll") ?? view.dom.parentElement;
+    this.scroller = scrollerOf(view.dom);
     this.scroller?.addEventListener("scroll", this.schedule, {
       passive: true,
     });
