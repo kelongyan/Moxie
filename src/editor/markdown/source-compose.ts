@@ -168,7 +168,7 @@ export function checkJoins(
   source: SourceBlocks,
   doc: ProseNode,
   pieces: Piece[],
-  { pieceTexts, definitions }: Composed,
+  { text, pieceTexts, definitions }: Composed,
 ): number[] {
   const { units, memo } = source;
   // Fast whole-text pass: a Replace All makes thousands of joins, each
@@ -177,7 +177,7 @@ export function checkJoins(
   // it does not line up block for block do we run the per-join checks below.
   if (
     pieces.length > 64 &&
-    wholeTextReadsAs(ctx, source, doc, pieces, definitions)
+    wholeTextReadsAs(ctx, text, doc, pieces, pieceTexts, definitions)
   )
     return [];
   /** What changed run `p` should read back as: what its serialized text reads
@@ -274,13 +274,13 @@ export function checkJoins(
  */
 function wholeTextReadsAs(
   ctx: Ctx,
-  source: SourceBlocks,
+  text: string,
   doc: ProseNode,
   pieces: Piece[],
+  pieceTexts: string[],
   definitions: Definitions,
 ): boolean {
   if (definitions.parts.length > 0) return false;
-  const text = compose(ctx, source, doc, pieces).text;
   if (!text.trim()) return doc.childCount === 0;
   const read = readBlocks(ctx, text);
   if (read.length !== doc.childCount) return false;
@@ -293,10 +293,7 @@ function wholeTextReadsAs(
   // by the per-join path's explicit check.
   for (let p = 1; p < pieces.length; p++) {
     const piece = pieces[p];
-    if (
-      piece.kind === "kept" &&
-      /^(?:---|\+\+\+)/.test(unitText(source, piece.from))
-    )
+    if (piece.kind === "kept" && /^\s*(?:---|\+\+\+)/.test(pieceTexts[p]))
       return false;
   }
   return true;

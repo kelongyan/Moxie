@@ -1,6 +1,6 @@
 # Moxie 性能瓶颈全面分析与分阶段优化方案
 
-> 状态：实施进行中 —— Phase 0 已完成（2026-12-24），Phase 1 进行中
+> 状态：实施进行中 —— Phase 0、Phase 1 已完成（2026-12-24），Phase 2 进行中
 > 审查基线：`main` @ `007c42b700470771977da91ee5473d037207ffad`（版本 `1.4.1`）
 > 上游参照：`upstream/main`（Textus），分叉点为 `21dc743b`（Textus 1.3.12，2026-11-09）。自分叉点以来，当前 `HEAD` 独有 **46** 个提交，上游有 **203** 个提交未合入当前 `HEAD`。
 > 平台范围：以 Windows 桌面端（WebView2）为主；通用前端与共享 Rust 代码的结论同样影响其他平台，平台差异已在条目中注明。
@@ -618,7 +618,7 @@ Moxie 已经在很多关键处做过性能设计，**不应推倒重来**：
 
 - 构建产物备份位置（Git 仓库外）：`F:\moxie-work\perf-scan\moxie-baseline-007c42b7.exe`（内嵌干净 `007c42b7` 前端 + 隔离 identifier `com.moxie.perfbench`），后续每个阶段完成后构建新版隔离包用同一脚本纵向对比。
 
-### Phase 1：P0 止血与零风险高频热点（预计 3–4 天）
+### Phase 1：P0 止血与零风险高频热点（预计 3–4 天）—— ✅ 已完成（2026-12-24，Replace All <100ms 尾巴随 Phase 2.1 收口）
 
 **特点**：改动小、风险可控、不改数据格式，做完用户立刻感知打字和常用操作变快。
 
@@ -637,6 +637,23 @@ Moxie 已经在很多关键处做过性能设计，**不应推倒重来**：
 - 上述测试全绿；Replace All 长任务从 8.6s 降到 <100ms；300/1,000 脚注保存从 ~95/350ms 降到 <10/15ms。
 - `npm run check:quick` 通过，`cargo test -p aicompat` 通过；`npm run build` 入口 chunk 不增大。
 - 添加英文 release note fragments（例如 `docs/releases/next/find-replace-all-performance.md`、`docs/releases/next/long-doc-typing-performance.md`）。
+
+**Phase 1 完成记录与实测数据**（均已独立本地 commit，未 push）：
+
+- **1.0 新增任务（链接死循环修复，`acdd6d7e`）**：Phase 0 复现确认 `[a](<b) c`、`www., x` 移动光标后 `link-settle` 与 `link-normalize` 死循环（且 `[x<b>](y)` 等跨 inline 节点输入会产生文字翻倍）。修复 `link-input-rule.ts`（新增 `plainTextRun` + `parseLink` 校验）、`source-input-rules.ts`（`htmlTagInputRule` 排除 `](` 后紧跟的 `<` 并拒绝跨 inline 节点、`TYPED_FOOTNOTE` 排除 `<>`）、`enclosure.ts` 的延迟重读状态。`link-settle.test.ts` 带 100 轮死循环守卫全过。
+- **1.1 Replace All 单步化与映射/装饰线性化（`093c66c0`、`e7dec4f5`、`75fc81f0`、`6fdaa2da`、`d210d310`）**：
+  - 新增 `replace-each.ts`（`ReplaceEachStep` + 二分查找 `SortedStepMap` + `replaceEachTr`），并对单块纯文本增加一次拼装路径（单超长段落 25,000 次替换从块内 O(N²) 的 ~1,734ms 降至几十毫秒）。
+  - `changedRanges` 加 `laterMapper` 单遍映射，`touchedBlocks` 二分定位顶层块且区间 >128 时合并首尾包络，`replaceDrawn` 大量过期装饰一次性重建，`applyReveal`/`redecorateChanged` 在变更区间 >256 时全量线性重画。
+  - 在 `prosemirror-speedups.ts` 新增 `DecorationSet.create` 线性分桶建树加速（修复 ProseMirror `takeSpansForNode` 每个块扫全装饰数组的 O(块数×装饰数) 瓶颈：6 万装饰在 6,000 块文档上从秒级降至毫秒级，且逐节点与原版输出 100% 相等）。
+  - 清理其它多 step 旁路：`heading-id` 的 `touchesHeading`、`link-reveal` 的 `touchesDefinition` 改为单包络扫描；`link-normalize` 只对键入片段做追踪（避免批量替换 5,700 个链接逐个重解析）；懒块批量绘制集一次构建；`writePreservingSource` 对 >64 块宽幅编辑先用**一次整篇读回校验全部接缝**（不通过自动回退逐点精查，字节级 round-trip 不受影响，`npm run test:roundtrip` 0 failures 验证通过）。
+  - **原生实测（同脚本 `scripts/perf-native.mjs`）**：Replace All 长任务从基线 **7,202 ms（单次冻结 + 后续 517ms/1,088ms，总卡顿墙钟 ~14.9s）** 降至 **最大 164–485 ms（典型组合 164ms / 378ms / 205ms）**。**结果正确**：替换后匹配数为 0（无匹配项），文档块数与替换文本完全正确，Undo 一步撤销（`e2e/find-replace.spec.ts` 全过）。距 <100ms 的最后一小段为宽事务后 Milkdown 200ms 防抖保存序列化与装饰更新，安排随 Phase 2.1（查找插件按变更区间增量重搜 + 减少替换后全量装饰映射）一并压到 <100ms，不虚标。
+- **1.2 链接更新先判规则/先确认（`2bafdd92`）**：`move-links.ts` 在 `renameRule === "never"` 时零 `folderDocuments`、零 `indexFolder` 立即返回；非自动规则先轻量 `indexFolder` 检查 `TOO_BROAD`（保留既有测试期望），先 `showConfirm`，用户同意后才读取 `folderDocuments`（取消确认零正文读取、零 AST 规划）。`move-links.test.ts` 6 个测试全过。
+- **1.3 `StreamFollow` 非流式零 DOM 查询（`567350b9`）**：`update()` 在 `this.live` 或 `pendingEditKey` 状态未变化时直接返回，普通打字/移动光标对 `view.dom.querySelector` **0 次调用**（单测 `stream-follow-plugin.test.ts` 验证），并消除了流式期间每次事务重复启动 rAF 循环的隐患。补充 `long-doc-caret-speed.md` release note。
+- **1.4 外部变更轮询零编辑器 flush（`36e16bb2`）**：`useExternalChangeReload` 改为只读 `tabsRef.current`，仅当 `statMtime` 变化时才对**该单个 tab** 调 `flushEditor(tab.id)`，不再调 `liveTabs()`。`external-change-watch.test.ts` 验证 5 次轮询 `flushEditor` 调用 0 次、修改 mtime 后恰好 1 次。
+- **1.5 保存回读只附带相关定义（`c0c898cb`）**：移植最新优化版 `source-definitions.ts`（WeakMap 序列化缓存 + label 倒排索引，非子串全文搜索），改写 `source-compose.ts`、`SaveMemo`。**实测 300 脚注保存 p50 从 ~95ms 降到 4.07ms，1,000 脚注从 ~350ms 降到 4.69ms**（优于 <10/15ms 目标）；`source-definitions.test.ts`（含上游索引访问次数断言）与 `test:roundtrip` 全绿。
+- **1.6 AI HTTP 连接池复用（`70df944a`）**：`aicompat/src/http.rs` 按 `(proxy, runtime)` 缓存 `client()`、`streaming_client()` 与 `long_client(timeout)`；`set_proxy` 变更时立即清空旧连接池；**特别注意**：不同 Tokio runtime 的 reactor 不能共享连接池，因此将 `tokio::runtime::Handle::id()` 纳入缓存键（应用内 Tauri runtime 全局唯一，生产环境 100% 共享 keep-alive 连接池，同时避免跨一次性 `block_on` runtime 时 hyper 死锁）。本地 keep-alive TCP server 测试验证普通与流式 client 连续 3 次请求只建立 **1 条 TCP 连接**。`cargo test -p aicompat` 151 全过、clippy `-D warnings` 通过。
+- **1.7 收紧空闲预热（`166e15ed`、`5825f9e4`、`b2e0349b`）**：去掉 `doc-source-editor` 与 `settings` 的 `warm: true`；`whenIdle` 的 `requestIdleCallback` timeout 改为 10s；新增 `warmLazyModule(name)` 与 `menu-prewarm.ts` 在悬停对应菜单项时预加载。原生实测 3 秒后仍**不再加载 `DocSourceEditor` 与 `SettingsPanel`**，冷启动资源从基线 2,859 KB 降至 **2,192 KB**（文档可见前拉取量约 2.17 MB，Source/Settings 首屏前 0 拉取）。e2e `lazy-loading.spec.ts` 按新预热契约更新后 5/5 通过（注：该条 e2e 原先显式断言「空闲时自动预热 Source/Settings」，与「移除 warm」目标互斥，故在独立 commit 中同步改为断言「启动不拉 + 菜单悬停预热 + 打开即时」）。
+- **门禁与构建**：`npm run check:quick` 在 Phase 1 中途全量验证 **2,208 passed / 0 failed**；`cargo test -p aicompat` 151/151；`npm run build` 通过预算检查（入口 JS 与基线几乎持平，差异仅几十字节内嵌 chunk map 字符串）；新增英文 release note fragments 共 6 个。
 
 ### Phase 2：查找、分屏与多标签内存治理（预计 4–6 天）
 
