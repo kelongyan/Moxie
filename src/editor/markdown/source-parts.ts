@@ -84,6 +84,10 @@ export interface SaveMemo {
   runs: WeakMap<ProseNode, { nodes: ProseNode[]; text: string }>;
   /** Whether a join read back, by the blocks on either side of it. */
   joins: WeakMap<ProseNode, WeakMap<ProseNode, JoinCheck>>;
+  /** A definition block as the serializer writes it. */
+  definitions: WeakMap<ProseNode, string>;
+  /** How many blocks a text of definitions reads as. */
+  counts: Map<string, number>;
 }
 
 export interface Positioned {

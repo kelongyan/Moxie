@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
-import { editorViewCtx, parserCtx, serializerCtx } from "@milkdown/kit/core";
+import {
+  editorViewCtx,
+  parserCtx,
+  remarkCtx,
+  serializerCtx,
+} from "@milkdown/kit/core";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { createTestEditor } from "../../document-view/editor-test-harness";
@@ -411,6 +416,69 @@ describe("saving a long document", () => {
       // The whole document is the cost without preservation; the changed block
       // alone is a small part of it.
       expect(preserving).toBeLessThan(whole);
+    });
+  }, 60_000);
+
+  it("reads a changed paragraph back with only the footnotes it names", async () => {
+    const notes = Array.from(
+      { length: 300 },
+      (_, i) =>
+        `[^n${i}]: Note ${i} with _em_ and a [link](https://x.org/${i}).`,
+    );
+    const markdown = `Intro\n\nSee [^n250] and [^N7], *here*\n\nOutro\n\n${notes.join("\n\n")}\n`;
+    const editor = await createTestEditor(markdown);
+    editors.push(editor);
+    editor.action((ctx) => {
+      const view = ctx.get(editorViewCtx);
+      const source = readSourceBlocks(ctx, markdown, view.state.doc)!;
+      const remark = ctx.get(remarkCtx);
+      const parse = remark.parse.bind(remark);
+      let parsed = 0;
+      remark.parse = ((text: string) => {
+        parsed += String(text).length;
+        return parse(text);
+      }) as typeof remark.parse;
+      const saves: string[] = [];
+      try {
+        for (const ch of "abc") {
+          typeInto(1, ch)(view);
+          saves.push(writePreservingSource(ctx, source, view.state.doc));
+        }
+      } finally {
+        remark.parse = parse;
+      }
+      expect(saves.at(-1)).toBe(markdown.replace("*here*", "*here*abc"));
+      expect(parsed).toBeLessThan(6000);
+    });
+  }, 60_000);
+
+  it("keeps a save's read-back bounded beside a thousand footnotes", async () => {
+    const notes = Array.from(
+      { length: 1000 },
+      (_, i) => `[^n${i}]: Note ${i} with [a link](https://example.org/${i}).`,
+    );
+    const markdown = `Intro\n\nSee [^n42] here.\n\n${notes.join("\n\n")}\n`;
+    const editor = await createTestEditor(markdown);
+    editors.push(editor);
+    editor.action((ctx) => {
+      const view = ctx.get(editorViewCtx);
+      const source = readSourceBlocks(ctx, markdown, view.state.doc)!;
+      const remark = ctx.get(remarkCtx);
+      const parse = remark.parse.bind(remark);
+      let parsed = 0;
+      remark.parse = ((text: string) => {
+        parsed += String(text).length;
+        return parse(text);
+      }) as typeof remark.parse;
+      try {
+        writePreservingSource(ctx, source, view.state.doc);
+        parsed = 0;
+        typeInto(1, "!")(view);
+        writePreservingSource(ctx, source, view.state.doc);
+      } finally {
+        remark.parse = parse;
+      }
+      expect(parsed).toBeLessThan(6000);
     });
   }, 60_000);
 });
