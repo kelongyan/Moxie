@@ -18,7 +18,7 @@ export function isLargeDoc(doc: ProseNode): boolean {
  * edit pause, and the window bar says so. Their work is the paragraph at the
  * caret, so only documents past the largest measured size pause them.
  */
-export const PAUSE_FEATURES_THRESHOLD = 1_500_000;
+export const PAUSE_FEATURES_THRESHOLD = 500_000;
 
 export function pausesFeatures(doc: ProseNode): boolean {
   return doc.content.size > PAUSE_FEATURES_THRESHOLD;
