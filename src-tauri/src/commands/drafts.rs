@@ -54,7 +54,7 @@ pub async fn save_draft_snapshot(
     })
     .await
     .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())
 }
 
 /// Whether the drafts pool has already been offered to a window this run.

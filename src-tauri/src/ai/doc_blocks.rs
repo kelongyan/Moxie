@@ -70,9 +70,10 @@ impl Document {
     }
 
     fn has_id(&self, id: &str) -> bool {
-        self.id_index
-            .get()
-            .map_or_else(|| self.blocks.iter().any(|b| b.id == id), |m| m.contains_key(id))
+        self.id_index.get().map_or_else(
+            || self.blocks.iter().any(|b| b.id == id),
+            |m| m.contains_key(id),
+        )
     }
 }
 

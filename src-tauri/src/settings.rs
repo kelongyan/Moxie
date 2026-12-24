@@ -64,8 +64,7 @@ pub async fn settings_patch(
     };
     if patch.contains_key("theme")
         || patch.contains_key("language")
-        || cfg!(desktop)
-            && patch.contains_key(crate::background::ENABLED_SETTING)
+        || cfg!(desktop) && patch.contains_key(crate::background::ENABLED_SETTING)
     {
         let handle = app.clone();
         let native_patch = patch.clone();
@@ -76,15 +75,9 @@ pub async fn settings_patch(
             // Background mode's tray follows the setting and the UI language.
             #[cfg(desktop)]
             if native_patch.contains_key(crate::background::ENABLED_SETTING) {
-                crate::background::apply(
-                    &handle,
-                    crate::background::Change::Settings,
-                );
+                crate::background::apply(&handle, crate::background::Change::Settings);
             } else if native_patch.contains_key("language") {
-                crate::background::apply(
-                    &handle,
-                    crate::background::Change::Language,
-                );
+                crate::background::apply(&handle, crate::background::Change::Language);
             }
         });
     }

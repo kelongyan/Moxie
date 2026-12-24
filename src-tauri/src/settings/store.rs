@@ -169,10 +169,7 @@ impl Store {
                 tokio::time::sleep(FLUSH_DELAY).await;
                 store.flush_scheduled.store(false, Ordering::Release);
                 let io_store = Arc::clone(&store);
-                let result = tauri::async_runtime::spawn_blocking(move || {
-                    io_store.flush()
-                })
-                .await;
+                let result = tauri::async_runtime::spawn_blocking(move || io_store.flush()).await;
                 if let Ok(Err(e)) = result {
                     eprintln!("moxie: cannot write {}: {e}", store.path.display());
                 }
@@ -193,9 +190,7 @@ impl Store {
         let path = &self.path;
         let key = self.key;
         let pretty = self.pretty;
-        self.flush_with(&move |schema, payload| {
-            write_file(path, schema, key, payload, pretty)
-        })
+        self.flush_with(&move |schema, payload| write_file(path, schema, key, payload, pretty))
     }
 
     /// The body of `flush`, with the write step replaceable for tests. Holds

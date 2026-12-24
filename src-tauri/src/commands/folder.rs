@@ -147,12 +147,7 @@ pub async fn folder_documents(root: String) -> Result<WorkspaceDocuments, String
 ///
 /// Over-matching is harmless: the frontend's exact `linkPlanner` still
 /// decides each link. Never under-matches a link `link-rewrite.ts` rewrites.
-fn link_candidates_in(
-    root: &Path,
-    from: &str,
-    to: &str,
-    needles: &[String],
-) -> WorkspaceDocuments {
+fn link_candidates_in(root: &Path, from: &str, to: &str, needles: &[String]) -> WorkspaceDocuments {
     let slashed_from = from.replace('\\', "/");
     let from_prefix = format!("{}/", slashed_from.trim_end_matches('/'));
     let slashed_to = to.replace('\\', "/");
@@ -187,7 +182,10 @@ fn link_candidates_in(
                 let slice = &text[start..end];
                 let cut = slice.find([')', ']', '\n']).unwrap_or(slice.len());
                 let segment = slice[..cut].to_lowercase();
-                if needles.iter().any(|n| !n.is_empty() && segment.contains(n.as_str())) {
+                if needles
+                    .iter()
+                    .any(|n| !n.is_empty() && segment.contains(n.as_str()))
+                {
                     hit = true;
                     break;
                 }
@@ -347,16 +345,30 @@ mod tests {
     #[test]
     fn link_update_candidates_skips_plain_text_without_links_or_old_names() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("plain.md"), "Bravo and plan without brackets").unwrap();
-        std::fs::write(dir.path().join("linked.md"), "See [p](plan.md) and [[plan]]").unwrap();
+        std::fs::write(
+            dir.path().join("plain.md"),
+            "Bravo and plan without brackets",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("linked.md"),
+            "See [p](plan.md) and [[plan]]",
+        )
+        .unwrap();
         std::fs::write(dir.path().join("other.md"), "See [p](other-note.md)").unwrap();
         std::fs::create_dir_all(dir.path().join("moving")).unwrap();
         std::fs::write(dir.path().join("moving/inside.md"), "Local ![i](pic.png)").unwrap();
         let needles = vec!["plan".to_string()];
         let out = link_candidates_in(
             dir.path(),
-            &dir.path().join("moving").to_string_lossy().replace('\\', "/"),
-            &dir.path().join("moved-to").to_string_lossy().replace('\\', "/"),
+            &dir.path()
+                .join("moving")
+                .to_string_lossy()
+                .replace('\\', "/"),
+            &dir.path()
+                .join("moved-to")
+                .to_string_lossy()
+                .replace('\\', "/"),
             &needles,
         );
         let mut rels: Vec<&str> = out.documents.iter().map(|d| d.rel.as_str()).collect();
@@ -366,8 +378,14 @@ mod tests {
         std::fs::write(dir.path().join("prose.md"), "The plan for tomorrow.").unwrap();
         let out2 = link_candidates_in(
             dir.path(),
-            &dir.path().join("moving").to_string_lossy().replace('\\', "/"),
-            &dir.path().join("moved-to").to_string_lossy().replace('\\', "/"),
+            &dir.path()
+                .join("moving")
+                .to_string_lossy()
+                .replace('\\', "/"),
+            &dir.path()
+                .join("moved-to")
+                .to_string_lossy()
+                .replace('\\', "/"),
             &needles,
         );
         assert_eq!(out2.documents.len(), 2);

@@ -127,10 +127,7 @@ pub fn load(
     let remember = crate::ai::memory::remember_enabled(app);
     let global_dir = global_agent_dir(app).ok();
     let root = resolve_root(doc_path, root_override);
-    let key = format!(
-        "{:?}|{:?}|{}",
-        global_dir, root, remember
-    );
+    let key = format!("{:?}|{:?}|{}", global_dir, root, remember);
     let stamp = workspace_stamp(global_dir.as_deref(), root.as_deref());
     if let Ok(mut cache) = WORKSPACE_CACHE.lock() {
         if let Some(pos) = cache.iter().position(|(k, s, _)| k == &key && *s == stamp) {
