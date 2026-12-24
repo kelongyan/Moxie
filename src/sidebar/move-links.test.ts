@@ -84,6 +84,17 @@ it("asks first outside a vault, and changes nothing when told not to", async () 
   vi.mocked(showConfirm).mockResolvedValue(false);
   await updateLinksAfterMove("/w/plan.md", "/w/archive/plan.md", "/w", t);
   expect(showConfirm).toHaveBeenCalledOnce();
+  expect(fs.folderDocuments).not.toHaveBeenCalled();
+  expect(fs.writeTextFile).not.toHaveBeenCalled();
+  expect(fs.readTextFile).not.toHaveBeenCalled();
+});
+
+it("never reads any document or index when the folder's rule is never", async () => {
+  vi.mocked(fs.folderConventions).mockResolvedValue(vault("never"));
+  await updateLinksAfterMove("/w/plan.md", "/w/archive/plan.md", "/w", t);
+  expect(fs.folderDocuments).not.toHaveBeenCalled();
+  expect(fs.indexFolder).not.toHaveBeenCalled();
+  expect(showConfirm).not.toHaveBeenCalled();
   expect(fs.writeTextFile).not.toHaveBeenCalled();
 });
 

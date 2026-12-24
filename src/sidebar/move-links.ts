@@ -28,19 +28,32 @@ export async function updateLinksAfterMove(
     fs.folderConventions(to).catch(() => null),
     fs.documentLinkRoot(to, base).catch(() => null),
   ]);
+  const update = renameRule(conventions);
+  if (update === "never") return;
   // Links by name are found in the folder of the app that writes them.
   const root = notesRoot(conventions) ?? base;
-  let documents: { path: string; text: string }[];
   let files: string[];
   try {
-    const [docs, index] = await Promise.all([
-      fs.folderDocuments(root),
-      fs.indexFolder(root),
-    ]);
-    documents = docs.documents;
+    // Only path names: also proves the folder isn't too broad before we ask.
+    const index = await fs.indexFolder(root);
     files = index.files.map((f) => f.path);
   } catch {
     return; // too broad a folder, or gone: nothing to search
+  }
+  const automatic = update === "always";
+  if (
+    !automatic &&
+    !(await showConfirm(
+      t.treeUpdateLinksConfirm.replace("{name}", basename(to)),
+      { okLabel: t.treeUpdateLinks, cancelLabel: t.treeKeepLinks },
+    ))
+  )
+    return;
+  let documents: { path: string; text: string }[];
+  try {
+    documents = (await fs.folderDocuments(root)).documents;
+  } catch {
+    return;
   }
   const { linkPlanner } = await linkRewrite.load();
   const planner = linkPlanner(files, { root, from, to, linkRoot });
@@ -52,17 +65,6 @@ export async function updateLinksAfterMove(
   }));
   const updates = current.flatMap((doc) => planner(doc) ?? []);
   if (updates.length === 0) return;
-  const update = renameRule(conventions);
-  if (update === "never") return;
-  const automatic = update === "always";
-  if (
-    !automatic &&
-    !(await showConfirm(
-      t.treeUpdateLinksConfirm.replace("{name}", basename(to)),
-      { okLabel: t.treeUpdateLinks, cancelLabel: t.treeKeepLinks },
-    ))
-  )
-    return;
   const failed: string[] = [];
   for (const { path } of updates) {
     // Planned again on the text as it is now: it may have changed meanwhile.
