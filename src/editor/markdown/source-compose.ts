@@ -4,7 +4,7 @@ import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { withEscapesAsWritten } from "./escapes-as-written";
 import {
   sameBlock,
-  readBatched,
+  readBlocks,
   type Piece,
   type SaveMemo,
   type SourceBlocks,
@@ -171,10 +171,15 @@ export function checkJoins(
   { pieceTexts, definitions }: Composed,
 ): number[] {
   const { units, memo } = source;
-  // Warm the small-read cache in a few batched parser passes: after a
-  // Replace All there are hundreds of distinct (left, right) join texts,
-  // each of plain paragraphs, that would otherwise each start the parser.
-  prewarmReads(ctx, memo, pieces, pieceTexts);
+  // Fast whole-text pass: a Replace All makes thousands of joins, each
+  // normally checked by parsing the joined text again (~1,200 parser runs).
+  // Reading the composed output ONCE checks every join together; only when
+  // it does not line up block for block do we run the per-join checks below.
+  if (
+    pieces.length > 64 &&
+    wholeTextReadsAs(ctx, source, doc, pieces, definitions)
+  )
+    return [];
   /** What changed run `p` should read back as: what its serialized text reads
    *  as on its own. */
   const runs = new Map<number, readonly ProseNode[]>();
@@ -260,58 +265,39 @@ export function checkJoins(
   return failed;
 }
 
-/** Reads the distinct changed runs and joins likely to be checked for this
- *  composition in batched passes, storing them in `memo.reads` with their
- *  definition count for `readWith` to reuse unchanged. */
-function prewarmReads(
+/**
+ * Whether the whole composed text reads back as exactly `doc`'s blocks: if
+ * so, every block join in it already reads the way the editor holds it, so
+ * none of them need serializing further. Only checked for a document with
+ * no link or footnote definitions (where definitions change how blocks far
+ * away read); otherwise, or on any mismatch, the per-join path runs.
+ */
+function wholeTextReadsAs(
   ctx: Ctx,
-  memo: SaveMemo,
+  source: SourceBlocks,
+  doc: ProseNode,
   pieces: Piece[],
-  pieceTexts: string[],
-): void {
-  const need = new Set<string>();
-  const shown = pieces.flatMap((_, p) => (pieceTexts[p] ? [p] : []));
-  const textOf = (p: number) => pieceTexts[p];
-  for (let k = 0; k < shown.length; k++) {
-    const t = textOf(shown[k]);
-    if (t.length <= 4096) need.add(t);
-    if (k > 0) {
-      const pair = `${textOf(shown[k - 1])}\n\n${t}`;
-      if (pair.length <= 8192) need.add(pair);
-    }
+  definitions: Definitions,
+): boolean {
+  if (definitions.parts.length > 0) return false;
+  const text = compose(ctx, source, doc, pieces).text;
+  if (!text.trim()) return doc.childCount === 0;
+  const read = readBlocks(ctx, text);
+  if (read.length !== doc.childCount) return false;
+  for (let i = 0; i < read.length; i++) {
+    const node = doc.child(i);
+    if (node.type.name === "paragraph" && node.childCount === 0) return false;
+    if (!sameBlock(ctx, node, read[i])) return false;
   }
-  const missing = [...need].filter((t) => !memo.reads.has(t));
-  if (missing.length < 8) return;
-  prewarmWith(ctx, memo, missing);
-}
-
-function prewarmWith(ctx: Ctx, memo: SaveMemo, texts: string[]): void {
-  // Plain prose text with no "[" bracket referencing a definition reads
-  // without any definitions appended; otherwise fall back to readWith.
-  const plain = texts.filter(
-    (t) =>
-      !t.includes("[") &&
-      !memo.reads.has(t) &&
-      t
-        .split("\n")
-        .every(
-          (line) =>
-            !/^\s*(?:`{3,}|~{3,}|<|\$\$|\||#{1,6}\s|>|[-+*]\s|\d+[.)]\s|[-=]{3,}\s*$)/.test(
-              line,
-            ),
-        ) &&
-      !lineIsIndented(t),
-  );
-  if (plain.length < 8) return;
-  const batches = readBatched(ctx, plain);
-  batches.forEach((read, i) => {
-    if (memo.reads.size >= 1024) return;
-    memo.reads.set(plain[i], { read, count: 0 });
-  });
-}
-
-function lineIsIndented(text: string): boolean {
-  return text
-    .split("\n")
-    .some((l) => l.startsWith("    ") || l.startsWith("\t"));
+  // A non-initial piece that reopens front matter ("---" / "+++") is handled
+  // by the per-join path's explicit check.
+  for (let p = 1; p < pieces.length; p++) {
+    const piece = pieces[p];
+    if (
+      piece.kind === "kept" &&
+      /^(?:---|\+\+\+)/.test(unitText(source, piece.from))
+    )
+      return false;
+  }
+  return true;
 }
