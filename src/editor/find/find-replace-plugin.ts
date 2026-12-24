@@ -107,7 +107,16 @@ function matchesInBlock(
   pos: number,
   regex: RegExp,
 ): FindReplaceMatch[] {
-  const { text, segments, endPos } = textblockCharMap(node, pos + 1);
+  // Join the block's text nodes first and test before building any position
+  // segments: on a long document with no (or few) matches, 6,000+ blocks
+  // allocated a segment object per text run just to throw it all away.
+  let text = "";
+  node.descendants((child) => {
+    if (child.isText && child.text) text += child.text;
+  });
+  regex.lastIndex = 0;
+  if (!regex.test(text)) return [];
+  const { segments, endPos } = textblockCharMap(node, pos + 1);
   const out: FindReplaceMatch[] = [];
   regex.lastIndex = 0;
   let m: RegExpExecArray | null;
