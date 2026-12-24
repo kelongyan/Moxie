@@ -4,6 +4,7 @@ import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { withEscapesAsWritten } from "./escapes-as-written";
 import {
   sameBlock,
+  readBatched,
   type Piece,
   type SaveMemo,
   type SourceBlocks,
@@ -170,6 +171,10 @@ export function checkJoins(
   { pieceTexts, definitions }: Composed,
 ): number[] {
   const { units, memo } = source;
+  // Warm the small-read cache in a few batched parser passes: after a
+  // Replace All there are hundreds of distinct (left, right) join texts,
+  // each of plain paragraphs, that would otherwise each start the parser.
+  prewarmReads(ctx, memo, pieces, pieceTexts);
   /** What changed run `p` should read back as: what its serialized text reads
    *  as on its own. */
   const runs = new Map<number, readonly ProseNode[]>();
@@ -253,4 +258,60 @@ export function checkJoins(
     if (right.unit !== null) failed.push(right.unit);
   }
   return failed;
+}
+
+/** Reads the distinct changed runs and joins likely to be checked for this
+ *  composition in batched passes, storing them in `memo.reads` with their
+ *  definition count for `readWith` to reuse unchanged. */
+function prewarmReads(
+  ctx: Ctx,
+  memo: SaveMemo,
+  pieces: Piece[],
+  pieceTexts: string[],
+): void {
+  const need = new Set<string>();
+  const shown = pieces.flatMap((_, p) => (pieceTexts[p] ? [p] : []));
+  const textOf = (p: number) => pieceTexts[p];
+  for (let k = 0; k < shown.length; k++) {
+    const t = textOf(shown[k]);
+    if (t.length <= 4096) need.add(t);
+    if (k > 0) {
+      const pair = `${textOf(shown[k - 1])}\n\n${t}`;
+      if (pair.length <= 8192) need.add(pair);
+    }
+  }
+  const missing = [...need].filter((t) => !memo.reads.has(t));
+  if (missing.length < 8) return;
+  prewarmWith(ctx, memo, missing);
+}
+
+function prewarmWith(ctx: Ctx, memo: SaveMemo, texts: string[]): void {
+  // Plain prose text with no "[" bracket referencing a definition reads
+  // without any definitions appended; otherwise fall back to readWith.
+  const plain = texts.filter(
+    (t) =>
+      !t.includes("[") &&
+      !memo.reads.has(t) &&
+      t
+        .split("\n")
+        .every(
+          (line) =>
+            !/^\s*(?:`{3,}|~{3,}|<|\$\$|\||#{1,6}\s|>|[-+*]\s|\d+[.)]\s|[-=]{3,}\s*$)/.test(
+              line,
+            ),
+        ) &&
+      !lineIsIndented(t),
+  );
+  if (plain.length < 8) return;
+  const batches = readBatched(ctx, plain);
+  batches.forEach((read, i) => {
+    if (memo.reads.size >= 1024) return;
+    memo.reads.set(plain[i], { read, count: 0 });
+  });
+}
+
+function lineIsIndented(text: string): boolean {
+  return text
+    .split("\n")
+    .some((l) => l.startsWith("    ") || l.startsWith("\t"));
 }
