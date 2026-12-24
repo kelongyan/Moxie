@@ -223,39 +223,42 @@ pub(crate) fn require_non_empty(path: &str) -> Result<(), String> {
 #[cfg_attr(test, specta::specta)]
 pub async fn list_dir(path: String) -> Result<Vec<DirEntryInfo>, String> {
     require_non_empty(&path)?;
-    let mut reader = fs::read_dir(&path).await.map_err(|e| e.to_string())?;
-    let mut items: Vec<DirEntryInfo> = Vec::new();
     let dir = PathBuf::from(&path);
-    let ignored = tauri::async_runtime::spawn_blocking(move || crate::walk::ignored_children(&dir))
-        .await
-        .unwrap_or_default();
-
-    while let Some(entry) = reader.next_entry().await.map_err(|e| e.to_string())? {
-        let file_type = entry.file_type().await.map_err(|e| e.to_string())?;
-        let name = entry.file_name().to_string_lossy().to_string();
-        let meta = entry.metadata().await.ok();
-        let modified_ms = meta
-            .as_ref()
-            .and_then(|m| m.modified().ok())
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map(|d| d.as_millis() as f64);
-        items.push(DirEntryInfo {
-            hidden: name.starts_with('.') || meta.as_ref().is_some_and(marked_hidden),
-            name,
-            ignored: ignored.contains(&entry.path()),
-            path: entry.path().to_string_lossy().to_string(),
-            is_dir: file_type.is_dir(),
-            modified_ms,
+    // One blocking task (no tokio task hop per entry) and one directory
+    // enumeration that reads metadata inline, matched against the walk's
+    // ignored set (computed once via the `ignore` crate).
+    tauri::async_runtime::spawn_blocking(move || {
+        let ignored = crate::walk::ignored_children(&dir);
+        let mut items: Vec<DirEntryInfo> = Vec::new();
+        let reader = std::fs::read_dir(&dir).map_err(|e| e.to_string())?;
+        for entry in reader.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            let file_type = entry.file_type().ok();
+            let meta = entry.metadata().ok();
+            let modified_ms = meta
+                .as_ref()
+                .and_then(|m| m.modified().ok())
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_millis() as f64);
+            let entry_path = entry.path();
+            items.push(DirEntryInfo {
+                hidden: name.starts_with('.') || meta.as_ref().is_some_and(marked_hidden),
+                ignored: ignored.contains(&entry_path),
+                path: entry_path.to_string_lossy().to_string(),
+                is_dir: file_type.is_some_and(|t| t.is_dir()),
+                name,
+                modified_ms,
+            });
+        }
+        items.sort_by(|a, b| match (a.is_dir, b.is_dir) {
+            (true, false) => std::cmp::Ordering::Less,
+            (false, true) => std::cmp::Ordering::Greater,
+            _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
         });
-    }
-
-    items.sort_by(|a, b| match (a.is_dir, b.is_dir) {
-        (true, false) => std::cmp::Ordering::Less,
-        (false, true) => std::cmp::Ordering::Greater,
-        _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-    });
-
-    Ok(items)
+        Ok(items)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Millisecond mtime of a file, or None if it doesn't exist; the frontend

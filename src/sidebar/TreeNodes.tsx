@@ -17,6 +17,7 @@ import { localeOf } from "../i18n/langs";
 import { compareEntries, nameCollator } from "../utils/name-order";
 import { useTree } from "./tree-shared";
 import { DraftRow } from "./DraftRow";
+import { useWindowedRows } from "../ui/useWindowedRows";
 import type { FileOpenHow } from "./tree-shared";
 import { fileIconFor } from "../ui/file-icons";
 
@@ -153,28 +154,104 @@ export function DirNode({
             tree.draftHint && (
               <p className="tree-empty-hint">{tree.draftHint}</p>
             )}
-          {sorted.map((entry) =>
-            entry.is_dir ? (
-              <DirNode
-                key={entry.path}
-                path={entry.path}
-                depth={depth + 1}
-                ignored={entry.ignored}
-                activePath={activePath}
-                onFileSelect={onFileSelect}
-                onEnter={onEnter}
-              />
-            ) : (
-              <FileNode
-                key={entry.path}
-                entry={entry}
-                depth={depth + 1}
-                active={entry.path === activePath}
-                onSelect={onFileSelect}
-              />
-            ),
-          )}
+          <DirEntries
+            sorted={sorted}
+            depth={depth + 1}
+            activePath={activePath}
+            onFileSelect={onFileSelect}
+            onEnter={onEnter}
+          />
         </div>
+      )}
+    </div>
+  );
+}
+
+/** How many direct children a folder needs before its list is windowed:
+ *  below this every child stays mounted (nested folders, drags and row
+ *  menus behave exactly as before). */
+const WINDOW_CHILDREN = 300;
+
+function DirEntries({
+  sorted,
+  depth,
+  activePath,
+  onFileSelect,
+  onEnter,
+}: {
+  sorted: DirEntryInfo[];
+  depth: number;
+  activePath: string | null;
+  onFileSelect: (path: string, how?: FileOpenHow) => void;
+  onEnter: (path: string) => void;
+}) {
+  const windowed = sorted.length > WINDOW_CHILDREN;
+  const slice = useWindowedRows({
+    count: sorted.length,
+    enabled: windowed,
+    rowHeight: 28,
+    overscan: 40,
+  });
+  const shown = windowed ? sorted.slice(slice.start, slice.end) : sorted;
+  return (
+    <div
+      className="dir-window-slice"
+      onKeyDown={(e) => {
+        if (
+          !windowed ||
+          e.key !== "ArrowDown" ||
+          e.altKey ||
+          e.ctrlKey ||
+          e.metaKey
+        )
+          return;
+        const items = Array.from(
+          e.currentTarget.querySelectorAll<HTMLElement>(
+            '.tree-row[role="treeitem"]',
+          ),
+        ).filter((el) => el.getClientRects().length > 0);
+        if (items.at(-1) !== e.target) return;
+        // Moving past the mounted window: scroll the window on and focus the row.
+        e.preventDefault();
+        e.stopPropagation();
+        slice.reveal(slice.end + 4);
+        requestAnimationFrame(() => {
+          const next = Array.from(
+            e.currentTarget.querySelectorAll<HTMLElement>(
+              '.tree-row[role="treeitem"]',
+            ),
+          ).filter((el) => el.getClientRects().length > 0);
+          const row = next[Math.min(44, next.length - 1)];
+          row?.focus();
+        });
+      }}
+    >
+      {windowed && slice.padTop > 0 && (
+        <div aria-hidden="true" style={{ height: slice.padTop }} />
+      )}
+      {shown.map((entry) =>
+        entry.is_dir ? (
+          <DirNode
+            key={entry.path}
+            path={entry.path}
+            depth={depth}
+            ignored={entry.ignored}
+            activePath={activePath}
+            onFileSelect={onFileSelect}
+            onEnter={onEnter}
+          />
+        ) : (
+          <FileNode
+            key={entry.path}
+            entry={entry}
+            depth={depth}
+            active={entry.path === activePath}
+            onSelect={onFileSelect}
+          />
+        ),
+      )}
+      {windowed && slice.padBottom > 0 && (
+        <div aria-hidden="true" style={{ height: slice.padBottom }} />
       )}
     </div>
   );
