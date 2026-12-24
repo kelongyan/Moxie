@@ -93,6 +93,13 @@
   border: none;
 }
 
+/* A lone Outline tab sits at the sidebar's start instead of stretching the
+   full width with its icon centred. */
+.sidebar-tab:only-child {
+  flex: 0 0 auto;
+  width: var(--control-height);
+}
+
 .sidebar-view-actions {
   display: flex;
   justify-content: flex-end;

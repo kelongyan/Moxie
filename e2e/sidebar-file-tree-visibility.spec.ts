@@ -51,6 +51,18 @@ test("a single opened file shows only Outline in the sidebar", async ({
     "Single",
     "Section one",
   ]);
+  // A lone tab keeps a compact button at the sidebar's start, not stretched
+  // across the sidebar with its icon centred.
+  const boxes = await page.evaluate(() => {
+    const header = document.querySelector(".sidebar-header")!;
+    const button = document.querySelector(".sidebar-tab")!;
+    return {
+      header: header.getBoundingClientRect(),
+      button: button.getBoundingClientRect(),
+    };
+  });
+  expect(boxes.button.width).toBeLessThan(boxes.header.width / 3);
+  expect(boxes.button.left - boxes.header.left).toBeLessThan(20);
 });
 
 test("opening or dropping a folder brings back Files and closing it returns to Outline", async ({
