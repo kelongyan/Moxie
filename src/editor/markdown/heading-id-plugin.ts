@@ -15,7 +15,7 @@ const isHeading = (node: ProseNode) => node.type.name === "heading";
 
 /** Milkdown's heading id, from the heading's text as it reads: a link's
  *  source would put its URL in the id. */
-const headingId = (node: ProseNode) =>
+export const headingId = (node: ProseNode) =>
   shownText(node).toLowerCase().trim().replace(/\s+/g, "-");
 
 /** Whether `tr` wrote into a heading, or removed or added one. */

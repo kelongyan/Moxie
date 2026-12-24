@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Editor, editorViewCtx } from "@milkdown/kit/core";
+import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { listenerCtx } from "@milkdown/kit/plugin/listener";
 import { Milkdown, MilkdownProvider, useEditor } from "@milkdown/react";
 import { configureEditorRoot, withEditorCore } from "../editor-extensions";
 import { useEditorRunner } from "../useEditorRunner";
 import { parseMarkdownSource } from "../markdown/parse-markdown-source";
+import { parseChange, parseWhole, type PreviewParse } from "../preview-parse";
 import { pastReadOnly, setReadOnly } from "../read-only-plugin";
 import { useSettings } from "../../prefs/SettingsContext";
 import { useLatest } from "../../utils/hooks/useLatest";
@@ -44,11 +46,29 @@ function PreviewEditor({ markdown, filePath }: Props) {
 
   // Only the blocks that changed are replaced, so the rest keep their drawing.
   const run = useEditorRunner();
+  const parsedRef = useRef<PreviewParse | null>(null);
   useEffect(() => {
     run((ctx) => {
       const view = ctx.get(editorViewCtx);
-      const next = parseMarkdownSource(ctx, markdown);
       const old = view.state.doc;
+      const was = parsedRef.current;
+      let next: ProseNode | null = null;
+      if (was && was.text === markdown) next = was.doc;
+      else if (was) {
+        const changed = parseChange(ctx, was, markdown);
+        if (changed) {
+          next = changed.doc;
+          parsedRef.current = changed;
+        }
+      }
+      if (!next) {
+        parsedRef.current = parseWhole(ctx, markdown);
+        next = parsedRef.current?.doc ?? null;
+      }
+      if (!next) {
+        next = parseMarkdownSource(ctx, markdown);
+        if (!next) return;
+      }
       if (!next) return;
       const start = old.content.findDiffStart(next.content);
       if (start === null) return;
