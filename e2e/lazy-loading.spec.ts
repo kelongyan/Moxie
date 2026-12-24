@@ -29,12 +29,24 @@ test("a window opens in its language with only that language's strings", async (
   expect(now).not.toContain("katex");
 });
 
-test("Settings and source mode are warmed while the window is idle; Settings opens at once", async ({
+test("Settings and source mode are not fetched at launch; hovering their menu rows preloads them", async ({
   page,
 }) => {
   await openApp(page, { settings: { language: "en" } });
-  await expect.poll(() => loaded(page)).toContain("settings");
+  await page.waitForTimeout(3500);
+  expect(await loaded(page)).not.toContain("settings");
+  expect(await loaded(page)).not.toContain("doc-source-editor");
+  await page.locator(".window-bar-more").click();
+  const rootList = page.locator(".app-menu > .app-menu-list");
+  await expect(rootList).toBeVisible();
+  await rootList.getByRole("menuitem", { name: /^View/ }).hover();
+  const viewFlyout = page.locator(".app-menu-flyout").nth(0);
+  await expect(viewFlyout).toBeVisible();
+  await viewFlyout.getByText("Mode", { exact: true }).hover();
+  await page.getByRole("menuitemcheckbox", { name: /^Source Mode/ }).hover();
   await expect.poll(() => loaded(page)).toContain("doc-source-editor");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
   await emit(page, "menu-open-settings");
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
 });

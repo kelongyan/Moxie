@@ -4,11 +4,9 @@ import { lazyComponent } from "../lazy/lazy-component";
 import type { SettingsPanelProps } from "../settings/SettingsPanel";
 import { Presence } from "../ui/usePresence";
 
-// Settings loads on first open, warmed once the window is idle.
+// Settings loads on first open, preloaded when its menu row is hovered.
 const SettingsPanel = lazyComponent(
-  lazyModule("settings", () => import("../settings/SettingsPanel"), {
-    warm: true,
-  }),
+  lazyModule("settings", () => import("../settings/SettingsPanel")),
   (m) => m.SettingsPanel,
 );
 

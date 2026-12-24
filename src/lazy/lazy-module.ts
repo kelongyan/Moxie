@@ -127,6 +127,6 @@ function whenIdle(run: () => void) {
     }
   ).requestIdleCallback;
   // WebKit has no requestIdleCallback: a pause after the frame stands in.
-  if (idle) idle(run, { timeout: 3000 });
+  if (idle) idle(run, { timeout: 10000 });
   else setTimeout(run, 300);
 }

@@ -5,6 +5,7 @@ import { useMenuAim } from "../../ui/menu-aim";
 import { CheckIcon, ChevronIcon } from "../../ui/icons";
 import { formatCombo } from "../../utils/shortcuts";
 import { runMenuAction } from "./app-menu-actions";
+import { prewarmForMenuEntry } from "./menu-prewarm";
 import type { MenuEntry, MenuNode } from "./app-menu-model";
 import "./app-menu.css";
 
@@ -227,6 +228,7 @@ function MenuRow({
           // otherwise pull focus into the submenu.
           setFocusSubmenu(false);
           onHover();
+          prewarmForMenuEntry(item);
         }}
         onClick={activate}
         onKeyDown={(e) => {
