@@ -39,6 +39,11 @@
   background: var(--ui-bg);
 }
 
+/* When the title bar is frosted, its glass is the surface behind the tabs. */
+:root[data-frosted-title-bar] .window-bar-tabs {
+  background: transparent;
+}
+
 .window-bar-tabs .tab-pill {
   height: calc(28px * var(--chrome-scale));
   padding: 0 calc(8px * var(--chrome-scale));

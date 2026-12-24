@@ -398,6 +398,13 @@
     visibility 0s;
 }
 
+/* Frosted mode is one glass surface across the window. The opaque sidebar
+   strip would split it into two colours, so the glass tint stands alone. */
+:root[data-frosted-title-bar] .window-bar::before {
+  background: transparent;
+  border-right-color: transparent;
+}
+
 .sidebar-header {
   /* Clears the window bar floating over the top of the window. */
   padding: calc(var(--window-bar-height) + 4px * var(--chrome-scale, 1)) 8px 0;
