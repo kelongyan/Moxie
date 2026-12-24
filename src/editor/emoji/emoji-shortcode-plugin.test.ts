@@ -23,6 +23,29 @@ describe(":shortcode: emoji", () => {
     expect(t.markdown()).toBe(source);
   });
 
+  it("detects a shortcode typed into a document with none, and ignores wide edits without shortcodes fast", async () => {
+    const plain = Array.from(
+      { length: 2000 },
+      (_, i) => `Plain paragraph ${i} with text.`,
+    ).join("\n\n");
+    const t = await openView(plain);
+    expect(shown(t)).toEqual([]);
+    // Bulk edit with no colons: stays without emoji and returns quickly.
+    const t0 = performance.now();
+    t.view.dispatch(
+      t.view.state.tr
+        .insertText("plain text", 10, 20)
+        .setMeta("addToHistory", false),
+    );
+    for (let i = 0; i < 50; i++)
+      t.view.dispatch(t.view.state.tr.insertText("x", i * 5, i * 5 + 1));
+    expect(performance.now() - t0).toBeLessThan(200);
+    // Typing a shortcode still triggers emoji loading via the slice check.
+    t.view.dispatch(t.view.state.tr.insertText(":smile:", 1, 1));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(shown(t)).toContain("😄");
+  });
+
   it("leaves unknown names, times and code alone", async () => {
     const t = await openView("At 10:30:00 :not_an_emoji: `:smile:`");
     t.select(1);

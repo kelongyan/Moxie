@@ -1,4 +1,4 @@
-import type { Node as ProseNode } from "@milkdown/kit/prose/model";
+import { type Node as ProseNode, type Slice } from "@milkdown/kit/prose/model";
 import {
   Plugin,
   PluginKey,
@@ -12,12 +12,7 @@ import {
 } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { lazyModule } from "../../lazy/lazy-module";
-import {
-  changedRanges,
-  decorateAll,
-  redecorateChanged,
-  touchedBlocks,
-} from "../changed-ranges";
+import { decorateAll, redecorateChanged } from "../changed-ranges";
 import { EMOJI_CLASS, EMOJI_SOURCE_CLASS } from "./emoji-classes";
 import { revealSelection } from "../pointer-hold";
 
@@ -81,6 +76,23 @@ const key = new PluginKey<EmojiState>("emoji-shortcode");
 
 const mayHold = (text: string) => /:[a-z0-9_+-]+:/.test(text);
 
+/** Whether anything `tr` inserted could contain a `:word:` shortcode,
+ *  without serializing unchanged blocks of the document. Reading
+ *  `tr.doc.textBetween` over touched blocks after a Replace All serialized
+ *  the whole 200 KB file into one string on every wide edit (~100 ms); the
+ *  inserted slices themselves are a few bytes per replacement. */
+function insertedMayHold(
+  tr: import("@milkdown/kit/prose/state").Transaction,
+): boolean {
+  for (const step of tr.steps) {
+    const slice = (step as unknown as { slice?: Slice }).slice;
+    if (!slice) continue;
+    const content = slice.content;
+    if (mayHold(content.textBetween(0, content.size, "\n", " "))) return true;
+  }
+  return false;
+}
+
 function build(doc: ProseNode): EmojiState {
   const names = emojiNames.peek();
   if (names)
@@ -119,10 +131,7 @@ export const emojiShortcodePlugin = $prose(
           const names = emojiNames.peek();
           if (!names) {
             if (prev.wanted) return prev;
-            const wanted = touchedBlocks(tr.doc, changedRanges(tr)).some(
-              ([from, to]) => mayHold(tr.doc.textBetween(from, to, "\n", " ")),
-            );
-            return wanted ? { ...prev, wanted } : prev;
+            return insertedMayHold(tr) ? { ...prev, wanted: true } : prev;
           }
           return {
             set: redecorateChanged(prev.set, tr, isEmojiBlock, (n, p) =>
