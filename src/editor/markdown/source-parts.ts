@@ -92,6 +92,11 @@ export interface SaveMemo {
    *  thousands of matches joins only a few dozen distinct left/right texts,
    *  which were otherwise parsed again at every join. */
   reads: Map<string, { read: ProseNode[]; count: number }>;
+  /** The last document this source was composed for and its text. A pause
+   *  during typing (or a second report of the same edit) saves the same
+   *  `doc` again; recomposing it was re-reading and re-checking the whole
+   *  document each time. WeakMap by `doc` in source-preserving. */
+  byDoc?: WeakMap<ProseNode, { sourceText: string; text: string }>;
 }
 
 export interface Positioned {

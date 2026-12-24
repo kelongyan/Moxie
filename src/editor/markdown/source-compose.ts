@@ -16,6 +16,12 @@ import {
   readWith,
   type Definitions,
 } from "./source-definitions";
+import {
+  isPlainLine,
+  plainHeading,
+  plainSideShape,
+  plainWrittenText,
+} from "./plain-seam";
 
 /** Saving with the file's own text: kept pieces and changed runs put back
  *  together, and each join checked to read back as the document has it. */
@@ -40,11 +46,35 @@ export function writeRun(
   let text: string;
   if (known && sameObjects(known.nodes, nodes)) text = known.text;
   else {
-    const end = to < doc.childCount ? offsets[to] : doc.content.size;
-    text = ctx
-      .get(serializerCtx)(doc.cut(offsets[from], end))
-      .replace(/\n+$/, "");
-    if (original !== null && original.length < MAX_ESCAPE_CHECK) {
+    // Plain paragraphs and ATX headings without ASCII punctuation serialize
+    // to their own text: joining them by hand gives byte-for-byte what the
+    // serializer writes, without 240 `doc.cut` + serializer runs after a
+    // Replace All. Checked for every block; any complex block uses the
+    // serializer for the whole run as before.
+    let plainRun = true;
+    const lines: string[] = [];
+    for (let j = from; j < to; j++) {
+      const w = plainWrittenText(doc.child(j));
+      if (w === null) {
+        plainRun = false;
+        break;
+      }
+      lines.push(w);
+    }
+    if (
+      plainRun &&
+      original !== null &&
+      (original.includes("\\") || original.includes("&"))
+    )
+      plainRun = false;
+    if (plainRun) text = lines.join("\n\n");
+    else
+      text = ctx
+        .get(serializerCtx)(
+          doc.cut(offsets[from], offsets[to] ?? doc.content.size),
+        )
+        .replace(/\n+$/, "");
+    if (!plainRun && original !== null && original.length < MAX_ESCAPE_CHECK) {
       const kept = withEscapesAsWritten(original, text);
       if (kept !== text) {
         const { read, count } = readWith(ctx, memo, kept, definitions);
@@ -171,6 +201,71 @@ export function checkJoins(
   { text, pieceTexts, definitions }: Composed,
 ): number[] {
   const { units, memo } = source;
+  // Fast path for joins between single plain paragraphs and plain ATX
+  // headings (the bulk of a Replace All between headings): two plain lines
+  // separated by a blank line read back as themselves (plain-seam.test.ts),
+  // and every piece's own blocks read back as its serialized text by the
+  // `runs` cache or `plainSideShape`. When every join is provably plain, the
+  // whole text is known to read back as `doc` without parsing 200 KB of it.
+  const fastPlainSeams = (): number[] | null => {
+    if (definitions.parts.length) return null;
+    // For each piece, the plain blocks it writes: a changed run's text split
+    // on "\n\n" must give exactly one plain line per block, each reading back
+    // as that block on its own; a kept run only needs its touching unit's
+    // last/first line checked at the join (its inner neighbours came from the
+    // file that way already).
+    const blockLines = (p: number, end: "first" | "last") => {
+      const piece = pieces[p];
+      if (piece.kind === "changed") {
+        const count = piece.to - piece.from;
+        const chunks = pieceTexts[p].split("\n\n");
+        if (chunks.length !== count) return null;
+        const checked: string[] = [];
+        for (let k = 0; k < count; k++) {
+          const node = doc.child(piece.from + k);
+          const shape = plainSideShape(chunks[k], node);
+          if (!shape) return null;
+          // Paragraph text must equal what is in the node (serializer may
+          // wrap or escape; `isPlainLine` rules out escapes and wraps).
+          if (node.textContent !== shape.text) return null;
+          checked.push(chunks[k]);
+        }
+        return checked[end === "first" ? 0 : checked.length - 1];
+      }
+      const u = end === "first" ? piece.from : piece.to;
+      if (units[u].nodes.length !== 1) return null;
+      const unit = units[u];
+      // The touching unit's text as written in the file; its neighbours
+      // inside the piece are separated by the file's own text.
+      const lines = unitText(source, u).split("\n").filter(Boolean);
+      if (lines.length !== 1) return null;
+      const line = lines[0];
+      const shape = plainSideShape(line, unit.nodes[0]);
+      return shape ? line : null;
+    };
+    const shown: number[] = [];
+    for (let p = 0; p < pieces.length; p++) if (pieceTexts[p]) shown.push(p);
+    if (shown.length !== pieces.length) return null;
+    // First-block front-matter rule, same as the general path (the first
+    // non-empty piece is the first thing in `text`).
+    const first = pieces[shown[0]];
+    if (
+      first.kind === "kept" &&
+      first.from !== 0 &&
+      /^(?:---|\+\+\+)/.test(unitText(source, first.from))
+    )
+      return null;
+    for (let k = 1; k < shown.length; k++) {
+      const l = blockLines(shown[k - 1], "last");
+      const r = blockLines(shown[k], "first");
+      if (l === null || r === null) return null;
+      if (!isPlainLine(l) && plainHeading(l) === null) return null;
+      if (!isPlainLine(r) && plainHeading(r) === null) return null;
+    }
+    return [];
+  };
+  const plainSeams = fastPlainSeams();
+  if (plainSeams) return plainSeams;
   // Fast whole-text pass: a Replace All makes thousands of joins, each
   // normally checked by parsing the joined text again (~1,200 parser runs).
   // Reading the composed output ONCE checks every join together; only when
@@ -256,8 +351,10 @@ export function checkJoins(
   )
     failed.push(first.from);
   for (let k = 1; k < shown.length; k++) {
-    const left = side(shown[k - 1], "last");
-    const right = side(shown[k], "first");
+    const pLeft = shown[k - 1];
+    const pRight = shown[k];
+    const left = side(pLeft, "last");
+    const right = side(pRight, "first");
     if (joinReads(left, right)) continue;
     if (left.unit !== null) failed.push(left.unit);
     if (right.unit !== null) failed.push(right.unit);

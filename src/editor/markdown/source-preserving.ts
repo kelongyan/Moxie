@@ -227,15 +227,23 @@ export function writePreservingSource(
   source: SourceBlocks,
   doc: ProseNode,
 ): string {
+  const { memo } = source;
+  const byDoc = (memo.byDoc ??= new WeakMap());
+  const cached = byDoc.get(doc);
+  if (cached && cached.sourceText === source.text) return cached.text;
   const forced = new Set<number>();
   // Each round serializes the blocks beside a join that didn't read back; past
   // a few, the whole document.
+  const remember = (text: string) => {
+    byDoc.set(doc, { sourceText: source.text, text });
+    return text;
+  };
   for (let round = 0; round < 6; round++) {
     const unitAt = matchUnits(ctx, source, doc, forced);
     const pieces = piecesOf(source, doc, unitAt);
     const result = compose(ctx, source, doc, pieces);
     const failed = checkJoins(ctx, source, doc, pieces, result);
-    if (failed.length === 0) return result.text;
+    if (failed.length === 0) return remember(result.text);
     let grew = false;
     for (const u of failed)
       if (!forced.has(u)) {
@@ -244,5 +252,5 @@ export function writePreservingSource(
       }
     if (!grew) break;
   }
-  return ctx.get(serializerCtx)(doc);
+  return remember(ctx.get(serializerCtx)(doc));
 }
