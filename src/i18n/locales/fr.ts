@@ -1232,7 +1232,9 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   docLetterSpacingExpanded: "Étendu",
   docLetterSpacingCondensed: "Condensé",
   docLetterSpacingBy: "De",
-  uiTextScaleLabel: "Taille du texte de l'interface",
+  uiTextScaleLabel: "Échelle de l'interface",
+  uiTextScaleHelp:
+    "Met à l'échelle toute l'interface : barres, boutons, icônes, espacements et libellés (90 % pour un affichage plus compact). Le document garde sa propre taille.",
   newDocumentModeLabel: "Ouvrir les documents dans",
   newDocumentModeWindow: "Une nouvelle fenêtre",
   newDocumentModeTab: "Un onglet de cette fenêtre",

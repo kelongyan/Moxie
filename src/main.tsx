@@ -17,7 +17,6 @@ import { installScrollReveal } from "./ui/scroll-reveal";
 import { restoreFolderAccess } from "./platform/ios-files";
 import { installMobileViewport } from "./platform/mobile-viewport";
 import { markEngineQuirks } from "./ui/engine-quirks";
-import { installWindowScale } from "./ui/window-scale";
 import { flushWhenHidden } from "./storage/pending-writes";
 import "./mobile/styles/index.css";
 import { AppErrorBoundary } from "./app/report/AppErrorBoundary";
@@ -40,7 +39,6 @@ void restoreFolderAccess().catch(() => {});
 publishWindowChrome();
 installMobileViewport();
 markEngineQuirks();
-installWindowScale();
 
 // Which view this window is. One bundle serves both, rather than a second
 // build target and copy of the shared providers.

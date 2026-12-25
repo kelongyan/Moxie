@@ -1099,7 +1099,9 @@ export default {
   docLetterSpacingExpanded: "加寬",
   docLetterSpacingCondensed: "緊縮",
   docLetterSpacingBy: "點數",
-  uiTextScaleLabel: "介面文字大小",
+  uiTextScaleLabel: "介面縮放",
+  uiTextScaleHelp:
+    "整體縮放頂列、按鈕、圖示、間距與介面文字（90% 更精簡），不影響文件正文大小；正文請用文字大小或檢視縮放調整。",
   newDocumentModeLabel: "文件開啟方式",
   newDocumentModeWindow: "新視窗",
   newDocumentModeTab: "目前視窗的新分頁",

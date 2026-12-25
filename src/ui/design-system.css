@@ -32,10 +32,9 @@
      paper (a PDF's page), a stage (slides shown full screen). */
   --paper-bg: #fff;
   --stage-bg: #000;
-  /* The window's chrome (title bar, icon buttons, sidebar tabs) grows with
-     the interface text and, in a straight line, with the window's width
-     (--window-scale). */
-  --chrome-scale: calc(var(--ui-text-scale, 1) * var(--window-scale, 1));
+  /* The interface's one scale: Interface Scale (`--ui-text-scale`) alone.
+     Window width does not enlarge the interface. */
+  --chrome-scale: var(--ui-text-scale, 1);
   /* One row for the window's whole top: the tabs, the view controls and the
      caption (app/WindowBar.tsx). */
   --window-bar-height: calc(40px * var(--chrome-scale));
@@ -212,7 +211,7 @@
 }
 
 /* A control with no size of its own would take the browser's 13.33px and
-   ignore Interface Text Size. */
+   ignore Interface Scale. */
 :where(button, input, select, textarea) {
   font-family: inherit;
   font-size: var(--text-control);
@@ -520,6 +519,7 @@
 :root:not([data-window-chrome="mobile"])
   :is(
     .window-bar-toggle,
+    .window-bar-action,
     .window-bar-sidebar-toggle,
     .window-menu-button,
     .tree-tool,
@@ -580,10 +580,10 @@
   height: calc(30px * var(--chrome-scale));
 }
 
-/* They grow with the window as the chrome's other icons do. */
+/* --control-height-sm already carries --chrome-scale. */
 :is(.inline-chat-attach, .inline-chat-toggle) {
-  width: calc(var(--control-height-sm) * var(--chrome-scale));
-  height: calc(var(--control-height-sm) * var(--chrome-scale));
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
   border: 1px solid var(--ui-border);
 }
 

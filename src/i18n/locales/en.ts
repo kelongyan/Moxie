@@ -1182,7 +1182,9 @@ Both are sent; where they disagree, the project's win.
   docLetterSpacingExpanded: "Expanded",
   docLetterSpacingCondensed: "Condensed",
   docLetterSpacingBy: "By",
-  uiTextScaleLabel: "Interface text size",
+  uiTextScaleLabel: "Interface scale",
+  uiTextScaleHelp:
+    "Scales the whole interface - bars, buttons, icons, spacing and labels (90% for a more compact look). Document text keeps its own size and zoom.",
   newDocumentModeLabel: "Open documents in",
   newDocumentModeWindow: "A new window",
   newDocumentModeTab: "A tab in this window",

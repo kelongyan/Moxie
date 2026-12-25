@@ -1222,7 +1222,9 @@ se contradicen, prevalecen las del proyecto.
   docLetterSpacingExpanded: "Expandido",
   docLetterSpacingCondensed: "Comprimido",
   docLetterSpacingBy: "En",
-  uiTextScaleLabel: "Tamaño del texto de la interfaz",
+  uiTextScaleLabel: "Escala de la interfaz",
+  uiTextScaleHelp:
+    "Escala toda la interfaz: barras, botones, iconos, espaciado y etiquetas (90 % para un aspecto más compacto). El tamaño del documento no cambia.",
   newDocumentModeLabel: "Abrir documentos en",
   newDocumentModeWindow: "Una ventana nueva",
   newDocumentModeTab: "Una pestaña de esta ventana",

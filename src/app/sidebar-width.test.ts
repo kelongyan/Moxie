@@ -81,13 +81,12 @@ describe("the remembered sidebar width", () => {
     expect(localStorage.getItem(KEY)).toBe("480");
   });
 
-  it("grows with a wide window, in the interface's size units", () => {
+  it("keeps its width in a wide window, scaling only with Interface Scale", () => {
     localStorage.setItem(KEY, "240");
-    // 2320 wide: the interface is 1.35 times its size.
     const { result } = renderHook(() => useSidebarWidth(2320));
-    expect(result.current.width).toBe(324);
+    expect(result.current.width).toBe(240);
     act(() => result.current.setWidth(405));
-    expect(localStorage.getItem(KEY)).toBe("300");
+    expect(localStorage.getItem(KEY)).toBe("405");
   });
 
   it("resets to the default", () => {

@@ -1154,7 +1154,9 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   docLetterSpacingExpanded: "広く",
   docLetterSpacingCondensed: "狭く",
   docLetterSpacingBy: "間隔",
-  uiTextScaleLabel: "インターフェイスの文字サイズ",
+  uiTextScaleLabel: "インターフェイスの拡大率",
+  uiTextScaleHelp:
+    "バー、ボタン、アイコン、余白、ラベルをまとめて拡大・縮小します（90% でコンパクト表示）。文書の文字サイズには影響しません。",
   newDocumentModeLabel: "文書を開く方法",
   newDocumentModeWindow: "新しいウィンドウ",
   newDocumentModeTab: "このウィンドウの新しいタブ",

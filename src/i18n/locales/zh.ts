@@ -1097,7 +1097,9 @@ export default {
   docLetterSpacingExpanded: "加宽",
   docLetterSpacingCondensed: "紧缩",
   docLetterSpacingBy: "磅值",
-  uiTextScaleLabel: "界面文字大小",
+  uiTextScaleLabel: "界面缩放",
+  uiTextScaleHelp:
+    "整体缩放顶栏、按钮、图标、间距与界面文字（90% 更紧凑），不影响文档正文大小；正文请用文档字号或视图缩放调整。",
   newDocumentModeLabel: "打开文档方式",
   newDocumentModeWindow: "新窗口",
   newDocumentModeTab: "当前窗口的新标签页",

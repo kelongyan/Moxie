@@ -8,7 +8,7 @@ The rules every surface of Moxie is built to: the app and its themes. It is writ
 - **SHOULD**, **SHOULD NOT**: the default. Departing from it needs a reason written in the pull request.
 - **MAY**: allowed.
 - Each section is marked **In force** (the code does this today; tests check what can be checked) or **Planned** (agreed, not built yet; don't depend on it until it is marked In force). A planned item names the work that makes it real.
-- Values are given in CSS pixels at 100% Interface text size on the desktop. The phone's values follow in brackets where they differ.
+- Values are given in CSS pixels at 100% Interface scale on the desktop. The phone's values follow in brackets where they differ.
 - Code references are paths in this repository.
 
 ## 1. Principles
@@ -114,7 +114,7 @@ Rules:
 
 ### 4.2 Interface type roles
 
-Text names a role, never a size. Sizes are set in `src/ui/design-system.css` and follow **Interface text size** (`--ui-text-scale`, 90–125%).
+Text names a role, never a size. Sizes are set in `src/ui/design-system.css` and follow **Interface scale** (`--ui-text-scale`, 90–125%).
 
 | Role (`--text-…`) | Desktop | Phone | Line height | Weight  | Used for                                                                          |
 | ----------------- | ------- | ----- | ----------- | ------- | --------------------------------------------------------------------------------- |
@@ -201,7 +201,7 @@ Every surface that appears in the window is one of these. Each row says where it
 
 Every size in the interface is written once, in **interface pixels** on the 4 px grid, and drawn at the interface's size. Nothing - the app or a script - draws a fixed number of screen pixels.
 
-**The scale.** `--chrome-scale` = Interface Text Size × the window's step (1 up to 1200 px wide, then a straight line to 1.35 at 2320 px). The phone's chrome is 1. Hairlines (1–2 px) never scale; the document's typography doesn't either - it has the document's zoom.
+**The scale.** `--chrome-scale` = Interface scale (`--ui-text-scale`, 90%–125%). Window width never scales the interface on its own. The phone's chrome is 1. Hairlines (1–2 px) never scale; the document's typography doesn't either - it has the document's zoom.
 
 **Where a size is written, and how it scales:**
 

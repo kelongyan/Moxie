@@ -2,10 +2,10 @@ import type { Plugin } from "postcss";
 
 /**
  * One size for the whole interface: every length in its stylesheets grows
- * with `--chrome-scale` (Interface Text Size times the window's width step,
- * src/ui/window-scale.ts), so a control, its icon, its padding and its
- * corner grow together instead of a few of them. The document's own
- * typography is left alone: it has its zoom.
+ * with `--chrome-scale` (Interface Scale, src/ui/chrome-scale.ts), so a
+ * control, its icon, its padding and its corner grow together instead of a
+ * few of them. The document's own typography is left alone: it has its
+ * zoom.
  */
 
 /** Stylesheets of the document's content, which follow the document's zoom. */

@@ -1142,7 +1142,9 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   docLetterSpacingExpanded: "넓게",
   docLetterSpacingCondensed: "좁게",
   docLetterSpacingBy: "간격",
-  uiTextScaleLabel: "인터페이스 글자 크기",
+  uiTextScaleLabel: "인터페이스 배율",
+  uiTextScaleHelp:
+    "막대, 버튼, 아이콘, 간격, 레이블을 한꺼번에 확대하거나 축소합니다(90%는 더 조밀하게 표시). 문서 본문 크기에는 영향을 주지 않습니다.",
   newDocumentModeLabel: "문서 열기 위치",
   newDocumentModeWindow: "새 창",
   newDocumentModeTab: "현재 창의 새 탭",

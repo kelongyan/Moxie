@@ -1218,7 +1218,9 @@ export default {
   docLetterSpacingExpanded: "Разреженный",
   docLetterSpacingCondensed: "Уплотнённый",
   docLetterSpacingBy: "На",
-  uiTextScaleLabel: "Размер текста интерфейса",
+  uiTextScaleLabel: "Масштаб интерфейса",
+  uiTextScaleHelp:
+    "Масштабирует весь интерфейс: панели, кнопки, значки, отступы и подписи (90 % — компактнее). Размер текста документа не меняется.",
   newDocumentModeLabel: "Открывать документы",
   newDocumentModeWindow: "В новом окне",
   newDocumentModeTab: "Во вкладке этого окна",

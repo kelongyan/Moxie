@@ -21,7 +21,7 @@ export type ProxyType = "none" | "http" | "https" | "socks5";
 
 export const THEME_MODES: ThemeMode[] = ["system", "light", "dark"];
 
-/// Interface Text Size, as a factor on the UI's type scale.
+/// Interface Scale, as a factor on the UI's type, controls and spacing.
 export const UI_TEXT_SCALES = [0.9, 1, 1.1, 1.25] as const;
 export type UiTextScale = (typeof UI_TEXT_SCALES)[number];
 /** The document's text size in px, or "auto" for the theme's own. */

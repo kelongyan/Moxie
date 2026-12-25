@@ -1204,7 +1204,9 @@ Os dois são enviados; quando divergem, vale o do projeto.
   docLetterSpacingExpanded: "Expandido",
   docLetterSpacingCondensed: "Condensado",
   docLetterSpacingBy: "Em",
-  uiTextScaleLabel: "Tamanho do texto da interface",
+  uiTextScaleLabel: "Escala da interface",
+  uiTextScaleHelp:
+    "Ajusta a escala de toda a interface: barras, botões, ícones, espaçamento e rótulos (90% para um visual mais compacto). O tamanho do documento não muda.",
   newDocumentModeLabel: "Abrir documentos em",
   newDocumentModeWindow: "Uma nova janela",
   newDocumentModeTab: "Uma aba nesta janela",

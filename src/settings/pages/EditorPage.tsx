@@ -67,7 +67,7 @@ export function EditorPage({
         <DocTextFold t={t} settings={settings} setSettings={setSettings} />
         {/* A phone's UI is sized by iOS's own text styles instead. */}
         {!phone && (
-          <SettingRow label={t.uiTextScaleLabel}>
+          <SettingRow label={t.uiTextScaleLabel} help={t.uiTextScaleHelp}>
             <Select
               className="settings-select"
               aria-label={t.uiTextScaleLabel}

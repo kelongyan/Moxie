@@ -1207,7 +1207,9 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   docLetterSpacingExpanded: "Erweitert",
   docLetterSpacingCondensed: "Schmal",
   docLetterSpacingBy: "Um",
-  uiTextScaleLabel: "Schriftgröße der Oberfläche",
+  uiTextScaleLabel: "Skalierung der Oberfläche",
+  uiTextScaleHelp:
+    "Skaliert die gesamte Oberfläche – Leisten, Schaltflächen, Symbole, Abstände und Beschriftungen (90 % für ein kompakteres Bild). Die Dokumentgröße bleibt unverändert.",
   newDocumentModeLabel: "Dokumente öffnen",
   newDocumentModeWindow: "In neuem Fenster",
   newDocumentModeTab: "Als Tab in diesem Fenster",

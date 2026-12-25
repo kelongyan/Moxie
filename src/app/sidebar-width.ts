@@ -1,4 +1,4 @@
-import { chromeScaleAt } from "../ui/chrome-scale";
+import { useChromeScale } from "../ui/chrome-scale";
 import { useCallback, useState } from "react";
 import { getUiState, setUiState } from "../storage/ui-state";
 import {
@@ -38,18 +38,17 @@ export function storedSidebarWidth(): number {
 export function useSidebarWidth(windowWidth: number) {
   // Kept in the interface's size units, shown at its size now.
   const [chosen, setChosen] = useState(storedSidebarWidth);
-  const scale = chromeScaleAt(windowWidth);
+  const scale = useChromeScale();
   const width = clampSidePanel(chosen * scale, windowWidth, LIMITS, 0, scale);
   const setWidth = useCallback(
     (next: number, persist = true) => {
-      const step = chromeScaleAt(windowWidth);
       const base = Math.round(
-        clampSidePanel(next, windowWidth, LIMITS, 0, step) / step,
+        clampSidePanel(next, windowWidth, LIMITS, 0, scale) / scale,
       );
       setChosen(base);
       if (persist) setUiState("sidebarWidth", base);
     },
-    [windowWidth],
+    [windowWidth, scale],
   );
   const resetWidth = useCallback(() => {
     setChosen(SIDEBAR_DEFAULT_WIDTH);
