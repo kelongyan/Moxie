@@ -67,8 +67,8 @@ Shipping and the project:
   review findings and phased fix plan (in Chinese). See also
   [performance-audit-and-roadmap.zh.md](plans/performance-audit-and-roadmap.zh.md)
   for the performance bottleneck audit and phased optimization plan (in Chinese).
-- [images/](images/) - README and App Store screenshots
-  (`npm run screenshots:readme` regenerates the README's).
+- [images/](images/) - README screenshots
+  (`npm run screenshots:readme` regenerates them).
 - [archive/](archive/) - records that are no longer updated (some in Chinese).
 - [audits/](audits/) - dated, read-only code-health audits; the latest is
   [2026-12-23](audits/2026-12-23-code-health-audit.md).
