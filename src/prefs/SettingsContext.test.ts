@@ -205,11 +205,15 @@ describe("appearance and theme are independent", () => {
   it("keeps the two axes independent", () => {
     localStorage.setItem(
       SETTINGS_KEY,
-      JSON.stringify({ theme: "dark", themeId: "paper" }),
+      JSON.stringify({
+        theme: "dark",
+        themeId: "user-sample",
+        userThemes: [{ id: "user-sample", name: "Sample", hasDark: false }],
+      }),
     );
     const settings = loadSettings();
     expect(settings.theme).toBe("dark");
-    expect(settings.themeId).toBe("paper");
+    expect(settings.themeId).toBe("user-sample");
   });
 
   it("falls back to system for an appearance it does not recognise", () => {
@@ -217,12 +221,12 @@ describe("appearance and theme are independent", () => {
     // `data-theme` nothing has styles for.
     localStorage.setItem(
       SETTINGS_KEY,
-      JSON.stringify({ theme: "sepia", themeId: "paper", zoom: 1.25 }),
+      JSON.stringify({ theme: "sepia", themeId: "user-sample", zoom: 1.25 }),
     );
     const settings = loadSettings();
     expect(settings.theme).toBe("system");
     // ...and the rest of the blob survives that rejection.
-    expect(settings.themeId).toBe("paper");
+    expect(settings.themeId).toBe("user-sample");
     expect(settings.zoom).toBe(1.25);
   });
 });

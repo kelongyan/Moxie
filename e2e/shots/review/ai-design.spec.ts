@@ -220,11 +220,11 @@ test.describe("phone", () => {
   });
 });
 
-// The same surfaces under a built-in theme per appearance and an imported
+// The same surfaces under the default look per appearance and an imported
 // Typora theme.
 for (const [themeId, scheme] of [
-  ["parchment", "light"],
-  ["slate", "dark"],
+  ["default", "light"],
+  ["default", "dark"],
 ] as const) {
   test(`theme ${themeId} ${scheme}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

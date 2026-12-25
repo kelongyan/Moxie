@@ -45,6 +45,7 @@ beforeEach(() => {
     getItem: (key: string) => saved.get(key) ?? null,
     setItem: (key: string, value: string) => saved.set(key, value),
     clear: () => saved.clear(),
+    removeItem: (key: string) => saved.delete(key),
   });
   localStorage.setItem(
     "catvinci-settings",
@@ -62,6 +63,73 @@ afterEach(() => {
   document.getElementById("moxie-custom-theme")?.remove();
   document.getElementById("moxie-imported-chrome")?.remove();
   document.documentElement.removeAttribute("data-frosted-title-bar");
+  document.documentElement.removeAttribute("data-content-theme");
+  document.documentElement.removeAttribute("data-user-theme");
+  document.documentElement.removeAttribute("data-theme");
+});
+
+it.each(["paper", "slate", "forest", "folio", "parchment"])(
+  "falls back to default when settings name the removed built-in theme %s",
+  async (themeId) => {
+    localStorage.setItem(
+      "catvinci-settings",
+      JSON.stringify({ theme: "dark", themeId }),
+    );
+    render(
+      <SettingsProvider>
+        <AppearanceSync />
+        <Controls />
+      </SettingsProvider>,
+    );
+    await waitFor(() =>
+      expect(localStorage.getItem("catvinci-settings")).toContain(
+        '"themeId":"default"',
+      ),
+    );
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(document.documentElement.hasAttribute("data-content-theme")).toBe(
+      false,
+    );
+    expect(document.documentElement.hasAttribute("data-user-theme")).toBe(
+      false,
+    );
+  },
+);
+
+it("offers only Default among built-in themes and still applies an imported theme", async () => {
+  const { BUILTIN_CONTENT_THEMES } = await import("../theme/builtin-themes");
+  expect(BUILTIN_CONTENT_THEMES.map((theme) => theme.id)).toEqual(["default"]);
+
+  vi.mocked(themes.loadThemeCss).mockResolvedValue("body { color: green; }");
+  function ImportControl() {
+    const { setSettings } = useSettings();
+    return (
+      <button
+        onClick={() =>
+          setSettings({
+            themeId: "sample",
+            userThemes: [{ id: "sample", name: "Sample", hasDark: true }],
+          })
+        }
+      >
+        Import
+      </button>
+    );
+  }
+  render(
+    <SettingsProvider>
+      <AppearanceSync />
+      <Controls />
+      <ImportControl />
+    </SettingsProvider>,
+  );
+  fireEvent.click(screen.getByText("Import"));
+  await waitFor(() =>
+    expect(document.documentElement.hasAttribute("data-user-theme")).toBe(true),
+  );
+  fireEvent.click(screen.getByText("Default"));
+  expect(document.getElementById("moxie-custom-theme")).toBeNull();
+  expect(document.documentElement.hasAttribute("data-user-theme")).toBe(false);
 });
 it("puts the frosted title bar choice on the page, and takes it off again", () => {
   render(

@@ -151,6 +151,116 @@ test("a Pele diagram takes its text colour from an imported Typora theme", async
   expect(colours.label).toBe(colours.box);
 });
 
+test("Mermaid redraws between two imported themes and back to Default", async ({
+  page,
+}) => {
+  const themeA = ":root { --doc-mermaid-theme: default; }";
+  const themeB = ":root { --doc-mermaid-theme: neutral; }";
+  const meta = (id: string) => ({ id, name: id, hasDark: true });
+  await page.addInitScript(
+    ({ a, b }) => {
+      const w = window as unknown as {
+        __TAURI_INTERNALS__: {
+          invoke: (cmd: string, args?: Record<string, unknown>) => unknown;
+        };
+        __patchedThemeInvoke?: boolean;
+        __switchTheme: (themeId: string, list: unknown[]) => void;
+      };
+      const install = () => {
+        if (!w.__TAURI_INTERNALS__ || w.__patchedThemeInvoke) return false;
+        w.__patchedThemeInvoke = true;
+        const original = w.__TAURI_INTERNALS__.invoke;
+        w.__TAURI_INTERNALS__.invoke = async (cmd, args = {}) => {
+          if (cmd === "load_theme_css") {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            return args.id === "user-a" ? a : b;
+          }
+          return original(cmd, args);
+        };
+        return true;
+      };
+      if (!install()) {
+        const timer = setInterval(() => {
+          if (install()) clearInterval(timer);
+        }, 0);
+      }
+      w.__switchTheme = (themeId, list) => {
+        const key = "catvinci-settings";
+        const next = JSON.stringify({
+          language: "en",
+          theme: "dark",
+          themeId,
+          userThemes: list,
+        });
+        localStorage.setItem(key, next);
+        window.dispatchEvent(
+          new StorageEvent("storage", { key, newValue: next }),
+        );
+      };
+    },
+    { a: themeA, b: themeB },
+  );
+  await openApp(page, {
+    settings: {
+      language: "en",
+      diagramEngine: "mermaid",
+      theme: "dark",
+      themeId: "user-a",
+      userThemes: [meta("user-a")],
+    },
+    colorScheme: "dark",
+  });
+  await pasteMarkdown(page, FLOW);
+  await expect(page.locator(".mermaid-preview > svg")).toHaveCount(1, {
+    timeout: 10_000,
+  });
+  await expect(page.locator("html")).toHaveAttribute("data-user-theme", "");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.getElementById("moxie-custom-theme")?.textContent ?? "",
+      ),
+    )
+    .toContain(themeA);
+  const initialSvg = await page
+    .locator(".mermaid-preview > svg")
+    .evaluate((el) => el.outerHTML);
+
+  await page.evaluate(
+    ([id, list]) =>
+      (
+        window as unknown as {
+          __switchTheme: (themeId: string, list: unknown[]) => void;
+        }
+      ).__switchTheme(id, list),
+    ["user-b", [meta("user-a"), meta("user-b")]] as [string, unknown[]],
+  );
+  await expect
+    .poll(() =>
+      page.locator(".mermaid-preview > svg").evaluate((el) => el.outerHTML),
+    )
+    .not.toBe(initialSvg);
+  const themedSvg = await page
+    .locator(".mermaid-preview > svg")
+    .evaluate((el) => el.outerHTML);
+
+  await page.evaluate(
+    ([id, list]) =>
+      (
+        window as unknown as {
+          __switchTheme: (themeId: string, list: unknown[]) => void;
+        }
+      ).__switchTheme(id, list),
+    ["default", [meta("user-a"), meta("user-b")]] as [string, unknown[]],
+  );
+  await expect(page.locator("html")).not.toHaveAttribute("data-user-theme", "");
+  await expect
+    .poll(() =>
+      page.locator(".mermaid-preview > svg").evaluate((el) => el.outerHTML),
+    )
+    .not.toBe(themedSvg);
+});
+
 test("split view draws a diagram with the chosen engine", async ({ page }) => {
   await openApp(page, { settings: { language: "en", diagramEngine: "pele" } });
   await pasteMarkdown(page, FLOW);

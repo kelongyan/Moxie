@@ -255,17 +255,29 @@ describe("buildStandaloneHtml", () => {
   it("renders a white page in the theme's light form", () => {
     const root = document.documentElement;
     root.setAttribute("data-theme", "dark");
-    root.setAttribute("data-content-theme", "paper");
     try {
       expect(buildStandaloneHtml("a", "<p>x</p>", "", true)).toContain(
-        '<html data-theme="light" data-content-theme="paper">',
+        '<html data-theme="light">',
       );
       expect(buildStandaloneHtml("a", "<p>x</p>", "")).toContain(
-        '<html data-theme="dark" data-content-theme="paper">',
+        '<html data-theme="dark">',
       );
     } finally {
       root.removeAttribute("data-theme");
-      root.removeAttribute("data-content-theme");
+    }
+  });
+
+  it("marks an imported theme's page so Moxie's ornaments stay off", () => {
+    const root = document.documentElement;
+    root.setAttribute("data-theme", "light");
+    root.setAttribute("data-user-theme", "");
+    try {
+      expect(buildStandaloneHtml("a", "<p>x</p>", "", false)).toContain(
+        '<html data-theme="light" data-user-theme>',
+      );
+    } finally {
+      root.removeAttribute("data-theme");
+      root.removeAttribute("data-user-theme");
     }
   });
 

@@ -11,7 +11,7 @@ const CHROME = ":root { --ui-subtle: rgb(10, 20, 30) !important; }";
 
 function boot(
   settings: Record<string, unknown>,
-  themeCss: { light: string; dark: string | null },
+  themeCss: { light: string; dark: string | null } | null,
   uiState: Record<string, unknown> = {},
 ) {
   new Function(BOOT_JS)();
@@ -40,6 +40,9 @@ const remembered = (overrides: object = {}) => ({
 beforeEach(() => {
   document.head.replaceChildren();
   document.documentElement.removeAttribute("data-theme");
+  document.documentElement.removeAttribute("data-content-theme");
+  document.documentElement.removeAttribute("data-user-theme");
+  document.documentElement.removeAttribute("data-light-page");
 });
 
 describe("the boot script and an imported theme", () => {
@@ -69,6 +72,20 @@ describe("the boot script and an imported theme", () => {
     (_name, theme, uiState) => {
       boot(mine(theme, false), { light: THEME_CSS, dark: null }, uiState);
       expect(text("moxie-imported-chrome")).toBeNull();
+    },
+  );
+
+  it.each(["paper", "slate", "forest", "folio", "parchment"])(
+    "never paints the withdrawn built-in theme %s on the first frame",
+    (themeId) => {
+      boot({ theme: "dark", themeId, userThemes: [] }, null);
+      expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+      expect(document.documentElement.hasAttribute("data-content-theme")).toBe(
+        false,
+      );
+      expect(document.documentElement.hasAttribute("data-user-theme")).toBe(
+        false,
+      );
     },
   );
 });

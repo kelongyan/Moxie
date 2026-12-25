@@ -14,7 +14,6 @@ import {
   DOC_LINE_HEIGHTS,
   type DocLetterSpacing,
 } from "../prefs/SettingsContext";
-import { BUILTIN_CONTENT_THEMES } from "./builtin-themes";
 import { applyThemeChrome, clearThemeChrome } from "./theme-chrome";
 import { adaptTyporaCss, namedSystemFonts } from "./typora-compat";
 import { isIOSApp } from "../platform/capabilities";
@@ -227,9 +226,9 @@ export function useApplyAppearance(
     };
   }, [settings.customCss]);
 
-  // Built-in themes are CSS-variable overlays set by attribute; imported
-  // themes are arbitrary stylesheets injected as a <style>. Re-resolves on
-  // theme/mode change and on OS switches in "system" mode.
+  // Default is the absence of theme attributes; imported themes are
+  // arbitrary stylesheets injected as a <style>. Re-resolves on theme/mode
+  // change and on OS switches in "system" mode.
   useEffect(() => {
     const root = document.documentElement;
     const STYLE_ID = "moxie-custom-theme";
@@ -241,15 +240,7 @@ export function useApplyAppearance(
       clearThemeChrome();
     }
 
-    const builtin = BUILTIN_CONTENT_THEMES.find(
-      (t) => t.id === settings.themeId,
-    );
-    if (builtin) {
-      if (builtin.id === "default") root.removeAttribute("data-content-theme");
-      else root.setAttribute("data-content-theme", builtin.id);
-      clearInjectedStyle();
-      return;
-    }
+    root.removeAttribute("data-content-theme");
 
     const userTheme = settings.userThemes.find(
       (t) => t.id === settings.themeId,
@@ -257,14 +248,12 @@ export function useApplyAppearance(
     if (!userTheme) {
       // Unknown or deleted theme (e.g. loaded from a stale settings blob) -
       // fall back to default rather than silently doing nothing.
-      root.removeAttribute("data-content-theme");
       clearInjectedStyle();
       if (settings.themeId !== "default")
         setSettingsRef.current({ themeId: "default" });
       return;
     }
 
-    root.removeAttribute("data-content-theme");
     // Turns Moxie's own content ornaments off: an imported theme should look
     // the way it does in Typora.
     root.setAttribute("data-user-theme", "");

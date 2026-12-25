@@ -105,7 +105,7 @@ const SETTINGS = {
   language: "ja",
   languageChosen: true,
   theme: "dark",
-  themeId: "paper",
+  themeId: "folio",
   contentWidth: "full",
   customCss: "#write { letter-spacing: 0.01em; }",
 };
@@ -121,7 +121,7 @@ test("the boot script puts the appearance on the document before the app runs", 
   expect(first).toEqual({
     theme: "dark",
     width: "full",
-    contentTheme: "paper",
+    contentTheme: null,
     userTheme: null,
     lang: "ja",
     themeCss: null,
@@ -133,6 +133,8 @@ test("the boot script puts the appearance on the document before the app runs", 
   const html = page.locator("html");
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(html).toHaveAttribute("lang", "ja");
+  await expect(html).not.toHaveAttribute("data-content-theme", /.*/);
+  await expect(html).not.toHaveAttribute("data-user-theme", /.*/);
   // React took over the boot script's <style> rather than adding another.
   await expect(page.locator("style#moxie-user-css")).toHaveCount(1);
   expect(

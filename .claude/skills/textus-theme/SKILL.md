@@ -9,12 +9,11 @@ description: Author or modify a Textus editor theme - a Typora-compatible CSS fi
 
 They are different mechanisms and the distinction decides everything else.
 
-**The built-in look** is Textus's default (`src/theme/content-base.css` and the
-`--doc-*` defaults in `src/ui/base.css`). Paper, Slate and Forest are built-in
-palettes over it (`src/theme/content-themes.css`, three blocks each: light,
-system dark, pinned dark; `--doc-*` only). Every other look is a theme in the
-gallery (`textus-themes`) or a user's imported file. Parchment was withdrawn
-in 1.3.2; a setting naming it falls back to the default.
+**The built-in look** is the default (`src/theme/content-base.css` and the
+`--doc-*` defaults in `src/ui/base.css`); it is the only built-in theme. Every
+other look is a user's imported CSS file. Paper, Slate, Forest, Folio and
+Parchment were withdrawn as built-ins; a setting naming one falls back to
+the default.
 
 **Imported themes** are arbitrary Typora-compatible CSS files a user picks in
 Settings. They are read, inlined, and injected into a `<style>` tag at
@@ -30,42 +29,19 @@ Two independent settings compose into what the user sees:
 | `themeId` | `default`, or a user theme id                                          | none for `default`; `data-user-theme` for an imported theme |
 | `theme`   | `system`, `light`, `dark`                                              | `data-theme` (**absent** for `system`)      |
 
-There is no such thing as "a dark theme". Every theme must define both forms,
-because the user can pick any combination. `system` deliberately removes
+There is no such thing as "a dark theme". `system` deliberately removes
 `data-theme` so the `@media (prefers-color-scheme: dark)` rules answer - which
-is how the app follows an OS switch live, with no JS listener.
-
-**Every content theme is therefore three blocks, in this order:**
-
-```css
-[data-content-theme="x"] {
-  /* the light form, plus anything shared between both (fonts) */
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"])[data-content-theme="x"] {
-    /* dark, for "follow system" */
-  }
-}
-
-:root[data-theme="dark"][data-content-theme="x"] {
-  /* dark, pinned - identical to the block above */
-}
-```
-
-The two dark blocks are identical by construction. The base block is
-unconditional, so the dark ones restate only what actually **changes**
-(colours) and inherit the rest.
-
-A theme with a single design still needs all three blocks - give the dark ones
-the same values as the base. Otherwise switching appearance half-applies it:
-dark chrome around light content.
+is how the app follows an OS switch live, with no JS listener. An imported
+theme with a dark stylesheet in `userThemes` (`hasDark: true`) switches between
+`light` and `dark` as the appearance changes; a one-design import (`hasDark:
+false`) keeps its one look in both appearances.
 
 ## What a theme can define
 
 ### Content variables — what content themes set
 
-Everything here is scoped to the writing area.
+Everything here is scoped to the writing area. An imported theme's `:root`
+variables sit on `<html>` and also feed the interface through `--ui-*`.
 
 | Variable                | Controls                                                                                                                                |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -76,7 +52,7 @@ Everything here is scoped to the writing area.
 | `--doc-border`       | Hairlines, table rules, input outlines.                                                                                                 |
 | `--doc-code-bg`      | Inline code and code-block background.                                                                                                  |
 | `--doc-quote-border` | The blockquote's leading rule.                                                                                                          |
-| `--doc-highlight-bg` | `==marked==` text and find-match highlights. Defined in `App.css`; built-in content themes leave it alone.                              |
+| `--doc-highlight-bg` | `==marked==` text and find-match highlights. Defined in `ui/base.css`; the default look leaves it at its base value.                              |
 | `--doc-font`         | Content font stack. Only read once, as `var(--doc-font, var(--font-sans))`. Include CJK families - see _Gotchas_.                    |
 | `--doc-list-gap`     | Vertical gap between list rows: the margin on an item's paragraph and on nested lists. Falls back to `0.4em` (tighter than prose).      |
 
@@ -99,8 +75,8 @@ may set any of them (`docs/design/design-language.md`, sections 3 and 14).
 `--doc-alert-warning`, `--doc-alert-caution`, `--doc-alert-accent` — GitHub-style
 alert blocks.
 
-Both follow the same three-block light/dark structure. Built-in content themes
-do not override them; a theme that wants its own syntax palette can.
+The default look defines them per light/dark in `:root` and
+`:root[data-theme="dark"]`. An imported theme can override them.
 
 ### Revisions, in `design-system.css`
 
@@ -119,8 +95,8 @@ theme can set any of them.
 | `--revision-delete-strike`   | The line through the original.                                                                               |
 | `--revision-delete-hover-bg` | The original's darker tint while its pair is under the pointer or the review bar's pointer, and in its card. |
 
-Built-in content themes leave them alone: the tints follow `--ui-success`
-and `--ui-danger`, which the dark palette already tunes.
+The default look leaves them alone: the tints follow `--ui-success` and
+`--ui-danger`, which the dark palette already tunes.
 
 ## Adding a theme
 
@@ -154,7 +130,7 @@ sits under `.milkdown`. Target `#write` for Typora compatibility.
 
 **Why a plain `blockquote {}` wins.** How document elements look (headings,
 quotes, links, rules, code, list rhythm, tables) lives in
-`src/editor/content-base.css`, inside `@layer textus-content`. Unlayered CSS
+`src/theme/content-base.css`, inside `@layer moxie-content`. Unlayered CSS
 beats layered CSS regardless of specificity, so an imported theme's bare
 element selectors override the built-in look. What makes the editor _work_
 (list markers, carets, previews, table layout and resize handles) stays
@@ -171,7 +147,7 @@ CodeMirror's `.cm-s-inner`/`.CodeMirror` (the code block's `<pre>`) and
 `.cm-*` tokens (refractor's `.token.*`), `.md-task-list-item` and
 `.task-list-done`, `pre.md-meta-block` (front matter) and `.md-image`. It
 also adds Typora's base rules for `--monospace` and `--select-text-*` when
-the theme sets them. Token colours sit in the `textus-content` layer, so a
+the theme sets them. Token colours sit in the `moxie-content` layer, so a
 theme's token rules win.
 
 **Imports are single-file**: `hasDark` is `false` for anything imported through
@@ -196,7 +172,7 @@ rg -o -- 'var\(--[a-z-]+' src --type css | sort -u   # used
 families (`"Songti SC"`, `"Noto Serif CJK SC"`, ...) - a Latin-only stack
 silently falls back to a system default for Chinese and Japanese text.
 
-**Don't set `font-synthesis: none`.** `App.css` sets `font-synthesis: style`
+**Don't set `font-synthesis: none`.** `ui/base.css` sets `font-synthesis: weight style`
 on purpose: PingFang and Noto CJK ship no italic face, so without synthesis
 `*emphasis*` on Chinese/Japanese renders upright. An imported theme that
 turns synthesis off loses CJK italics entirely.

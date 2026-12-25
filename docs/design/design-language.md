@@ -358,4 +358,4 @@ Before a change to the interface or a theme is merged:
 - [ ] Hover, selected, disabled and focus follow section 9; the page works from the keyboard (13).
 - [ ] Motion uses the moves and tokens; nothing moves while typing (10).
 - [ ] Words follow section 12 and are localized.
-- [ ] Light and dark, the four built-in themes, and one imported theme were looked at.
+- [ ] Light and dark, the Default theme, and one imported theme were looked at.

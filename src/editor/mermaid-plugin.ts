@@ -384,12 +384,23 @@ export function createMermaidPreviewPlugin(options: {
         const appearance = new MutationObserver(restyle);
         appearance.observe(document.documentElement, {
           attributes: true,
-          attributeFilter: [
-            "data-theme",
-            "data-content-theme",
-            "data-light-page",
-          ],
+          attributeFilter: ["data-theme", "data-user-theme", "data-light-page"],
         });
+        // An imported theme's stylesheet lands asynchronously; it can set
+        // --doc-mermaid-theme without changing any attribute watched above.
+        const headObserver = new MutationObserver((records) => {
+          if (
+            records.some((record) =>
+              Array.from(record.addedNodes).some(
+                (node) =>
+                  node instanceof HTMLStyleElement &&
+                  node.id === "moxie-custom-theme",
+              ),
+            )
+          )
+            restyle();
+        });
+        headObserver.observe(document.head, { childList: true });
         const systemDark = window.matchMedia?.("(prefers-color-scheme: dark)");
         systemDark?.addEventListener("change", restyle);
 
@@ -433,6 +444,7 @@ export function createMermaidPreviewPlugin(options: {
             registerPendingDrawer(editorView.dom, null);
             shown?.disconnect();
             appearance.disconnect();
+            headObserver.disconnect();
             systemDark?.removeEventListener("change", restyle);
           },
         };

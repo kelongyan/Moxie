@@ -25,7 +25,7 @@ function fakeWindow() {
   const window: CliWindow = {
     openPath: async () => {},
     activePath: null,
-    settings: { ...DEFAULT_SETTINGS, themeId: "paper" },
+    settings: { ...DEFAULT_SETTINGS, themeId: "default" },
     setSettings,
   };
   return { window: () => window, setSettings };
@@ -54,25 +54,38 @@ describe("textus requests in a window", () => {
   });
 
   it("lists the themes with the current one marked, and sets one by name", async () => {
-    const { window, setSettings } = fakeWindow();
+    const current = fakeWindow();
     const listed = await answerCliRequest(
       request("theme", ["list"], true),
-      window,
+      current.window,
     );
-    expect(JSON.parse(listed.out)).toContainEqual({
+    expect(JSON.parse(listed.out)).toEqual([
+      { current: "*", id: "default", name: "Default" },
+    ]);
+
+    const imported = fakeWindow();
+    imported.window().settings.userThemes = [
+      { id: "user-forest", name: "Forest", hasDark: false },
+    ];
+    imported.window().settings.themeId = "user-forest";
+    const importedList = await answerCliRequest(
+      request("theme", ["list"], true),
+      imported.window,
+    );
+    expect(JSON.parse(importedList.out)).toContainEqual({
       current: "*",
-      id: "paper",
-      name: "Paper",
+      id: "user-forest",
+      name: "Forest",
     });
     const set = await answerCliRequest(
-      request("theme", ["set", "Forest"]),
-      window,
+      request("theme", ["set", "default"]),
+      imported.window,
     );
     expect(set.exit).toBe(0);
-    expect(setSettings).toHaveBeenCalledWith({ themeId: "forest" });
+    expect(imported.setSettings).toHaveBeenCalledWith({ themeId: "default" });
     const missing = await answerCliRequest(
-      request("theme", ["set", "x"]),
-      window,
+      request("theme", ["set", "Paper"]),
+      current.window,
     );
     expect(missing.exit).toBe(1);
   });

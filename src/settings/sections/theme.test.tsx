@@ -28,10 +28,6 @@ vi.mock("../../prefs/SettingsContext", () => ({
   THEME_MODES: ["system", "light", "dark"],
 }));
 
-vi.mock("../../theme/builtin-themes", () => ({
-  BUILTIN_CONTENT_THEMES: [{ id: "default", nameKey: "themeNameDefault" }],
-}));
-
 vi.mock("../../platform/ipc", () => ({
   fs: { openCssFileDialog: vi.fn(), writeTextFile: vi.fn() },
   themes: { deleteTheme: vi.fn(), saveThemeCss: vi.fn() },
@@ -52,6 +48,16 @@ afterEach(cleanup);
 beforeEach(() => vi.clearAllMocks());
 
 describe("theme settings", () => {
+  it("lists only Default among built-in themes", () => {
+    render(<ThemeSection t={resolveStrings("en")} />);
+    const theme = screen.getByRole("combobox", { name: "Editor theme" });
+    fireEvent.click(theme);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Default",
+      "Test",
+    ]);
+  });
+
   it("offers named appearance choices with the current selection", () => {
     render(<ThemeSection t={resolveStrings("en")} />);
     expect(screen.getByRole("radio", { name: "Follow system" })).toBeChecked();
