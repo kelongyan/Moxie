@@ -1344,6 +1344,7 @@ Both are sent; where they disagree, the project's win.
   exportFailedTitle: "Export Failed",
   exportFailed: "Export failed:",
   themeNameDefault: "Default",
+  themeNamePrimer: "Primer",
   appearanceLabel: "Appearance",
   appearanceSystem: "Follow system",
   appearanceLight: "Light",

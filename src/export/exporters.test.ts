@@ -281,6 +281,20 @@ describe("buildStandaloneHtml", () => {
     }
   });
 
+  it("carries a built-in content theme onto the exported page", () => {
+    const root = document.documentElement;
+    root.setAttribute("data-theme", "light");
+    root.setAttribute("data-content-theme", "primer");
+    try {
+      expect(buildStandaloneHtml("a", "<p>x</p>", "", false)).toContain(
+        '<html data-theme="light" data-content-theme="primer">',
+      );
+    } finally {
+      root.removeAttribute("data-theme");
+      root.removeAttribute("data-content-theme");
+    }
+  });
+
   it("escapes a closing style tag from user CSS and layout CSS", () => {
     const style = document.createElement("style");
     style.textContent = '.x { content: "</style><script>alert(1)</script>"; }';

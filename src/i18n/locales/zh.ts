@@ -1247,6 +1247,7 @@ export default {
   exportFailedTitle: "导出失败",
   exportFailed: "导出失败：",
   themeNameDefault: "默认",
+  themeNamePrimer: "简净",
   appearanceLabel: "外观",
   appearanceSystem: "跟随系统",
   appearanceLight: "浅色",

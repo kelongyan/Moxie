@@ -1301,6 +1301,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   exportFailedTitle: "내보내기 실패",
   exportFailed: "내보내기 실패:",
   themeNameDefault: "기본",
+  themeNamePrimer: "Primer",
   appearanceLabel: "모양",
   appearanceSystem: "시스템 설정 따르기",
   appearanceLight: "라이트",

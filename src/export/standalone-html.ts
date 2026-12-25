@@ -369,11 +369,13 @@ export function buildStandaloneHtml(
       (window.matchMedia?.("(prefers-color-scheme: dark)").matches
         ? "dark"
         : "light"));
+  const contentTheme = root.getAttribute("data-content-theme");
   // An imported theme switches Moxie's own ornaments off; the export must too.
   const userTheme = root.hasAttribute("data-user-theme");
   const imageAlign = root.getAttribute("data-image-align");
   const rootAttrs =
     (dataTheme ? ` data-theme="${escapeHtml(dataTheme)}"` : "") +
+    (contentTheme ? ` data-content-theme="${escapeHtml(contentTheme)}"` : "") +
     (userTheme ? " data-user-theme" : "") +
     (imageAlign ? ` data-image-align="${escapeHtml(imageAlign)}"` : "");
   return `<!doctype html>

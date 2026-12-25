@@ -88,4 +88,15 @@ describe("the boot script and an imported theme", () => {
       );
     },
   );
+
+  it("paints the Primer built-in on the first frame without theme CSS", () => {
+    boot({ theme: "dark", themeId: "primer", userThemes: [] }, null);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(document.documentElement.getAttribute("data-content-theme")).toBe(
+      "primer",
+    );
+    expect(document.documentElement.hasAttribute("data-user-theme")).toBe(
+      false,
+    );
+  });
 });

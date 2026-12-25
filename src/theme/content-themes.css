@@ -1,0 +1,219 @@
+/* Built-in content themes: `--doc-*` variables plus document typography
+   rules scoped to :root[data-content-theme], never the app chrome's own
+   sizes. Default has no attribute and needs no block here. Imported near
+   the top of base.css; :root[data-content-theme] outranks Default's :root
+   and dark palettes below it. */
+
+/* Primer — adapted from Typora's GitHub theme: crisp white page, hairline
+   H1/H2 rules, clean bordered tables, quiet quotes and GitHub's link blue.
+   Light and dark palettes follow GitHub's own tokens; every foreground is
+   checked at >= 4.5:1 on both the page and the code surface. */
+
+:root[data-content-theme="primer"] {
+  --doc-bg: #ffffff;
+  --doc-text: #1f2328;
+  --doc-muted: #59636e;
+  --doc-accent: #0969da;
+  --doc-border: #d1d9e0;
+  --doc-quote-border: #d1d9e0;
+  --doc-code-bg: #f6f8fa;
+  --doc-highlight-bg: #fff8c5;
+  --doc-font:
+    var(--font-cjk-punct), var(--font-apple-system), "Segoe UI", "Open Sans",
+    "Helvetica Neue", Arial, var(--font-cjk-sans), sans-serif;
+  --doc-line-height: 1.65;
+  --doc-gap: 0.8em;
+  --doc-gap-box: 1.05em;
+  --doc-list-gap: 0.25em;
+  --doc-radius: 6px;
+  --doc-radius-sm: 4px;
+  /* Task checkbox fill: white check on --ui-accent-fill keeps >= 4.5:1. */
+  --primer-task-fill: #0969da;
+  --doc-token-string: #0a3069;
+  --doc-token-number: #0550ae;
+  --doc-token-keyword: #cf222e;
+  --doc-token-function: #6639ba;
+  --doc-token-tag: #116329;
+  --ui-accent-fill: #0969da;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-content-theme="primer"] {
+    --doc-bg: #0d1117;
+    --doc-text: #e6edf3;
+    --doc-muted: #9198a1;
+    --doc-accent: #58a6ff;
+    --doc-border: #30363d;
+    --doc-quote-border: #3d444d;
+    --doc-code-bg: #161b22;
+    --doc-highlight-bg: #4d3800;
+    --primer-task-fill: #1f6feb;
+    --doc-token-string: #a5d6ff;
+    --doc-token-number: #79c0ff;
+    --doc-token-keyword: #ff7b72;
+    --doc-token-function: #d2a8ff;
+    --doc-token-tag: #7ee787;
+    --ui-accent-fill: #1f6feb;
+  }
+}
+
+:root[data-theme="dark"][data-content-theme="primer"] {
+  --doc-bg: #0d1117;
+  --doc-text: #e6edf3;
+  --doc-muted: #9198a1;
+  --doc-accent: #58a6ff;
+  --doc-border: #30363d;
+  --doc-quote-border: #3d444d;
+  --doc-code-bg: #161b22;
+  --doc-highlight-bg: #4d3800;
+  --primer-task-fill: #1f6feb;
+  --doc-token-string: #a5d6ff;
+  --doc-token-number: #79c0ff;
+  --doc-token-keyword: #ff7b72;
+  --doc-token-function: #d2a8ff;
+  --doc-token-tag: #7ee787;
+  --ui-accent-fill: #1f6feb;
+}
+
+/* GitHub's page rhythm: H1 and H2 carry the signature bottom hairline and a
+   touch of air above; Moxie's h3 bar and h4 dot stay off for this theme. */
+[data-content-theme="primer"] .milkdown :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1.4em 0 0.65em;
+}
+
+[data-content-theme="primer"] .milkdown h1 {
+  font-size: 2em;
+  line-height: 1.25;
+  margin-top: 0.6em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--doc-border);
+}
+
+[data-content-theme="primer"] .milkdown h2 {
+  font-size: 1.5em;
+  line-height: 1.3;
+  margin-top: 1.25em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--doc-border);
+}
+
+[data-content-theme="primer"] .milkdown h3 {
+  font-size: 1.25em;
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* Primer turns Moxie's ornaments off (h3 bar, h4 dot, card quote, rounded
+   table frame) in favour of GitHub's own hairlines. */
+:root[data-content-theme="primer"] .milkdown h4::before {
+  content: none;
+}
+
+[data-content-theme="primer"] .milkdown h4 {
+  font-size: 1em;
+}
+
+[data-content-theme="primer"] .milkdown h5 {
+  font-size: 1em;
+  color: var(--doc-muted);
+}
+
+[data-content-theme="primer"] .milkdown h6 {
+  font-size: 0.95em;
+  color: var(--doc-muted);
+}
+
+[data-content-theme="primer"] .milkdown h1 code,
+[data-content-theme="primer"] .milkdown h2 code,
+[data-content-theme="primer"] .milkdown h3 code {
+  font-size: inherit;
+}
+
+[data-content-theme="primer"] .milkdown a {
+  text-decoration-color: transparent;
+  text-decoration: none;
+}
+
+[data-content-theme="primer"] .milkdown a:hover {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+
+/* A GitHub quote is a quiet grey bar and muted text, not a tinted card. */
+[data-content-theme="primer"] .milkdown blockquote {
+  padding: 0.1em 1em;
+  border-left: 0.25em solid var(--doc-quote-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--doc-muted);
+}
+
+/* Alert blocks keep their semantic accent border in GitHub colours. */
+[data-content-theme="primer"] .milkdown blockquote.md-alert {
+  padding: 0.5em 1em;
+  background: transparent;
+  color: var(--doc-text);
+}
+
+[data-content-theme="primer"] .milkdown hr {
+  height: 0.1875em;
+  margin: 1.5em 0;
+  border: 0;
+  background: var(--doc-border);
+}
+
+[data-content-theme="primer"] .milkdown :not(pre) > code {
+  font-size: 0.88em;
+  padding: 0.15em 0.4em;
+  border-radius: 6px;
+}
+
+[data-content-theme="primer"] .milkdown pre {
+  font-size: 0.88em;
+  line-height: 1.55;
+}
+
+[data-content-theme="primer"] .code-block-wrapper {
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+  background: var(--doc-code-bg);
+}
+
+[data-content-theme="primer"] .milkdown table {
+  font-size: 0.95em;
+  border-collapse: collapse;
+  border: 1px solid var(--doc-border);
+}
+
+[data-content-theme="primer"] .milkdown :is(th, td) {
+  padding: 0.45em 0.85em;
+  border: 1px solid var(--doc-border);
+}
+
+[data-content-theme="primer"] .milkdown th {
+  font-weight: 600;
+  background: var(--doc-code-bg);
+}
+
+[data-content-theme="primer"]
+  .milkdown
+  tr:not([data-is-header]):nth-child(odd)
+  td {
+  background: color-mix(in srgb, var(--doc-code-bg) 55%, var(--doc-bg));
+}
+
+[data-content-theme="primer"] .frontmatter-block {
+  border: 0;
+  border-radius: var(--doc-radius-sm);
+  color: var(--doc-muted);
+  font-size: 0.85em;
+}
+
+[data-content-theme="primer"]
+  .milkdown
+  li[data-item-type="task"][data-checked="true"]::before {
+  background-color: var(--primer-task-fill);
+  border-color: var(--primer-task-fill);
+}

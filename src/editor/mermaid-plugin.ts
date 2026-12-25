@@ -384,7 +384,12 @@ export function createMermaidPreviewPlugin(options: {
         const appearance = new MutationObserver(restyle);
         appearance.observe(document.documentElement, {
           attributes: true,
-          attributeFilter: ["data-theme", "data-user-theme", "data-light-page"],
+          attributeFilter: [
+            "data-theme",
+            "data-content-theme",
+            "data-user-theme",
+            "data-light-page",
+          ],
         });
         // An imported theme's stylesheet lands asynchronously; it can set
         // --doc-mermaid-theme without changing any attribute watched above.

@@ -96,9 +96,12 @@ it.each(["paper", "slate", "forest", "folio", "parchment"])(
   },
 );
 
-it("offers only Default among built-in themes and still applies an imported theme", async () => {
+it("offers Default and Primer among built-in themes and still applies an imported theme", async () => {
   const { BUILTIN_CONTENT_THEMES } = await import("../theme/builtin-themes");
-  expect(BUILTIN_CONTENT_THEMES.map((theme) => theme.id)).toEqual(["default"]);
+  expect(BUILTIN_CONTENT_THEMES.map((theme) => theme.id)).toEqual([
+    "default",
+    "primer",
+  ]);
 
   vi.mocked(themes.loadThemeCss).mockResolvedValue("body { color: green; }");
   function ImportControl() {
@@ -130,6 +133,52 @@ it("offers only Default among built-in themes and still applies an imported them
   fireEvent.click(screen.getByText("Default"));
   expect(document.getElementById("moxie-custom-theme")).toBeNull();
   expect(document.documentElement.hasAttribute("data-user-theme")).toBe(false);
+});
+
+it("switches between Default, Primer and an imported theme without mixing styles", async () => {
+  vi.mocked(themes.loadThemeCss).mockResolvedValue("body { color: green; }");
+  function ThemeButtons() {
+    const { setSettings } = useSettings();
+    return (
+      <>
+        <button onClick={() => setSettings({ themeId: "primer" })}>
+          Primer
+        </button>
+        <button
+          onClick={() =>
+            setSettings({
+              themeId: "sample",
+              userThemes: [{ id: "sample", name: "Sample", hasDark: true }],
+            })
+          }
+        >
+          Sample
+        </button>
+      </>
+    );
+  }
+  render(
+    <SettingsProvider>
+      <AppearanceSync />
+      <Controls />
+      <ThemeButtons />
+    </SettingsProvider>,
+  );
+  const root = document.documentElement;
+  vi.mocked(themes.loadThemeCss).mockClear();
+  fireEvent.click(screen.getByText("Primer"));
+  expect(root.getAttribute("data-content-theme")).toBe("primer");
+  expect(root.hasAttribute("data-user-theme")).toBe(false);
+  expect(themes.loadThemeCss).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByText("Sample"));
+  await waitFor(() => expect(root.getAttribute("data-user-theme")).toBe(""));
+  expect(root.hasAttribute("data-content-theme")).toBe(false);
+
+  fireEvent.click(screen.getByText("Default"));
+  expect(root.hasAttribute("data-content-theme")).toBe(false);
+  expect(root.hasAttribute("data-user-theme")).toBe(false);
+  expect(document.getElementById("moxie-custom-theme")).toBeNull();
 });
 it("puts the frosted title bar choice on the page, and takes it off again", () => {
   render(

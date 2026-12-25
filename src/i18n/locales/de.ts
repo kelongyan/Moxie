@@ -1375,6 +1375,7 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   exportFailedTitle: "Export fehlgeschlagen",
   exportFailed: "Export fehlgeschlagen:",
   themeNameDefault: "Standard",
+  themeNamePrimer: "Primer",
   appearanceLabel: "Erscheinungsbild",
   appearanceSystem: "Systemeinstellung",
   appearanceLight: "Hell",

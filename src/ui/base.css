@@ -1,6 +1,7 @@
 /* The app-wide base every window loads first: the design system, font
    stacks, light and dark palettes, and the floating-card look. */
 @import "./design-system.css";
+@import "../theme/content-themes.css";
 
 /* Punctuation Unicode shares with Latin (curly double quotes, ellipsis, dash)
    is drawn by the first face that has it, so on a Mac it came out Latin. These

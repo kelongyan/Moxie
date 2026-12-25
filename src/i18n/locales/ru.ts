@@ -1380,6 +1380,7 @@ export default {
   exportFailedTitle: "Ошибка экспорта",
   exportFailed: "Не удалось экспортировать:",
   themeNameDefault: "Стандартная",
+  themeNamePrimer: "Primer",
   appearanceLabel: "Оформление",
   appearanceSystem: "Как в системе",
   appearanceLight: "Светлое",

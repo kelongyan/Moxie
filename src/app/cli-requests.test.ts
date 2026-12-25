@@ -61,6 +61,7 @@ describe("textus requests in a window", () => {
     );
     expect(JSON.parse(listed.out)).toEqual([
       { current: "*", id: "default", name: "Default" },
+      { current: "", id: "primer", name: "Primer" },
     ]);
 
     const imported = fakeWindow();

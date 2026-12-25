@@ -94,14 +94,17 @@ for (const appearance of ["light", "dark"] as const) {
         (element) => getComputedStyle(element).borderTopLeftRadius,
       ),
     );
-    await expect(themeList.getByRole("option")).toHaveText(["Default"]);
+    await expect(themeList.getByRole("option")).toHaveText([
+      "Default",
+      "Primer",
+    ]);
     await page.screenshot({
       path: testInfo.outputPath(`dropdown-${appearance}.png`),
     });
     await page.keyboard.press("Home");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    await expect(theme).toContainText("Default");
+    await expect(theme).toContainText("Primer");
     await expect(theme).toBeFocused();
   });
 

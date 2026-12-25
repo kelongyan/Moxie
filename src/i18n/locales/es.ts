@@ -1385,6 +1385,7 @@ se contradicen, prevalecen las del proyecto.
   exportFailedTitle: "No se pudo exportar",
   exportFailed: "No se pudo exportar:",
   themeNameDefault: "Predeterminado",
+  themeNamePrimer: "Primer",
   appearanceLabel: "Aspecto",
   appearanceSystem: "Según el sistema",
   appearanceLight: "Claro",

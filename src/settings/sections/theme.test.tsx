@@ -48,12 +48,13 @@ afterEach(cleanup);
 beforeEach(() => vi.clearAllMocks());
 
 describe("theme settings", () => {
-  it("lists only Default among built-in themes", () => {
+  it("lists Default and Primer among built-in themes", () => {
     render(<ThemeSection t={resolveStrings("en")} />);
     const theme = screen.getByRole("combobox", { name: "Editor theme" });
     fireEvent.click(theme);
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
       "Default",
+      "Primer",
       "Test",
     ]);
   });

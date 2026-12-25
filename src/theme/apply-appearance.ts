@@ -14,6 +14,7 @@ import {
   DOC_LINE_HEIGHTS,
   type DocLetterSpacing,
 } from "../prefs/SettingsContext";
+import { BUILTIN_CONTENT_THEMES } from "./builtin-themes";
 import { applyThemeChrome, clearThemeChrome } from "./theme-chrome";
 import { adaptTyporaCss, namedSystemFonts } from "./typora-compat";
 import { isIOSApp } from "../platform/capabilities";
@@ -226,9 +227,8 @@ export function useApplyAppearance(
     };
   }, [settings.customCss]);
 
-  // Default is the absence of theme attributes; imported themes are
-  // arbitrary stylesheets injected as a <style>. Re-resolves on theme/mode
-  // change and on OS switches in "system" mode.
+  // Built-in themes are `--doc-*` overlays selected by data-content-theme;
+  // imported themes are arbitrary stylesheets injected as a <style>.
   useEffect(() => {
     const root = document.documentElement;
     const STYLE_ID = "moxie-custom-theme";
@@ -240,7 +240,15 @@ export function useApplyAppearance(
       clearThemeChrome();
     }
 
-    root.removeAttribute("data-content-theme");
+    const builtin = BUILTIN_CONTENT_THEMES.find(
+      (t) => t.id === settings.themeId,
+    );
+    if (builtin) {
+      clearInjectedStyle();
+      if (builtin.id === "default") root.removeAttribute("data-content-theme");
+      else root.setAttribute("data-content-theme", builtin.id);
+      return;
+    }
 
     const userTheme = settings.userThemes.find(
       (t) => t.id === settings.themeId,
@@ -254,6 +262,7 @@ export function useApplyAppearance(
       return;
     }
 
+    root.removeAttribute("data-content-theme");
     // Turns Moxie's own content ornaments off: an imported theme should look
     // the way it does in Typora.
     root.setAttribute("data-user-theme", "");

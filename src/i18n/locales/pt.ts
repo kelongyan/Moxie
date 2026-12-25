@@ -1365,6 +1365,7 @@ Os dois são enviados; quando divergem, vale o do projeto.
   exportFailedTitle: "Falha na exportação",
   exportFailed: "Falha na exportação:",
   themeNameDefault: "Padrão",
+  themeNamePrimer: "Primer",
   appearanceLabel: "Aparência",
   appearanceSystem: "Seguir o sistema",
   appearanceLight: "Claro",

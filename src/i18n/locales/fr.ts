@@ -1400,6 +1400,7 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   exportFailedTitle: "Échec de l'export",
   exportFailed: "Échec de l'export\u00a0:",
   themeNameDefault: "Par défaut",
+  themeNamePrimer: "Primer",
   appearanceLabel: "Apparence",
   appearanceSystem: "Selon le système",
   appearanceLight: "Clair",

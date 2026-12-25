@@ -9,11 +9,12 @@ description: Author or modify a Textus editor theme - a Typora-compatible CSS fi
 
 They are different mechanisms and the distinction decides everything else.
 
-**The built-in look** is the default (`src/theme/content-base.css` and the
-`--doc-*` defaults in `src/ui/base.css`); it is the only built-in theme. Every
-other look is a user's imported CSS file. Paper, Slate, Forest, Folio and
-Parchment were withdrawn as built-ins; a setting naming one falls back to
-the default.
+**Built-in themes** are the default (`src/theme/content-base.css` and the
+`--doc-*` defaults in `src/ui/base.css`) plus palettes in
+`src/theme/content-themes.css` selected by `data-content-theme` (currently
+`primer`). Every other look is a user's imported CSS file. Paper, Slate,
+Forest, Folio and Parchment were withdrawn as built-ins; a setting naming one
+falls back to the default.
 
 **Imported themes** are arbitrary Typora-compatible CSS files a user picks in
 Settings. They are read, inlined, and injected into a `<style>` tag at

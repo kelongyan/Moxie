@@ -1252,6 +1252,7 @@ export default {
   exportFailedTitle: "匯出失敗",
   exportFailed: "匯出失敗：",
   themeNameDefault: "預設",
+  themeNamePrimer: "簡淨",
   appearanceLabel: "外觀",
   appearanceSystem: "依照系統",
   appearanceLight: "淺色",
