@@ -2,8 +2,8 @@
    tables). How document elements look lives in content-base.css's layer,
    which themes override; nothing here should be restyled away. */
 .milkdown {
-  --doc-gap: 0.8em;
-  --doc-gap-box: 1.1em;
+  --doc-gap: 1.25em;
+  --doc-gap-box: 1.3em;
   --doc-radius: var(--shape-s);
   --doc-radius-sm: var(--shape-xs);
 }

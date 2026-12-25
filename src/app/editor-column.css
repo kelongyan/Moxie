@@ -8,11 +8,12 @@
 /* --content-zoom scales only the document text: the column's max-width
    grows by the factor, so it scales like page zoom. CSS `zoom`, not
    transform, so the text truly reflows. */
-/* The column's unzoomed width. "auto" keeps a 680px floor (room for the
-   margin views) and takes 62% of a wide pane, up to 960px; "Standard" is
-   760px. An imported theme that sizes #write itself takes over "auto". */
+/* The column's unzoomed width. "auto" keeps a 640px floor and takes 56% of a
+   wide pane, up to 800px: a reading measure of roughly 38–44 CJK characters
+   (70–90 Latin characters) at the default text size. "Standard" is 760px.
+   A theme that sets its own column width takes over "auto". */
 :root {
-  --content-width: var(--theme-content-width, max(680px, min(960px, 62%)));
+  --content-width: var(--theme-content-width, max(640px, min(800px, 56%)));
 }
 
 :root[data-content-width="standard"] {
@@ -21,6 +22,16 @@
 
 :root[data-content-width="full"] {
   --content-width: 100%;
+}
+
+/* Primer's default reading measure in Adaptive width: a touch wider than
+   Default's for GitHub's table- and code-heavy look, still capped well below
+   a full widescreen line. Standard and Full keep the reader's own choice. */
+:root[data-content-theme="primer"]:not(
+    [data-content-width="standard"],
+    [data-content-width="full"]
+  ) {
+  --content-width: max(660px, min(840px, 70%));
 }
 
 .editor-content {

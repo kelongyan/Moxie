@@ -69,6 +69,7 @@ test("Primer applies GitHub typography in light and dark and switches back to De
   expect(await computed(page, ".milkdown code", "background-color")).toBe(
     "rgb(246, 248, 250)",
   );
+  expect(await computed(page, ".milkdown p", "line-height")).toBe("28.05px");
   await pasteMarkdown(page, "```js\nconst msg = 'ok';\n```");
   await expect
     .poll(() =>

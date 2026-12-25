@@ -5,21 +5,14 @@
    imported theme. */
 
 @layer moxie-content {
-  /* The document's type. The size grows from 16.5px at the 760px standard
-     measure to 18px as the column widens; cqi is the column's zoomed width,
-     hence the divide. A theme sets its own with --doc-font-size and
-     --doc-line-height; the face is inherited unless it sets --doc-font. */
+  /* The document's type: 16.5px at 1.75 leading by default, in the body's
+     face unless --doc-font names another. A theme's or imported theme's own
+     font and the reader's Document text size settings override it. */
   .milkdown {
     font-family: var(--doc-font, inherit);
-    font-size: var(
-      --doc-font-size,
-      clamp(
-        1.03125rem,
-        calc(0.80875rem + 0.46875cqi / var(--content-zoom, 1)),
-        1.125rem
-      )
-    );
-    line-height: var(--doc-line-height, 1.8);
+    font-size: var(--doc-font-size, 1.03125rem);
+    line-height: var(--doc-line-height, 1.75);
+    letter-spacing: var(--doc-letter-spacing-base, 0.01em);
     color: var(--doc-text);
   }
 
@@ -74,11 +67,12 @@
   .milkdown h4,
   .milkdown h5,
   .milkdown h6 {
-    font-weight: 650;
-    line-height: 1.3;
-    /* In the heading's own em, so a larger heading takes more air above; less
-       below, so it binds to its text. */
-    margin: 1.5em 0 0.55em;
+    font-weight: 700;
+    line-height: 1.35;
+    /* More space above than below binds a heading to its own text. CJK
+       words don't split mid-word in headings. */
+    word-break: keep-all;
+    margin: 1.5em 0 0.6em;
   }
 
   /* A document (or a quote, list item, cell) shouldn't open with a gap. */
@@ -102,19 +96,27 @@
   }
 
   .milkdown h1 {
-    font-size: 1.9em;
+    font-size: 1.85em;
+    line-height: 1.28;
+    margin: 1.2em 0 0.6em;
   }
 
   .milkdown h2 {
-    font-size: 1.5em;
+    font-size: 1.45em;
+    line-height: 1.35;
+    margin: 1.7em 0 0.65em;
   }
 
   .milkdown h3 {
-    font-size: 1.25em;
+    font-size: 1.2em;
+    line-height: 1.4;
+    margin: 1.4em 0 0.55em;
   }
 
   .milkdown h4 {
-    font-size: 1.1em;
+    font-size: 1.05em;
+    line-height: 1.45;
+    margin: 1.2em 0 0.5em;
   }
 
   /* Never below the text they head: the browser's 0.83em and 0.67em are
@@ -278,8 +280,8 @@
   /* Cells sit tighter than prose, so one-line rows aren't tall. */
   .milkdown th,
   .milkdown td {
-    padding: 0.35em 0.75em;
-    line-height: 1.6;
+    padding: 0.45em 0.85em;
+    line-height: 1.65;
     border: 1px solid var(--doc-border);
   }
 
