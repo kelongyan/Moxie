@@ -132,9 +132,7 @@ if (shardIssues.length) {
   console.log("\nShard failures:");
   for (const issue of shardIssues) console.log(`  ${issue}`);
 }
-console.log(
-  `\nKnown, each a case docs/dev/markdown-roundtrip.md explains: ${known.length}`,
-);
+console.log(`\nKnown round-trip cases: ${known.length}`);
 for (const failure of known)
   console.log(`  ${failure.id} [${failure.edit} seed ${failure.seed}]`);
 const differing = Object.values(serializeOnly).reduce((a, b) => a + b, 0);

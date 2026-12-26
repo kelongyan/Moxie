@@ -56,9 +56,7 @@ for (const path of sources) {
   const lines = readFileSync(join(root, path), "utf8").split("\n").length - 1;
   const cap = LINES_NOW[path] ?? MAX_LINES;
   if (lines > cap)
-    problems.push(
-      `${path}: ${lines} lines, over ${cap} - split it by concern (CONTRIBUTING.md, "Code shape")`,
-    );
+    problems.push(`${path}: ${lines} lines, over ${cap} - split it by concern`);
 }
 
 // Hooks per component.

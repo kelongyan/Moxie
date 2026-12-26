@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please search [existing issues](https://github.com/kelongyan/Moxie/issues?q=is%3Aissue) first; a 👍 on a matching one helps us see what matters. The [roadmap](https://github.com/kelongyan/Moxie/blob/main/ROADMAP.md) shows what's already planned.
+        Please search [existing issues](https://github.com/kelongyan/Moxie/issues?q=is%3Aissue) first; a 👍 on a matching one helps us see what matters.
 
   - type: textarea
     id: problem

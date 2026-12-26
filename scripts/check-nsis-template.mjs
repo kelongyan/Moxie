@@ -27,7 +27,7 @@ if (cli !== vendored) {
   console.error(
     `The Windows installer template is from tauri-cli ${vendored}, but we build with ${cli}.\n` +
       "Run scripts/sync-nsis-template.sh to merge that version's template into " +
-      "src-tauri/installer/installer.nsi (docs/dev/windows-installer.md).",
+      "src-tauri/installer/installer.nsi.",
   );
   process.exit(1);
 }

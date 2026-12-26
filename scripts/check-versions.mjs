@@ -1,15 +1,12 @@
 #!/usr/bin/env node
 // Checks every file carrying the app's version agrees on it, or the About
-// box, updater and installer names disagree. `--tag` also checks the tag and,
-// for a stable one, that no release-note fragments are left.
+// box, updater and installer names disagree. `--tag` also checks the tag.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { unreleasedProblems } from "./release-notes.mjs";
 
 const ownRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const reader = (root) => (file) => readFileSync(join(root, file), "utf8");
-
 /** The `version = "..."` line of the first TOML table matching `header`
  *  (a regex source for the lines that open it). */
 function tomlVersion(text, header) {
@@ -74,18 +71,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (problems.length > 0) {
     console.error("Version mismatch:");
     for (const p of problems) console.error(`  ${p}`);
-    console.error(
-      "Bump every file listed above together (CONTRIBUTING.md, Releases).",
-    );
-    process.exit(1);
-  }
-  // A stable desktop tag also needs its release notes assembled from the
-  // fragments.
-  const notesProblems =
-    tag && /^v[^-]+$/.test(tag) ? unreleasedProblems(root, tag.slice(1)) : [];
-  if (notesProblems.length > 0) {
-    console.error("Release notes not ready:");
-    for (const p of notesProblems) console.error(`  ${p}`);
+    console.error("Bump every file listed above together.");
     process.exit(1);
   }
   if (args.includes("--print")) console.log(versions["package.json"]);

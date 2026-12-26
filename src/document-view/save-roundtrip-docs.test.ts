@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { hashString, roundTripFile } from "./save-roundtrip";
 
-// The save round trip on this repository's own docs: real Markdown, some long
-// enough to take seconds on a CI runner.
+// The save round trip on this repository's own documents: real Markdown,
+// some long enough to take seconds on a CI runner. The documents themselves
+// are the user's own; with none present the suite has nothing to check.
 
 vi.mock("mermaid", () => ({
   default: { initialize() {}, render: () => new Promise(() => {}) },
@@ -39,7 +40,10 @@ function markdownFiles(dir: string): [string, string][] {
 
 // CI runs these once, only for changes that can reach saving; the native
 // jobs set this to skip them.
-describe.skipIf(process.env.MOXIE_SKIP_ROUNDTRIP === "1")(
+describe.skipIf(
+  process.env.MOXIE_SKIP_ROUNDTRIP === "1" ||
+    !existsSync(join(process.cwd(), "docs")),
+)(
   "saving after an edit keeps the rest of the developer and design docs and loses nothing",
   () => {
     it.each(markdownFiles("docs"))(

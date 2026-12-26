@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 file=src-tauri/installer/installer.nsi
-doc=docs/dev/windows-installer.md
+doc=
 
 # Replaces the first match of a regex (JavaScript syntax, multiline) in a
 # file, and fails if there is none.
@@ -62,7 +62,6 @@ echo "Upstream templates for tauri-cli $old and $new: $tmp/old.nsi, $tmp/new.nsi
 # Both version lines move before the merge, so they are right even when the
 # merge stops on a conflict.
 replace "$file" "$version_line" "; Vendored from tauri-cli v$new:"
-replace "$doc" "tauri-cli v${old//./\\.}\\)" "tauri-cli v$new)"
 
 if git merge-file -L ours -L "tauri-cli $old" -L "tauri-cli $new" \
   "$file" "$tmp/old.nsi" "$tmp/new.nsi"; then

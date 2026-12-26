@@ -87,10 +87,8 @@ npm run check:native   # Rust：rustfmt、clippy、测试
 
 代码基线是 [Textus](https://github.com/CatVinci-Studio/Textus)，由 CatVinci Studio 出品。
 编辑器内核、Markdown 往返保存、AI 写作助手、界面设计，都是上游团队的成果。
-感谢上游的贡献者、主题作者，以及 `docs/` 里那些把设计取舍写清楚的文档作者。
 
-本仓库以 MIT 许可发布，`LICENSE` 保留 CatVinci Studio 的原始版权声明，
-`THIRD-PARTY-NOTICES.md` 列出第三方组件。
+本仓库以 MIT 许可发布，`LICENSE` 保留 CatVinci Studio 的原始版权声明。
 
 ## 许可
 

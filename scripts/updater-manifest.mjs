@@ -91,7 +91,9 @@ export function configProblems(readFile) {
   if (updater && !/source:\s*"gitee"/.test(updater))
     problems.push("useAppUpdate.ts: the update check must come from Gitee");
   if (updater && !/checkChannel\("stable"/.test(updater))
-    problems.push("useAppUpdate.ts: the update check must ask the stable channel");
+    problems.push(
+      "useAppUpdate.ts: the update check must ask the stable channel",
+    );
 
   const buildScript = readRequired(
     readFile,
