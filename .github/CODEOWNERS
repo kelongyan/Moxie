@@ -18,11 +18,9 @@
 /scripts/guard-ci-config.mjs       @ChengAoShen @jzzzzh
 /scripts/check-*.mjs               @ChengAoShen @jzzzzh
 
-# Release tooling: versions, the updater manifest, the download mirror
+# Release tooling: versions and the updater manifest
 /scripts/check-versions.mjs        @ChengAoShen @jzzzzh
 /scripts/updater-manifest.mjs      @ChengAoShen @jzzzzh
-/scripts/mirror-downloads.sh       @ChengAoShen @jzzzzh
-/scripts/package-linux-tarball.sh  @ChengAoShen @jzzzzh
 /scripts/ios-prepare.sh            @ChengAoShen @jzzzzh
 
 # App identity, updater key, permissions and signing settings

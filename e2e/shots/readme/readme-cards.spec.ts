@@ -18,7 +18,7 @@ import {
   fileIn,
   launch,
   type Sample,
-} from "../website/shot-kit";
+} from "./shot-kit";
 
 /** Site language code -> the README's folder under docs/images/readme. */
 const README_DIR: Record<string, string> = {

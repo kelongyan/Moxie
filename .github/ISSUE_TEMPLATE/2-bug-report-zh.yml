@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢反馈。提交前请先搜索[已有的 issue](https://github.com/CatVinci-Studio/Textus/issues?q=is%3Aissue)，如果已经有人提过，点个 👍 比新开一个更有帮助。
+        感谢反馈。提交前请先搜索[已有的 issue](https://github.com/kelongyan/Moxie/issues?q=is%3Aissue)，如果已经有人提过，点个 👍 比新开一个更有帮助。
 
         不确定是不是问题？把操作步骤和期望结果写清楚，附上截图或录屏更好。
 

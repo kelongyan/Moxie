@@ -149,7 +149,6 @@ npm run bench:motion                   # frame timing of every animation and scr
 npm run bench:large-doc                # large documents (below)
 scripts/smoke-linux.sh --build         # the built Linux app and its .deb
 npm run screenshots:readme             # regenerate the README screenshots (e2e/shots/readme/)
-npm run screenshots:website            # the website's app screenshots (e2e/shots/website/)
 cd src-tauri && cargo test --lib live_eval -- --ignored --nocapture --test-threads=1
                                        # real Anthropic API (costs money - docs/design/ai-eval.md)
 ```

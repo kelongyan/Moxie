@@ -1,6 +1,6 @@
 /**
- * What the website's and the README's screenshots share: each language's
- * sample texts, and a Mac-like window of the app opened on one of them.
+ * What the README's screenshots are built from: each language's sample
+ * texts, and a Mac-like window of the app opened on one of them.
  * Env: LANGS, SAMPLES_JSON, SHOTS_FONT_DIR, SHOTS_CJK_FONT_DIR.
  */
 import { execFileSync } from "node:child_process";

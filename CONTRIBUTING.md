@@ -50,9 +50,9 @@ touching the backend (attachments, windows, AI requests) needs the real app.
 ### The browser playground
 
 `src/playground/` is a web edition of the editor alone (no AI, sidebar or
-settings), served at <https://textus.md/playground/>. It reuses the
-editor core (`editor/editor-extensions.ts`) with image storage left out,
-and keeps its one document in the browser's localStorage.
+settings). It reuses the editor core (`editor/editor-extensions.ts`) with
+image storage left out, and keeps its one document in the browser's
+localStorage.
 
 ```sh
 npm run dev:playground     # http://localhost:1450/playground/
@@ -62,9 +62,8 @@ npm run build:playground   # dist-playground/playground/, built for /playground/
 Its entry is `playground.html` and its Vite config `vite.playground.config.ts`,
 so `npm run build` and `dist/` are unaffected. CI builds it in the `check` job;
 `e2e/playground.spec.ts` runs as the `playground` project of `npm run test:e2e`.
-It is not deployed by the Windows-only local release flow; use
-`deploy-playground.yml` manually when the playground needs a new build
-([infrastructure.md](docs/dev/infrastructure.md#playground)).
+There is no deployed copy of it in this fork; `wrangler.playground.jsonc`
+remains for whoever hosts one.
 
 ## Where things are
 

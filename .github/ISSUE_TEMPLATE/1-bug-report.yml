@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. Please search [existing issues](https://github.com/CatVinci-Studio/Textus/issues?q=is%3Aissue) first; if yours is there, a 👍 helps more than a new issue.
+        Thanks for taking the time to report this. Please search [existing issues](https://github.com/kelongyan/Moxie/issues?q=is%3Aissue) first; if yours is there, a 👍 helps more than a new issue.
 
         Not sure it's a bug? Describe what you did and what you expected; screenshots or a short recording help.
 
