@@ -79,9 +79,6 @@ export {
   type MemoryKind,
   type LibraryUse,
   type AgentWorkspaceInfo,
-  WRITING_CONVENTIONS_KEY,
-  WRITING_CONVENTIONS_AUTOMATIC,
-  WRITING_CONVENTIONS,
   type RememberedChange,
 } from "./ipc-ai-types";
 import { aiPaper } from "./ipc-ai-paper";

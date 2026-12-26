@@ -67,7 +67,7 @@ describe("useAppUpdate", () => {
         }),
     );
 
-    const { result } = renderHook(() => useAppUpdate("stable", "gitee"));
+    const { result } = renderHook(() => useAppUpdate());
     let pending!: Promise<UpdateCheckResult>;
     act(() => {
       pending = result.current.check(true);
@@ -79,7 +79,6 @@ describe("useAppUpdate", () => {
     expect(checkForUpdate).toHaveBeenCalledWith({
       channel: "stable",
       source: "gitee",
-      backToStable: false,
     });
 
     await act(async () => {
@@ -94,7 +93,7 @@ describe("useAppUpdate", () => {
 
   it("reports when a manual check finds no update", async () => {
     vi.mocked(checkForUpdate).mockResolvedValue(null);
-    const { result } = renderHook(() => useAppUpdate("stable", "gitee"));
+    const { result } = renderHook(() => useAppUpdate());
 
     await act(async () => {
       await result.current.check(true);
@@ -109,7 +108,7 @@ describe("useAppUpdate", () => {
     vi.mocked(checkForUpdate).mockRejectedValue(
       new Error("update server unavailable"),
     );
-    const { result } = renderHook(() => useAppUpdate("stable", "gitee"));
+    const { result } = renderHook(() => useAppUpdate());
 
     await act(async () => {
       await result.current.check(true);
@@ -122,7 +121,7 @@ describe("useAppUpdate", () => {
 
   it("keeps background check failures silent", async () => {
     vi.mocked(checkForUpdate).mockRejectedValue(new Error("offline"));
-    const { result } = renderHook(() => useAppUpdate("stable", "gitee"));
+    const { result } = renderHook(() => useAppUpdate());
 
     await act(async () => {
       await result.current.check(false);
@@ -140,7 +139,7 @@ describe("useAppUpdate", () => {
     vi.mocked(shouldShowUpdatePrompt)
       .mockReturnValueOnce(true)
       .mockReturnValue(false);
-    const { result } = renderHook(() => useAppUpdate("stable", "gitee"));
+    const { result } = renderHook(() => useAppUpdate());
 
     await act(async () => {
       await result.current.check(false);
@@ -164,39 +163,20 @@ describe("useAppUpdate", () => {
     expect(result.current.dialogOpen).toBe(true);
   });
 
-  it("asks for an older stable release when rolling back", async () => {
-    const stable = updateInfo("1.3.12");
-    vi.mocked(checkForUpdate).mockResolvedValue(stable);
-    const { result } = renderHook(() => useAppUpdate("stable", "gitee"));
-
-    await act(async () => {
-      await result.current.check(true, true);
-    });
-
-    expect(checkForUpdate).toHaveBeenCalledWith({
-      channel: "stable",
-      source: "gitee",
-      backToStable: true,
-    });
-    expect(result.current.update).toEqual(stable);
-    expect(result.current.dialogOpen).toBe(true);
-  });
-
   it("uses the stable channel and never opens the dialog in a package-manager build", async () => {
     vi.mocked(selfUpdateAllowed).mockResolvedValue(false);
     const found = updateInfo("1.5.0", "github");
     vi.mocked(checkForUpdate).mockResolvedValue(found);
-    const { result } = renderHook(() => useAppUpdate("beta", "github"));
+    const { result } = renderHook(() => useAppUpdate());
 
     await act(async () => {
       await result.current.check(true);
     });
 
-    expect(checkChannel).toHaveBeenCalledWith("beta", false);
+    expect(checkChannel).toHaveBeenCalledWith("stable", false);
     expect(checkForUpdate).toHaveBeenCalledWith({
       channel: "stable",
-      source: "github",
-      backToStable: false,
+      source: "gitee",
     });
     expect(result.current.selfUpdate).toBe(false);
     expect(result.current.update).toEqual(found);
@@ -213,7 +193,7 @@ describe("useAppUpdate", () => {
           finish.push(resolve);
         }),
     );
-    const { result } = renderHook(() => useAppUpdate("stable", "gitee"));
+    const { result } = renderHook(() => useAppUpdate());
 
     let first!: Promise<UpdateCheckResult>;
     act(() => {
@@ -248,7 +228,7 @@ describe("useAppUpdate", () => {
           finish = resolve;
         }),
     );
-    const { result } = renderHook(() => useAppUpdate("stable", "gitee"));
+    const { result } = renderHook(() => useAppUpdate());
 
     let first!: Promise<UpdateCheckResult>;
     act(() => {
@@ -264,40 +244,12 @@ describe("useAppUpdate", () => {
     });
   });
 
-  it("ignores an old response after the source changes", async () => {
-    let finish!: (value: UpdateInfo | null) => void;
-    vi.mocked(checkForUpdate).mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    );
-    const { result, rerender } = renderHook(
-      ({ source }: { source: UpdateSource }) => useAppUpdate("stable", source),
-      { initialProps: { source: "gitee" as UpdateSource } },
-    );
-
-    let pending!: Promise<UpdateCheckResult>;
-    act(() => {
-      pending = result.current.check(true);
-    });
-    await waitFor(() => expect(checkForUpdate).toHaveBeenCalledTimes(1));
-    rerender({ source: "github" });
-    await act(async () => {
-      finish(updateInfo("1.6.0"));
-      await pending;
-    });
-    expect(result.current.update).toBeNull();
-    expect(result.current.dialogOpen).toBe(false);
-    expect(result.current.checkState).toBe("idle");
-  });
-
   it("does not pop an automatic dialog over another modal", async () => {
     const modal = document.createElement("div");
     modal.setAttribute("aria-modal", "true");
     document.body.append(modal);
     vi.mocked(checkForUpdate).mockResolvedValue(updateInfo("1.6.0"));
-    const { result } = renderHook(() => useAppUpdate("stable", "gitee"));
+    const { result } = renderHook(() => useAppUpdate());
 
     await act(async () => {
       await result.current.check(false);

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { LANGS, resolveStrings } from "../i18n/strings";
-import { WRITING_CONVENTIONS } from "../platform/ipc";
 import {
   CONVENTION_PROFILES,
   conventionsLanguageName,
@@ -18,12 +17,11 @@ describe("writing conventions", () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it("offers exactly the profiles Rust accepts (rules::profile)", () => {
-    const ours = CONVENTION_PROFILES.flatMap((g) => g.profiles).sort();
-    const rust = Object.values(WRITING_CONVENTIONS)
-      .flatMap((l) => l.profiles)
-      .sort();
-    expect(ours).toEqual(rust);
+  it("gives every language Automatic's profile, null when it has none", () => {
+    for (const group of CONVENTION_PROFILES) {
+      if (group.automatic === null) continue;
+      expect(group.profiles).toContain(group.automatic);
+    }
   });
 
   it("names each profile by region and variant", () => {

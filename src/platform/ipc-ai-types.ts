@@ -21,9 +21,6 @@ import type {
  * renamed here; requests keep their own narrower types where they have one.
  */
 
-/** A document language as the rules engine names it (Rust's `Lang`). */
-export type Lang = "en" | "zh-Hans" | "zh-Hant" | "ja" | "ko" | "es" | "fr" | "de" | "ru" | "pt";
-
 /// The error ai_agent_message rejects with when stop() won the race. Not a
 /// real failure, so callers treat it apart from other errors.
 export const AI_CANCELLED = "cancelled";
@@ -81,71 +78,3 @@ export type LibraryUse = LibraryUseAnswer;
 
 /** What shapes Moxie AI for one document. */
 export type AgentWorkspaceInfo = AgentWorkspace_Serialize;
-
-// Writing conventions
-
-/** The settings.json key of the writing conventions default. Unread here,
- *  but a Rust test checks it against the backend's key.
- *  @public */
-export const WRITING_CONVENTIONS_KEY = "writingConventions";
-/** Its default value, and the per-language value meaning "no choice";
- *  checked by the same test.
- *  @public */
-export const WRITING_CONVENTIONS_AUTOMATIC = "automatic";
-
-/**
- * The profiles each language offers, the first being Automatic's (null: no
- * national norm). A Rust test keeps this in step with the backend's list.
- */
-export const WRITING_CONVENTIONS: Record<
-  Lang,
-  { automatic: string | null; profiles: string[] }
-> = {
-  "zh-Hans": {
-    automatic: "zh-Hans-CN",
-    profiles: [
-      "zh-Hans-CN",
-      "zh-Hans-CN/tech",
-      "zh-Hans-CN/gongwen",
-      "zh-Hans-CN/academic",
-      "zh-Hans-CN/fiction",
-      "zh-Hans-CN/newmedia",
-      "zh-Hant-CN",
-    ],
-  },
-  "zh-Hant": {
-    automatic: "zh-Hant-TW",
-    profiles: ["zh-Hant-TW", "zh-Hant-TW/gongwen", "zh-Hant-HK"],
-  },
-  en: {
-    automatic: null,
-    profiles: [
-      "en-US/general",
-      "en-US/news",
-      "en-US/tech-google",
-      "en-US/tech-microsoft",
-      "en-US/apa",
-      "en-US/mla",
-      "en-GB/govuk",
-      "en-GB/oxford",
-      "en-US/army",
-      "en-AU",
-    ],
-  },
-  ja: {
-    automatic: "ja/jtf",
-    profiles: ["ja/jtf", "ja/koyobun", "ja/fiction", "ja/tech"],
-  },
-  ko: { automatic: "ko", profiles: ["ko", "ko/official"] },
-  es: { automatic: null, profiles: ["es-ES", "es-419", "es/eu"] },
-  fr: { automatic: null, profiles: ["fr-FR", "fr-CA", "fr-CH", "fr/eu"] },
-  de: {
-    automatic: null,
-    profiles: ["de-DE", "de-DE/din5008", "de-AT", "de-CH", "de/eu"],
-  },
-  ru: { automatic: "ru", profiles: ["ru", "ru/gost"] },
-  pt: {
-    automatic: "pt-BR",
-    profiles: ["pt-BR", "pt-BR/official", "pt-PT", "pt/eu"],
-  },
-};

@@ -6,9 +6,7 @@ import {
   dismissUpdatePrompt,
   shouldShowUpdatePrompt,
   type UpdateInfo,
-  type UpdateSource,
 } from "../platform/updater";
-import type { UpdateChannel } from "../platform/update-channel";
 import { currentStrings } from "../i18n/current";
 import { explainError } from "../utils/error-explain";
 
@@ -41,14 +39,11 @@ function canAutoPrompt(): boolean {
 
 /**
  * The window's updater state. Gitee is the default source and GitHub is the
- * automatic fallback; the selected channel is stable or beta. Automatic checks
- * are silent and only open the dialog when the user has not dismissed that
- * version today.
+ * automatic fallback; checks ask the stable channel (the setting that chose
+ * otherwise left with the update UI). Automatic checks are silent and only
+ * open the dialog when the user has not dismissed that version today.
  */
-export function useAppUpdate(
-  channel: UpdateChannel = "stable",
-  source: UpdateSource = "gitee",
-) {
+export function useAppUpdate() {
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -59,10 +54,7 @@ export function useAppUpdate(
   const manualInFlight = useRef(false);
 
   const check = useCallback(
-    async (
-      manual = false,
-      backToStable = false,
-    ): Promise<UpdateCheckResult> => {
+    async (manual = false): Promise<UpdateCheckResult> => {
       if (!canAutoUpdate) return { status: "skipped" };
       if (manual && manualInFlight.current) return { status: "busy" };
       if (!manual && manualInFlight.current) return { status: "busy" };
@@ -80,9 +72,8 @@ export function useAppUpdate(
           return { status: "skipped" };
         setSelfUpdate(allowed);
         const found = await checkForUpdate({
-          channel: checkChannel(channel, allowed),
-          source,
-          backToStable,
+          channel: checkChannel("stable", allowed),
+          source: "gitee",
         });
         if (generation !== requestGeneration.current)
           return { status: "skipped" };
@@ -97,9 +88,7 @@ export function useAppUpdate(
         if (
           allowed &&
           (manual ||
-            (backToStable
-              ? true
-              : shouldShowUpdatePrompt(found.latestVersion) && canAutoPrompt()))
+            (shouldShowUpdatePrompt(found.latestVersion) && canAutoPrompt()))
         )
           setDialogOpen(true);
         return { status: "found", update: found };
@@ -116,7 +105,7 @@ export function useAppUpdate(
         if (generation === requestGeneration.current) setChecking(false);
       }
     },
-    [channel, source],
+    [],
   );
   const checkRef = useRef(check);
   checkRef.current = check;
@@ -140,7 +129,7 @@ export function useAppUpdate(
       window.clearTimeout(first);
       window.clearInterval(timer);
     };
-  }, [channel, source]);
+  }, []);
 
   function openDialog() {
     if (update) setDialogOpen(true);

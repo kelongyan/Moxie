@@ -36,8 +36,8 @@ export default defineConfig({
   plugins: [react(), katexWoff2Only(), servedAsIndex()],
   css: { postcss: { plugins: [colorMixFallback()] } },
   base: "/playground/",
-  // The platform modules' browser stand-ins.
-  define: { "import.meta.env.TEXTUS_BROWSER": "true" },
+  // The platform modules' browser stand-ins (platform/runtime.ts reads it).
+  define: { "import.meta.env.MOXIE_BROWSER": "true" },
   // public/ holds the app's files.
   publicDir: false,
   clearScreen: false,

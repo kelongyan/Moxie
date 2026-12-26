@@ -31,20 +31,19 @@ fn every_offered_profile_parses_to_its_language() {
     assert!(!Profile::parse("zh-Hant-TW").unwrap().mainland());
 }
 
+/// The picker's table, one entry per language. The UI's copy is
+/// `src/settings/writing-conventions.ts`; this test keeps the two in step.
 #[test]
-fn the_frontend_list_mirrors_this_one() {
-    let ipc = include_str!("../../../../../src/platform/ipc-ai-types.ts");
-    let start = ipc.find("export const WRITING_CONVENTIONS:").unwrap();
-    let block = &ipc[start..start + ipc[start..].find("\n};").unwrap()];
+fn the_frontends_table_mirrors_this_one() {
+    let ui = include_str!("../../../../../src/settings/writing-conventions.ts");
+    assert!(ui.contains(&format!("export const AUTOMATIC_CONVENTIONS = \"{AUTOMATIC}\";")));
     for (lang, auto, profiles) in LANGUAGE_PROFILES {
-        let key = format!("\"{}\"", lang.code());
-        let bare = format!("\n  {}:", lang.code());
-        let at = block
-            .find(&format!("{key}:"))
-            .or_else(|| block.find(&bare))
-            .unwrap_or_else(|| panic!("{} missing in platform/ipc-ai-types.ts", lang.code()));
-        let entry = &block[at..];
-        let entry = &entry[..entry.find("},").map_or(entry.len(), |e| e + 2)];
+        let key = format!("language: \"{}\"", lang.code());
+        let at = ui
+            .find(&key)
+            .unwrap_or_else(|| panic!("{} missing in settings/writing-conventions.ts", lang.code()));
+        let entry = &ui[at..];
+        let entry = &entry[..entry.find("},\n").map_or(entry.len(), |e| e + 3)];
         match auto {
             Some(a) => assert!(entry.contains(&format!("automatic: \"{a}\"")), "{entry}"),
             None => assert!(entry.contains("automatic: null"), "{entry}"),
@@ -54,8 +53,6 @@ fn the_frontend_list_mirrors_this_one() {
         let listed: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
         assert_eq!(listed, *profiles, "{}", lang.code());
     }
-    assert!(ipc.contains(&format!("WRITING_CONVENTIONS_KEY = \"{SETTING_KEY}\"")));
-    assert!(ipc.contains(&format!("WRITING_CONVENTIONS_AUTOMATIC = \"{AUTOMATIC}\"")));
 }
 
 #[test]

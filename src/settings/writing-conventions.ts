@@ -8,10 +8,20 @@ import { localeOf, type Lang, type Strings } from "../i18n/strings";
 
 export const AUTOMATIC_CONVENTIONS = "automatic";
 
-/** The profiles, by document language, in the order the picker lists them. */
-export const CONVENTION_PROFILES: { language: string; profiles: string[] }[] = [
+/**
+ * The profiles, by document language, in the order the picker lists them.
+ * Kept in step with the backend's LANGUAGE_PROFILES (a Rust test checks
+ * this file): the same profiles, the same order, and the profile
+ * Automatic falls back to per language.
+ */
+export const CONVENTION_PROFILES: {
+  language: string;
+  automatic: string | null;
+  profiles: string[];
+}[] = [
   {
     language: "zh-Hans",
+    automatic: "zh-Hans-CN",
     profiles: [
       "zh-Hans-CN",
       "zh-Hans-CN/tech",
@@ -19,14 +29,17 @@ export const CONVENTION_PROFILES: { language: string; profiles: string[] }[] = [
       "zh-Hans-CN/academic",
       "zh-Hans-CN/fiction",
       "zh-Hans-CN/newmedia",
+      "zh-Hant-CN",
     ],
   },
   {
     language: "zh-Hant",
-    profiles: ["zh-Hant-TW", "zh-Hant-TW/gongwen", "zh-Hant-HK", "zh-Hant-CN"],
+    automatic: "zh-Hant-TW",
+    profiles: ["zh-Hant-TW", "zh-Hant-TW/gongwen", "zh-Hant-HK"],
   },
   {
     language: "en",
+    automatic: null,
     profiles: [
       "en-US/general",
       "en-US/news",
@@ -34,25 +47,35 @@ export const CONVENTION_PROFILES: { language: string; profiles: string[] }[] = [
       "en-US/tech-microsoft",
       "en-US/apa",
       "en-US/mla",
-      "en-US/army",
       "en-GB/govuk",
       "en-GB/oxford",
+      "en-US/army",
       "en-AU",
     ],
   },
   {
     language: "ja",
+    automatic: "ja/jtf",
     profiles: ["ja/jtf", "ja/koyobun", "ja/fiction", "ja/tech"],
   },
-  { language: "ko", profiles: ["ko", "ko/official"] },
-  { language: "es", profiles: ["es-ES", "es-419", "es/eu"] },
-  { language: "fr", profiles: ["fr-FR", "fr-CA", "fr-CH", "fr/eu"] },
+  { language: "ko", automatic: "ko", profiles: ["ko", "ko/official"] },
+  { language: "es", automatic: null, profiles: ["es-ES", "es-419", "es/eu"] },
+  {
+    language: "fr",
+    automatic: null,
+    profiles: ["fr-FR", "fr-CA", "fr-CH", "fr/eu"],
+  },
   {
     language: "de",
+    automatic: null,
     profiles: ["de-DE", "de-DE/din5008", "de-AT", "de-CH", "de/eu"],
   },
-  { language: "ru", profiles: ["ru", "ru/gost"] },
-  { language: "pt", profiles: ["pt-BR", "pt-BR/official", "pt-PT", "pt/eu"] },
+  { language: "ru", automatic: "ru", profiles: ["ru", "ru/gost"] },
+  {
+    language: "pt",
+    automatic: "pt-BR",
+    profiles: ["pt-BR", "pt-BR/official", "pt-PT", "pt/eu"],
+  },
 ];
 
 const ALL_PROFILES = new Set(CONVENTION_PROFILES.flatMap((g) => g.profiles));

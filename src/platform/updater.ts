@@ -1,4 +1,4 @@
-import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { appVersion } from "./app-info";
 import {
   checkRelease,
@@ -8,11 +8,6 @@ import {
   type UpdateSource,
 } from "./update-feed";
 import type { UpdateChannel } from "./update-channel";
-
-const RELEASE_APIS: Record<UpdateSource, string> = {
-  gitee: "https://gitee.com/api/v5/repos/yankelong/Moxie/releases?per_page=100",
-  github: "https://api.github.com/repos/kelongyan/Moxie/releases?per_page=100",
-};
 
 export type DownloadEvent =
   | { phase: "connecting" }
@@ -35,25 +30,13 @@ function sourceOrder(source: UpdateSource): UpdateSource[] {
 }
 
 async function fetchReleaseList(source: UpdateSource): Promise<unknown> {
-  if (isTauri()) {
-    const text = await invoke<string>("fetch_update_releases", { source });
-    return JSON.parse(text);
-  }
-  const response = await fetch(RELEASE_APIS[source], {
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error(`更新请求失败（HTTP ${response.status}）`);
-  return response.json();
+  const text = await invoke<string>("fetch_update_releases", { source });
+  return JSON.parse(text);
 }
 
 async function fetchSidecar(url: string): Promise<string> {
   if (!isSafeReleaseUrl(url)) throw new Error("校验文件地址不合法");
-  if (isTauri()) return invoke<string>("fetch_update_text", { url });
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok)
-    throw new Error(`校验文件请求失败（HTTP ${response.status}）`);
-  return response.text();
+  return invoke<string>("fetch_update_text", { url });
 }
 
 async function sha256Of(info: UpdateInfo): Promise<string | null> {
@@ -125,18 +108,6 @@ export async function checkForUpdate({
   return null;
 }
 
-function waitForMockProgress(signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const finish = () => {
-      window.clearTimeout(timer);
-      signal.removeEventListener("abort", finish);
-      resolve();
-    };
-    const timer = window.setTimeout(finish, 150);
-    signal.addEventListener("abort", finish, { once: true });
-  });
-}
-
 export async function downloadUpdate(
   url: string,
   expectedSha256: string,
@@ -148,31 +119,6 @@ export async function downloadUpdate(
   if (!/^[0-9a-f]{64}$/.test(hash))
     throw new Error("发布缺少有效的 SHA-256 校验值，已拒绝下载");
   if (signal.aborted) return { status: "cancelled" };
-  if (!isTauri()) {
-    const totalBytes = 9 * 1024 * 1024;
-    onProgress({ phase: "connecting" });
-    await waitForMockProgress(signal);
-    if (signal.aborted) return { status: "cancelled" };
-    for (let step = 1; step <= 20; step += 1) {
-      await waitForMockProgress(signal);
-      if (signal.aborted) return { status: "cancelled" };
-      onProgress({
-        phase: "downloading",
-        downloadedBytes: (totalBytes * step) / 20,
-        totalBytes,
-        speedBps: 2.8 * 1024 * 1024,
-      });
-    }
-    onProgress({ phase: "verifying" });
-    await waitForMockProgress(signal);
-    return signal.aborted
-      ? { status: "cancelled" }
-      : {
-          status: "ready",
-          installerPath: "C:\\MockPath\\Moxie_update_setup.exe",
-          verified: true,
-        };
-  }
   const requestId = ++nextDownloadRequestId;
   const channel = new Channel<DownloadEvent>();
   let registered = false;
@@ -208,15 +154,10 @@ export async function downloadUpdate(
 export async function launchInstallerAndExit(
   installerPath: string,
 ): Promise<void> {
-  if (!isTauri()) {
-    await new Promise((resolve) => window.setTimeout(resolve, 400));
-    return;
-  }
   await invoke("launch_installer_and_exit", { installerPath });
 }
 
 export async function prepareUpdateForInstall(): Promise<void> {
-  if (!isTauri()) return;
   await invoke("prepare_update_for_install");
 }
 
@@ -224,14 +165,12 @@ export async function acknowledgeUpdatePrepare(
   id: number,
   ok: boolean,
 ): Promise<void> {
-  if (!isTauri()) return;
   await invoke("ack_update_prepare", { id, ok });
 }
 
 export async function openUpdateDownloadPage(url: string): Promise<void> {
   if (!isSafeReleaseUrl(url)) throw new Error("下载地址不合法");
-  if (isTauri()) await invoke("open_web_link", { url });
-  else window.open(url, "_blank", "noopener,noreferrer");
+  await invoke("open_web_link", { url });
 }
 
 export type { UpdateInfo, UpdateSource } from "./update-feed";
