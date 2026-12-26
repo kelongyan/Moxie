@@ -31,11 +31,11 @@ while the finished binaries stay in each worktree's `src-tauri/target`, where
 in your shell's profile:
 
 ```sh
-export CARGO_BUILD_BUILD_DIR="$HOME/.cache/textus-cargo"   # macOS, Linux
+export CARGO_BUILD_BUILD_DIR="$HOME/.cache/moxie-cargo"   # macOS, Linux
 ```
 
 ```powershell
-setx CARGO_BUILD_BUILD_DIR "$env:LOCALAPPDATA\textus-cargo"  # Windows
+setx CARGO_BUILD_BUILD_DIR "$env:LOCALAPPDATA\moxie-cargo"  # Windows
 ```
 
 Measured as above: the first `cargo build` in a second worktree took 12 s

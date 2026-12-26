@@ -161,7 +161,7 @@ pub async fn export_via_pandoc(
     .map_err(|e| e.to_string())?
 }
 
-/// Where `textus export` saves, and whether the export has taken it.
+/// Where `moxie export` saves, and whether the export has taken it.
 static CLI_EXPORT_TARGET: std::sync::Mutex<Option<(String, bool)>> = std::sync::Mutex::new(None);
 
 #[cfg(desktop)]
@@ -178,7 +178,7 @@ pub(crate) fn cli_export_taken() -> bool {
         .is_some_and(|(_, taken)| *taken)
 }
 
-/// The target of a `textus export` waiting for its save dialog, taken once.
+/// The target of a `moxie export` waiting for its save dialog, taken once.
 fn take_cli_export_target() -> Option<String> {
     let mut target = CLI_EXPORT_TARGET.lock().unwrap_or_else(|e| e.into_inner());
     match target.as_mut() {
@@ -231,7 +231,7 @@ pub async fn open_pandoc_install_page(app: tauri::AppHandle) -> Result<(), Strin
 #[cfg_attr(test, specta::specta)]
 pub async fn reveal_in_dir(app: tauri::AppHandle, path: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
-    // `textus export` prints where it saved; no file manager window.
+    // `moxie export` prints where it saved; no file manager window.
     let from_terminal = CLI_EXPORT_TARGET
         .lock()
         .unwrap_or_else(|e| e.into_inner())

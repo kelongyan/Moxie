@@ -22,7 +22,7 @@ export function addEmojiCompletion(heading: () => string): void {
   if (added) return;
   added = true;
   addCompletionSource({
-    id: "textus.emoji",
+    id: "moxie.emoji",
     owner: "core",
     where: "text",
     // Left out when another source matches from the same place.

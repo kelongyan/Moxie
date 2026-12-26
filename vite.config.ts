@@ -12,7 +12,7 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(async () => ({
   plugins: [react(), katexWoff2Only(), startupBudget()],
   css: { postcss: { plugins: [chromeScale(), colorMixFallback()] } },
-  // The oldest engines Textus runs in. Newer syntax is lowered; APIs and
+  // The oldest engines Moxie runs in. Newer syntax is lowered; APIs and
   // CSS aren't.
   build: { target: ["chrome105", "safari16"] },
   // Mermaid's own KaTeX copy would add 260 KB; it uses only renderToString,

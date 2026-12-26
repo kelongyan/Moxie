@@ -12,8 +12,8 @@ Moxie is a Markdown editor for macOS, Windows, Linux, iPhone and iPad,
 built with Tauri 2: a React + TypeScript frontend in `src/` (the editor is
 Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
 `src-tauri/`. It is a fork of
-[Textus](https://github.com/CatVinci-Studio/Textus); where a name is still
-`textus` in the code, it is upstream's, kept for compatibility.
+[Textus](https://github.com/CatVinci-Studio/Textus). A few internal names (the iOS file-access plugin crate, the Linux
+desktop id) keep upstream's `textus` for compatibility.
 
 | Need                                                   | Read                                                             |
 | ------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -84,7 +84,8 @@ Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
 
 - Never commit or print secrets: anything named `*.local`, API keys, tokens,
   `AuthKey_*.p8`, signing keys.
-- Never run an installed Moxie (`/usr/bin/textus`, `/Applications/Moxie.app`)
+- Never run an installed Moxie (`/Applications/Moxie.app`, the installed
+  `Moxie.exe`)
   for testing, and never point a test build at a real user's data. Run
   `npm run tauri dev` with throwaway data folders (on Linux set
   `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` and `XDG_STATE_HOME`

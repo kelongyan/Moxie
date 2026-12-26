@@ -1,5 +1,5 @@
 //! Whether an address is on the public internet: the one check for every URL a
-//! model or a service hands Textus to fetch. Strict: only global unicast
+//! model or a service hands Moxie to fetch. Strict: only global unicast
 //! passes, whatever form the address is written in.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};

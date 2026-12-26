@@ -11,27 +11,27 @@ Where a surface sits, when it comes and goes and what it may hold is the
 surfaces table in [design-language.md](../design/design-language.md) (5.5).
 The pieces:
 
-| Need                                       | Use                                                                                                                  |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| A button that is only an icon              | `ui/IconButton.tsx` (named, with the app's Tooltip)                                                                  |
-| A menu at the pointer, or under a button   | `ui/ContextMenu.tsx`; `ui/useMenuButton.tsx` hangs it from a button (end-aligned, with a heading)                    |
-| A box that floats over the page            | the `.floating-surface` class; layers from the `--z-*` tokens (`ui/motion.css`)                                      |
-| Closing it on a press outside or Escape    | `utils/hooks/useCloseOnOutsideClick.ts` (input methods spared; `inside` for a badge or the opener)                   |
-| Placing it next to what opened it          | `ui/placement.ts` (`clampLeft`, `opensBelow`), or `useViewportClamp` for a point                                     |
-| A dialog                                   | `ui/app-dialog.tsx` (`showMessage`, `showConfirm`, `showPrompt`); a dialog of your own takes the `.close-prompt` box |
-| A list to pick from                        | `showQuickPick` (`ui/quick-pick.tsx`)                                                                                |
+| Need                                      | Use                                                                                                                  |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| A button that is only an icon             | `ui/IconButton.tsx` (named, with the app's Tooltip)                                                                  |
+| A menu at the pointer, or under a button  | `ui/ContextMenu.tsx`; `ui/useMenuButton.tsx` hangs it from a button (end-aligned, with a heading)                    |
+| A box that floats over the page           | the `.floating-surface` class; layers from the `--z-*` tokens (`ui/motion.css`)                                      |
+| Closing it on a press outside or Escape   | `utils/hooks/useCloseOnOutsideClick.ts` (input methods spared; `inside` for a badge or the opener)                   |
+| Placing it next to what opened it         | `ui/placement.ts` (`clampLeft`, `opensBelow`), or `useViewportClamp` for a point                                     |
+| A dialog                                  | `ui/app-dialog.tsx` (`showMessage`, `showConfirm`, `showPrompt`); a dialog of your own takes the `.close-prompt` box |
+| A list to pick from                       | `showQuickPick` (`ui/quick-pick.tsx`)                                                                                |
 | A note that goes by itself                | `showNotice` (`ui/notices.tsx`)                                                                                      |
-| A card to act on, bottom right             | `ui/CornerToast.tsx` in a `CornerStack`                                                                              |
-| A phone's sheet                            | `ui/Sheet.tsx` (`ActionSheet` and `BottomCard` are its bodies)                                                       |
-| A select, a switch, a settings row         | `ui/Select.tsx`; `settings/sections/controls.tsx`                                                                    |
-| A panel's top row                          | `ui/PanelHeader.tsx`                                                                                                 |
-| A "?" that explains                        | `ui/InfoTip.tsx`                                                                                                     |
-| A handle that resizes a panel              | `ui/ResizeHandle.tsx`                                                                                                |
-| Dragging to reorder or move                | `ui/pointer-drag.ts` (`trackDrag`, `reorderDrag`, `SLIDE`) - pointer events, never HTML drag and drop                |
-| A file's icon                              | `ui/file-icons.tsx` (`fileIconFor`)                                                                                  |
-| A Mac-style rubber band past a scroll end  | `ui/elastic-overscroll.ts`                                                                                           |
-| A long press on touch                      | `utils/hooks/useLongPress.ts`                                                                                        |
-| Telling a screen reader                    | `announce` (`ui/announce.ts`)                                                                                        |
+| A card to act on, bottom right            | `ui/CornerToast.tsx` in a `CornerStack`                                                                              |
+| A phone's sheet                           | `ui/Sheet.tsx` (`ActionSheet` and `BottomCard` are its bodies)                                                       |
+| A select, a switch, a settings row        | `ui/Select.tsx`; `settings/sections/controls.tsx`                                                                    |
+| A panel's top row                         | `ui/PanelHeader.tsx`                                                                                                 |
+| A "?" that explains                       | `ui/InfoTip.tsx`                                                                                                     |
+| A handle that resizes a panel             | `ui/ResizeHandle.tsx`                                                                                                |
+| Dragging to reorder or move               | `ui/pointer-drag.ts` (`trackDrag`, `reorderDrag`, `SLIDE`) - pointer events, never HTML drag and drop                |
+| A file's icon                             | `ui/file-icons.tsx` (`fileIconFor`)                                                                                  |
+| A Mac-style rubber band past a scroll end | `ui/elastic-overscroll.ts`                                                                                           |
+| A long press on touch                     | `utils/hooks/useLongPress.ts`                                                                                        |
+| Telling a screen reader                   | `announce` (`ui/announce.ts`)                                                                                        |
 
 ## Loading and platforms
 

@@ -2,8 +2,8 @@
 Type=Application
 Name=Moxie
 Comment=AI-native WYSIWYG Markdown editor
-Exec=textus %F
-Icon=textus
+Exec=moxie %F
+Icon=moxie
 StartupWMClass=moxie
 Terminal=false
 Categories=Utility;TextEditor;

@@ -2,48 +2,27 @@
 
 [English](ROADMAP.md)
 
-这里写的是我们正在做的事，和接下来想做的事。没有写日期是故意的：我们是个小团队，宁愿等东西做好了再发，也不想赶着日期交差。
+这里记录 Moxie 正在做的事，和之后可能做的方向。不写日期是故意的：这是一个单人维护的 Windows 分支，东西做好了再发。
 
-每一项都有一个带 [`roadmap`](https://github.com/CatVinci-Studio/Textus/labels/roadmap) 标签的 issue。哪一项对你特别重要，就去那里说一声，真的会影响我们先做哪个。
+## Moxie 是什么
 
-## 正在做的
-
-**上架 App Store。** iPhone 和 iPad 版已经在 TestFlight 里测试了一段时间，马上就要提交审核。
-[#87](https://github.com/CatVinci-Studio/Textus/issues/87)
-
-## 下一个版本（1.2.0）
-
-Textus AI 能做的更多，编辑器更顺手，也修了很多问题。现在正在 beta 通道发候选版（rc）。这是最后一个用 rc 的版本：从 1.3 开始，新版本先以 beta 发布试用。
-
-- **在侧边栏打开整个文件夹**，并用 `Ctrl/⌘ + Shift + O` 搜索里面的文件名。[#152](https://github.com/CatVinci-Studio/Textus/issues/152)、[#79](https://github.com/CatVinci-Studio/Textus/issues/79)
-- **保存时只改你编辑过的地方。** 没动过的段落按原样写回，和 Git 一起用时改动一目了然。双链（`[[笔记]]`、`[[笔记#标题]]`）可以点开，双链和 `#标签` 都原样保存。[#234](https://github.com/CatVinci-Studio/Textus/pull/234)
-- **写作改动边生成边一处一处出现。** 每一句改动直接出现在原来的位置，边注卡片同时出现，修订条上的处数跟着增加。[#243](https://github.com/CatVinci-Studio/Textus/pull/243)
-- **Textus AI 画的图边写边画出来**，采纳前就能看到。[#254](https://github.com/CatVinci-Studio/Textus/pull/254)
-- **Textus AI 能读更多项目文件夹里的东西**：长文件分段读，Word、PDF、幻灯片和表格，模型能看图时还能看图片；能按文件名找文件，跳过 `.gitignore` 里写的文件。
-- **Textus AI 联网搜索**，所有 AI 服务都能用，来源编号列出、可以查证，也可以变成脚注。
-- **深度思考按钮**，和联网搜索按钮并排。
-- **Textus AI 生成图片**，像其他提议一样由你确认，支持国内外主流的图片服务。[#194](https://github.com/CatVinci-Studio/Textus/issues/194)
-- **Textus AI 从你拒绝的修订里学习**，你一再拒绝的修改，它会提议记下来。
-- **豆包（火山引擎）** 成为内置的 AI 服务。
-- **长文档**打开、滚动、打字都流畅。
-- **动画更流畅**：动画、滚动和面板在各个平台上都不卡顿。
-- **无障碍**：支持读屏软件、完全用键盘操作和高对比度。
-- **在后台保持运行**（需要手动打开），在通知区域、系统托盘或菜单栏显示图标。[#244](https://github.com/CatVinci-Studio/Textus/pull/244)
-- **跳到其他文件里的标题**（[#233](https://github.com/CatVinci-Studio/Textus/pull/233)），重新打开文档时回到上次的位置（[#218](https://github.com/CatVinci-Studio/Textus/issues/218)）。
-- **更多快捷键**、**界面文字大小**、代码块的**复制**按钮和行号、颜色代码前的**色块**，以及可选的**图表引擎**（Mermaid，或更快的 Pele）。[#214](https://github.com/CatVinci-Studio/Textus/issues/214)、[#150](https://github.com/CatVinci-Studio/Textus/issues/150)、[#146](https://github.com/CatVinci-Studio/Textus/issues/146)、[#242](https://github.com/CatVinci-Studio/Textus/pull/242)
-- **侧边栏的文件树变成一个小文件管理器**：新建文档和文件夹、拖动移动、按名称或修改时间排序；窗口栏开头也多了一个侧边栏按钮。
-- **用 ChatGPT 订阅画图**，使用订阅自带的画图额度（实验性），图片服务默认跟随聊天服务；**文字和图片一起生成**，图片生成好之前先显示一个流动的占位框；还能**修改文档里已有的图片**。
-- **导入的主题能覆盖整个窗口**：界面上的每种颜色都来自 Typora 风格主题可以设置的变量。
-
-新功能只在 1.2 这样的小版本里加入，修复版（1.2.x）只修问题。1.2.0 发布后，它的修复以 1.2.x 发出，1.3.0 同时在另一条线上开发，两条线怎么配合见 [docs/dev/releasing.md](docs/dev/releasing.md#release-steps)。
+Moxie 是 CatVinci Studio 的 [Textus](https://github.com/CatVinci-Studio/Textus) 的分支，只维护 Windows 平台：一个 NSIS 安装包，更新时优先走 Gitee，GitHub 兜底。AI 功能、写作规则引擎和下面提到的性能工作都是这个分支自己的。
 
 ## 最近完成
 
-- **Textus 1.1.0**：Textus AI 的两种模式：写作、审阅（修订后来并入写作，[#179](https://github.com/CatVinci-Studio/Textus/pull/179)），会记住你要求的 Textus AI（[#180](https://github.com/CatVinci-Studio/Textus/pull/180)），在对话里做主题，全新的新手教程（[#90](https://github.com/CatVinci-Studio/Textus/issues/90)），Windows 和 Linux 的原生 ARM64 安装包，设为默认 Markdown 编辑器（[#183](https://github.com/CatVinci-Studio/Textus/issues/183)），文档里支持更多 HTML，测试版通道，自动保存（[#133](https://github.com/CatVinci-Studio/Textus/issues/133)），在 App 里使用主题分享平台（[#89](https://github.com/CatVinci-Studio/Textus/issues/89)），`![[image.png]]` 形式的图片嵌入（[#135](https://github.com/CatVinci-Studio/Textus/issues/135)），以及自选图片文件夹或图床（[#147](https://github.com/CatVinci-Studio/Textus/issues/147)）。
-- **Textus 1.1.1**：修订的高亮更柔和；加载不了的图片显示一张说明卡片；图片右键可以**在文件夹中显示**；图片宽度改用其他应用也认的写法；修好了输入的链接和图片（[#189](https://github.com/CatVinci-Studio/Textus/issues/189)）、打字机模式下的点击（[#217](https://github.com/CatVinci-Studio/Textus/issues/217)）和最近打开（[#201](https://github.com/CatVinci-Studio/Textus/issues/201)）。
-- **Playground 已上线**：[textus.md/playground](https://textus.md/playground/)，不用安装就能在浏览器里试试编辑器。[#88](https://github.com/CatVinci-Studio/Textus/issues/88)
-- **主题分享已开放**：在置顶的 issue 里发一条评论，我们看过之后，你的主题就会出现在 [textus.md/themes](https://textus.md/themes/) 上，大家都能免费下载。[#89](https://github.com/CatVinci-Studio/Textus/issues/89)
+- **性能专项**：查找与全部替换、批量编辑、保存往返、启动预热、编辑器内存与长文档光标，均按[性能计划](docs/plans/performance-audit-and-roadmap.zh.md)里的 SLO 实测过。
+- **仅 Windows 的发布流程**：更新器优先读 Gitee，失败回落 GitHub，每个安装包按 SHA-256 sidecar 校验；没有更新源/通道选择，也没有 tag 触发的自动发布（见 [releasing.md](docs/dev/releasing.md)）。
+- **界面打磨**：窗口栏一行容纳标签页，界面只随界面缩放走，内置主题加入了 Primer。
+- **AI 论文代理、十种语言的写作规则、记忆、真实评测框架**：承接自上游并已加固。
+
+## 以后可能做的
+
+都不是承诺；需要出现时再做。
+
+- **更深的 Windows 集成**：按文件记住窗口位置，最近文档跳转列表。
+- **更强的项目工具**：AI 的文件工具能像侧栏一样读目录大纲和反向链接。
+- **主题格式 v2**：带审核清单的共享主题清单格式，替代现在松散的 CSS 导入。
 
 ## 想帮忙？
 
-带 [`good first issue`](https://github.com/CatVinci-Studio/Textus/labels/good%20first%20issue) 标签的 issue 适合上手。如果你有这里没写到的想法，到[许愿池](https://github.com/CatVinci-Studio/Textus/issues/196)许个愿，或者给已有的愿望点个 👍。每一条我们都会看，呼声高的会放进这里。怎么构建 Textus、怎么提 PR，见 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。
+欢迎 fork 和 PR——先读 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [AGENTS.md](AGENTS.md)。issue 提到 [kelongyan/Moxie](https://github.com/kelongyan/Moxie/issues)。

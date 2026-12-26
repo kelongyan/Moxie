@@ -3,7 +3,7 @@
 # (e2e/, a browser against the dev server) can't reach:
 #
 #   1. the .deb carries the binary, icons and a .desktop entry that takes
-#      files (Exec=textus %F) and claims Markdown;
+#      files (Exec=moxie %F) and claims Markdown;
 #   2. the release binary starts and opens the file it is given;
 #   3. a second launch hands its file to the first instance and exits
 #      (tauri-plugin-single-instance, release builds only);
@@ -54,7 +54,7 @@ fi
 [ -x "$binary" ] || fail "no release binary at $binary (run with --build)"
 [ -f "$deb" ] || fail "no package at $deb (run with --build)"
 
-if pgrep -x textus > /dev/null; then
+if pgrep -x moxie > /dev/null; then
   fail "Moxie is already running; quit it first (a second instance would forward to it)"
 fi
 
@@ -73,14 +73,14 @@ data="$work/deb/data"
 [ -x "$data/usr/bin/Moxie" ] && pass "binary in /usr/bin" || fail "no /usr/bin/Moxie in the package"
 desktop="$(find "$data/usr/share/applications" -name '*.desktop' | head -n1)"
 [ -n "$desktop" ] || fail "no .desktop entry in the package"
-grep -qx 'Exec=textus %F' "$desktop" && pass ".desktop Exec takes files" ||
+grep -qx 'Exec=moxie %F' "$desktop" && pass ".desktop Exec takes files" ||
   fail ".desktop Exec line: $(grep '^Exec=' "$desktop")"
 grep -q '^MimeType=.*text/markdown' "$desktop" && pass ".desktop claims text/markdown" ||
   fail ".desktop has no Markdown MimeType"
 grep -qx 'StartupWMClass=moxie' "$desktop" && pass ".desktop StartupWMClass" ||
   fail ".desktop StartupWMClass missing"
-find "$data/usr/share/icons" -name 'textus.png' | grep -q . && pass "icons installed" ||
-  fail "no textus.png icons in the package"
+find "$data/usr/share/icons" -name 'moxie.png' | grep -q . && pass "icons installed" ||
+  fail "no moxie.png icons in the package"
 
 export XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache"
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"

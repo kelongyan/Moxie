@@ -5,11 +5,11 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-/// Set by the installed `textus` script, so the binary knows a terminal
+/// Set by the installed `moxie` script, so the binary knows a terminal
 /// started it rather than the system.
 pub const SCRIPT_ENV: &str = "MOXIE_CLI";
 
-/// The .app holding this binary (…/Moxie.app/Contents/MacOS/textus).
+/// The .app holding this binary (…/Moxie.app/Contents/MacOS/moxie).
 #[cfg(target_os = "macos")]
 fn bundle() -> Option<std::path::PathBuf> {
     let exe = std::env::current_exe().ok()?;

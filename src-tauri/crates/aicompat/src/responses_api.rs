@@ -219,9 +219,9 @@ pub async fn read_streamed_response(
     // the pipeline keys on - the mapping arrives on output_item.added.
     let mut call_ids: HashMap<String, String> = HashMap::new();
 
-    // TEXTUS_SSE_TRACE=1: each event's type, item and time, on stderr.
+    // MOXIE_SSE_TRACE=1: each event's type, item and time, on stderr.
     let trace_started = std::time::Instant::now();
-    let trace = std::env::var("TEXTUS_SSE_TRACE").is_ok_and(|v| v == "1");
+    let trace = std::env::var("MOXIE_SSE_TRACE").is_ok_and(|v| v == "1");
     crate::http::read_sse(res, provider_label, |data| {
         if failure.is_some() {
             return;

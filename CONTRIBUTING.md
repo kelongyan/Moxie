@@ -316,7 +316,6 @@ translations keep the English file's headings, code blocks and links;
 
 ## Stuck?
 
-Ask. Open a draft pull request with what you have, or an issue, or find us
-on [Discord](https://textus.md/discord) (English) or in the QQ and
-WeChat groups listed in the README (Chinese). A half-finished pull request
-with a question is better than a finished one that went the wrong way.
+Ask. Open a draft pull request with what you have, or an issue. A
+half-finished pull request with a question is better than a finished one
+that went the wrong way.

@@ -50,8 +50,8 @@ it("with the setting off, brackets stay as typed", async () => {
 
 it("a typed [text](url) still becomes a link", async () => {
   const t = await open();
-  t.type("[Moxie](https://textus.md) on");
-  expect(t.markdown()).toBe("[Moxie](https://textus.md) on");
+  t.type("[Moxie](https://moxie.md) on");
+  expect(t.markdown()).toBe("[Moxie](https://moxie.md) on");
   expect(linked(t.view.state.doc)).toBe("Moxie");
 });
 
@@ -60,13 +60,13 @@ it("a typed [text](url) still becomes a link", async () => {
 for (const leave of ["Enter", "start of the line", "end of the line"])
   it(`[text](url with its ")" put in becomes a link on leaving it: ${leave}`, async () => {
     const t = await open();
-    t.type("See [Moxie](https://textus.md");
+    t.type("See [Moxie](https://moxie.md");
     expect(linked(t.view.state.doc)).toBe("");
     if (leave === "Enter") t.press("Enter");
     else if (leave === "start of the line") t.caretAt("See");
     else t.select(t.view.state.doc.firstChild!.nodeSize - 1);
     expect(linked(t.view.state.doc)).toBe("Moxie");
-    expect(t.markdown()).toBe("See [Moxie](https://textus.md)");
+    expect(t.markdown()).toBe("See [Moxie](https://moxie.md)");
   });
 
 it("_italic_ becomes italic, saved with underscores; snake_case stays", async () => {

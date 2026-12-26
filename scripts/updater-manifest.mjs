@@ -86,10 +86,12 @@ export function configProblems(readFile) {
     );
 
   const updater = readRequired(readFile, "src/app/useAppUpdate.ts", problems);
-  if (updater && !/source:\s*UpdateSource\s*=\s*"gitee"/.test(updater))
-    problems.push("useAppUpdate.ts: the default update source must be Gitee");
-  if (updater && !/channel:\s*UpdateChannel\s*=\s*"stable"/.test(updater))
-    problems.push("useAppUpdate.ts: the default update channel must be Stable");
+  // The hook checks stable from Gitee in its body now: the parameters that
+  // let a caller vary them left with the update UI.
+  if (updater && !/source:\s*"gitee"/.test(updater))
+    problems.push("useAppUpdate.ts: the update check must come from Gitee");
+  if (updater && !/checkChannel\("stable"/.test(updater))
+    problems.push("useAppUpdate.ts: the update check must ask the stable channel");
 
   const buildScript = readRequired(
     readFile,

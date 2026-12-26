@@ -25,7 +25,7 @@ How the app works:
 | [markdown-roundtrip.md](dev/markdown-roundtrip.md) | What a save writes to a Markdown file: unedited blocks as written, edited ones serialized; the round-trip test |
 | [storage.md](dev/storage.md)                       | Every file the app writes (settings, UI state, histories, drafts), per platform                            |
 | [lifecycle.md](dev/lifecycle.md)                   | Launching, closing and quitting, background mode and its tray, scheduled jobs, updates, what a windowless process costs |
-| [cli.md](dev/cli.md)                               | The `textus` command: how a command line is read, what runs without the app, the app connection             |
+| [cli.md](dev/cli.md)                               | The `moxie` command: how a command line is read, what runs without the app, the app connection             |
 
 Platforms:
 

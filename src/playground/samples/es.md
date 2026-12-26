@@ -42,4 +42,4 @@ flowchart LR
 
 ---
 
-Aquí solo está el editor. La app de escritorio añade Moxie AI para escribir y revisar contigo, carpetas, temas, imágenes y exportación a PDF, Word, HTML y más. [Descarga Moxie](https://textus.md/es/#download), gratis para macOS, Windows y Linux.
+Aquí solo está el editor. La app de escritorio añade Moxie AI para escribir y revisar contigo, carpetas, temas, imágenes y exportación a PDF, Word, HTML y más. [Descarga Moxie](https://moxie.md/es/#download), gratis para macOS, Windows y Linux.

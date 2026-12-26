@@ -110,7 +110,9 @@ export function QuickPickHost({ emptyLabel }: { emptyLabel: string }) {
   }, []);
   const current = pending[0];
   if (!current) return null;
-  return <QuickPick key={current.id} request={current} emptyLabel={emptyLabel} />;
+  return (
+    <QuickPick key={current.id} request={current} emptyLabel={emptyLabel} />
+  );
 }
 
 function QuickPick({
@@ -189,7 +191,12 @@ function QuickPick({
             }
           }}
         />
-        <ul className="quick-pick-list" id="quick-pick-list" role="listbox" ref={listRef}>
+        <ul
+          className="quick-pick-list"
+          id="quick-pick-list"
+          role="listbox"
+          ref={listRef}
+        >
           {shown.length === 0 && (
             <li className="quick-pick-empty">{emptyLabel}</li>
           )}

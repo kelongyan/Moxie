@@ -66,7 +66,7 @@ export default {
 - **The app's and the AI's names come from `names.ts`**, never written out:
   `` `Willkommen bei ${APP_NAME}` ``, `` `Einstellungen > ${AI_NAME}` `` -
   use a template literal wherever `en.ts` does, so a rename happens in
-  one place. (The terminal command `textus` is a file name, not the
+  one place. (The terminal command `moxie` is a file name, not the
   product's name: keep it as it is.)
 - **Count strings are plural forms**, an object with one entry per plural
   category of your language, each saying `{n}`:

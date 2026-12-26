@@ -1,4 +1,4 @@
-//! Every `textus` command, its usage and a line about it: what `textus help`
+//! Every `moxie` command, its usage and a line about it: what `moxie help`
 //! prints, and how each one runs.
 
 /// Where a command runs.
@@ -18,7 +18,7 @@ pub struct Command {
     pub name: &'static str,
     pub usage: &'static str,
     pub summary: &'static str,
-    /// More lines for `textus help <command>`.
+    /// More lines for `moxie help <command>`.
     pub details: &'static str,
     pub runs: Runs,
 }
@@ -26,14 +26,14 @@ pub struct Command {
 pub const COMMANDS: &[Command] = &[
     Command {
         name: "open",
-        usage: "textus open [<file or folder>...]",
-        summary: "Open files or folders in Moxie (also: textus <path>...)",
+        usage: "moxie open [<file or folder>...]",
+        summary: "Open files or folders in Moxie (also: moxie <path>...)",
         details: "With nothing to open, brings Moxie to the front.",
         runs: Runs::Open,
     },
     Command {
         name: "list",
-        usage: "textus list [<folder>] [--json]",
+        usage: "moxie list [<folder>] [--json]",
         summary: "List the notes and documents in a folder",
         details: "Lists what Moxie AI can read there: text files and documents \
                   (PDF, Word, ...), leaving out hidden and ignored files.\n\
@@ -42,7 +42,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "read",
-        usage: "textus read <file> [--json]",
+        usage: "moxie read <file> [--json]",
         summary: "Print a file as Markdown, converting PDF, Word, EPUB and more",
         details: "Markdown and text print as they are; PDF, DOCX, PPTX, XLSX, \
                   EPUB, RTF and HTML print as the Markdown Moxie reads from them.",
@@ -50,15 +50,15 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "search",
-        usage: "textus search <query> [<folder>] [--json]",
+        usage: "moxie search <query> [<folder>] [--json]",
         summary: "Find the lines in a folder's files that contain words",
         details: "Ignores case. Looks inside text files and documents, as \
-                  `textus list` lists them. Exits with 1 when nothing matches.",
+                  `moxie list` lists them. Exits with 1 when nothing matches.",
         runs: Runs::Here,
     },
     Command {
         name: "new",
-        usage: "textus new <file> [--title <title>]",
+        usage: "moxie new <file> [--title <title>]",
         summary: "Create a Markdown file",
         details: "Adds .md to a name without an extension. Never replaces a file \
                   that is already there.",
@@ -66,7 +66,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "move",
-        usage: "textus move <from> <to>",
+        usage: "moxie move <from> <to>",
         summary: "Move or rename a file or folder",
         details: "Into <to> when it is a folder. Never replaces anything already \
                   there, and doesn't move between disks.",
@@ -74,7 +74,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "export",
-        usage: "textus export <file> --to <format> [--out <file>]",
+        usage: "moxie export <file> --to <format> [--out <file>]",
         summary: "Export a document as PDF, HTML, Word and more, through Moxie",
         details: "Formats: pdf, html, docx, odt, rtf, epub, latex, mediawiki, rst, \
                   textile, opml (all but pdf and html need pandoc).\n\
@@ -84,42 +84,42 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "commands",
-        usage: "textus commands [list | run <id>] [--json]",
+        usage: "moxie commands [list | run <id>] [--json]",
         summary: "List the command palette's commands, or run one",
         details: "Runs in the Moxie window in front.",
         runs: Runs::App,
     },
     Command {
         name: "theme",
-        usage: "textus theme list | set <id> [--json]",
+        usage: "moxie theme list | set <id> [--json]",
         summary: "List the editor themes, or choose one",
         details: "",
         runs: Runs::App,
     },
     Command {
         name: "help",
-        usage: "textus help [<command>]",
+        usage: "moxie help [<command>]",
         summary: "Show this list, or how to use one command",
         details: "",
         runs: Runs::Here,
     },
     Command {
         name: "version",
-        usage: "textus version",
+        usage: "moxie version",
         summary: "Print the version of Moxie",
-        details: "Also: textus --version, textus -V",
+        details: "Also: moxie --version, moxie -V",
         runs: Runs::Here,
     },
     Command {
         name: "ai",
-        usage: "textus ai",
+        usage: "moxie ai",
         summary: "Moxie AI from the terminal",
         details: "",
         runs: Runs::NotYet,
     },
     Command {
         name: "research",
-        usage: "textus research",
+        usage: "moxie research",
         summary: "Research mode from the terminal",
         details: "",
         runs: Runs::NotYet,
@@ -134,13 +134,13 @@ pub fn version_line() -> String {
     format!("Moxie {}", env!("CARGO_PKG_VERSION"))
 }
 
-/// `textus help`: every command but the ones kept for later.
+/// `moxie help`: every command but the ones kept for later.
 pub fn overview() -> String {
     let width = COMMANDS.iter().map(|c| c.name.len()).max().unwrap_or(0);
     let mut out = format!(
         "{} - the next-generation Markdown editor, made for writing with AI\n\n\
-         Usage: textus [<file or folder>...]\n\
-         \x20      textus <command> [<arguments>]\n\
+         Usage: moxie [<file or folder>...]\n\
+         \x20      moxie <command> [<arguments>]\n\
          Commands:\n",
         version_line()
     );
@@ -148,13 +148,13 @@ pub fn overview() -> String {
         out.push_str(&format!("  {:width$}  {}\n", c.name, c.summary));
     }
     out.push_str(
-        "\n\nRun 'textus help <command>' for one command's usage. Commands that \
+        "\n\nRun 'moxie help <command>' for one command's usage. Commands that \
          return data print JSON with --json.\n",
     );
     out
 }
 
-/// `textus help <command>` and `textus <command> --help`.
+/// `moxie help <command>` and `moxie <command> --help`.
 pub fn usage(c: &Command) -> String {
     let mut out = format!("Usage: {}\n\n{}.\n", c.usage, c.summary);
     if !c.details.is_empty() {

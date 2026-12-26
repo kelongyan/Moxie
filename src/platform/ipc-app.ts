@@ -217,7 +217,7 @@ export const cli = {
   cliCommandStatus: () =>
     desktopQueryCommand("cli_command_status", "missing" as const),
   installCliCommand: () => desktopActionCommand("install_cli_command"),
-  /** This window takes `textus` requests (`cli-request`), or stops. */
+  /** This window takes `moxie` requests (`cli-request`), or stops. */
   listening: (on: boolean) => desktopActionCommand("cli_listening", on),
   respond: (id: string, out: string, err: string, exit: number) =>
     desktopActionCommand("cli_respond", id, out, err, exit),

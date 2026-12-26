@@ -44,7 +44,7 @@ export interface CompleteList {
 export type CompletionAnswer = PanelItem[] | CompleteList | null;
 
 export interface CompletionSource {
-  /** "textus.slash", "<source>.<completion id>". */
+  /** "moxie.slash", "<source>.<completion id>". */
   id: string;
   /** "core", or the source's id. */
   owner: string;

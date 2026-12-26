@@ -74,7 +74,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "mul
 aicompat = { path = "crates/aicompat" }
 
 # Markdown extraction (src/extract/), for chat attachments (commands/
-# attachment.rs) and Textus AI's project tools (ai/project.rs). Everything
+# attachment.rs) and Moxie AI's project tools (ai/project.rs). Everything
 # the "+" button accepts has to become either text in the prompt or a base64
 # image part, so each format needs a reader:
 #   pdf-extract  PDF text layer (scanned/image-only PDFs have none, and are
@@ -90,7 +90,7 @@ aicompat = { path = "crates/aicompat" }
 #                are downloaded, but it is new code in the binary: this
 #                Markdown extraction as a whole took the Linux x86_64 release
 #                from 15.31 to 16.24 MB (+0.9 MB), nearly all of it
-#                html5ever and its entity table. Shared with Textus AI's
+#                html5ever and its entity table. Shared with Moxie AI's
 #                web_fetch (ai/web/extract.rs): web search and web_fetch add
 #                no crates, and 0.30 MB to that binary (16.34 -> 16.63 MB,
 #                measured for 1.2.0).
@@ -131,7 +131,7 @@ regex = "1"
 unicode-normalization = "0.1"
 unicode-segmentation = "1"
 # Every folder walk (src/walk.rs): the sidebar's file-name search and
-# Textus AI's project tools. The walker ripgrep and fd use - parallel, and
+# Moxie AI's project tools. The walker ripgrep and fd use - parallel, and
 # it honours .gitignore/.ignore and skips hidden files the way a writer's
 # tools already do. Pure Rust, so it builds for iOS as well.
 ignore = "0.4"
@@ -233,7 +233,7 @@ webview2-com = "0.39"
 # display's scale (src/background/tray.rs).
 # Win32_UI_Input_KeyboardAndMouse, Win32_UI_HiDpi, Win32_Graphics_Gdi: the
 # cursor and its display's scale for a tab dragged out (src/tab_drag.rs).
-# Win32_System_Console: `textus` prints to the terminal that ran it (src/cli/handoff.rs).
+# Win32_System_Console: `moxie` prints to the terminal that ran it (src/cli/handoff.rs).
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Console", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Foundation"] }
 windows-registry = "0.6"
 

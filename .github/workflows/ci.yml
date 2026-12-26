@@ -127,7 +127,7 @@ jobs:
       # The save round trip only where the change can reach saving.
       - run: npm run check
         env:
-          TEXTUS_SKIP_ROUNDTRIP: ${{ needs.changes.outputs.roundtrip != 'true' && '1' || '' }}
+          MOXIE_SKIP_ROUNDTRIP: ${{ needs.changes.outputs.roundtrip != 'true' && '1' || '' }}
       # The minifier only warns on a broken selector list - and a warning
       # dropped a whole design-system rule once, unnoticed for three releases.
       # Both builds are `vite build` without the `tsc` that `npm run build`
@@ -291,7 +291,7 @@ jobs:
       - if: matrix.unit
         run: npm test
         env:
-          TEXTUS_SKIP_ROUNDTRIP: "1"
+          MOXIE_SKIP_ROUNDTRIP: "1"
       # Installs the toolchain src-tauri/rust-toolchain.toml names.
       - if: matrix.rust && needs.changes.outputs.native == 'true'
         uses: dtolnay/rust-toolchain@stable
@@ -372,12 +372,12 @@ jobs:
       # Built is not started: a command whose state only the desktop
       # manages aborts the app once its page calls it.
       - name: Start it in the simulator
-        run: scripts/smoke-ios-sim.sh src-tauri/gen/apple/build/arm64-sim/Textus.app --screenshot ios-sim.png
+        run: scripts/smoke-ios-sim.sh src-tauri/gen/apple/build/arm64-sim/Moxie.app --screenshot ios-sim.png
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: ios-sim
           path: |
             ios-sim.png
-            ~/Library/Logs/DiagnosticReports/Textus*.ips
+            ~/Library/Logs/DiagnosticReports/Moxie*.ips
           if-no-files-found: ignore

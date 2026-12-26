@@ -42,4 +42,4 @@ flowchart LR
 
 ---
 
-這裡只有編輯器。桌面版還有能和你一起寫作、修改的 Moxie AI，以及資料夾、主題、圖片、匯出 PDF、Word、HTML 等功能。[下載 Moxie](https://textus.md/zh-hant/#download)，macOS、Windows 和 Linux 都免費。
+這裡只有編輯器。桌面版還有能和你一起寫作、修改的 Moxie AI，以及資料夾、主題、圖片、匯出 PDF、Word、HTML 等功能。[下載 Moxie](https://moxie.md/zh-hant/#download)，macOS、Windows 和 Linux 都免費。

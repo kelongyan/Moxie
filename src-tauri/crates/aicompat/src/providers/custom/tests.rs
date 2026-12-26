@@ -743,7 +743,7 @@ fn opencode_gets_a_steady_session_id_and_others_none() {
     let first = request("https://opencode.ai/zen/go/v1");
     let again = request("https://opencode.ai/zen/go/v1");
     let session = first.headers().get("x-opencode-session").unwrap();
-    assert!(session.to_str().unwrap().starts_with("textus-"));
+    assert!(session.to_str().unwrap().starts_with("moxie-"));
     assert_eq!(Some(session), again.headers().get("x-opencode-session"));
     let other = request("https://api.deepseek.com/v1");
     assert!(other.headers().get("x-opencode-session").is_none());

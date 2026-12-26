@@ -55,13 +55,10 @@ describe("Windows release guard", () => {
 
     const defaultProblems = configProblems((file) =>
       file.endsWith("useAppUpdate.ts")
-        ? readRepo(file).replace(
-            'source: UpdateSource = "gitee"',
-            'source: UpdateSource = "github"',
-          )
+        ? readRepo(file).replace('source: "gitee"', 'source: "github"')
         : readRepo(file),
     );
-    expect(defaultProblems.join("\n")).toMatch(/default update source/);
+    expect(defaultProblems.join("\n")).toMatch(/must come from Gitee/);
   });
 
   it("rejects a tag-triggered multi-platform release workflow", () => {

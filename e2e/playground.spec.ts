@@ -90,7 +90,7 @@ test("the first visit shows the sample, rendered", async ({ page }) => {
   });
   await expect(
     page.getByRole("banner").getByRole("link", { name: "Download Moxie" }),
-  ).toHaveAttribute("href", "https://textus.md/#download");
+  ).toHaveAttribute("href", "https://moxie.md/#download");
   await expect(
     page.getByText("Your documents are kept in this browser only."),
   ).toBeVisible();

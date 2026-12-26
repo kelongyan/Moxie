@@ -42,4 +42,4 @@ flowchart LR
 
 ---
 
-ここにあるのはエディタだけです。デスクトップ版には、一緒に書いて推敲する Moxie AI のほか、フォルダ、テーマ、画像、PDF・Word・HTML などへの書き出しがあります。[Moxie をダウンロード](https://textus.md/ja/#download)。macOS、Windows、Linux で無料です。
+ここにあるのはエディタだけです。デスクトップ版には、一緒に書いて推敲する Moxie AI のほか、フォルダ、テーマ、画像、PDF・Word・HTML などへの書き出しがあります。[Moxie をダウンロード](https://moxie.md/ja/#download)。macOS、Windows、Linux で無料です。

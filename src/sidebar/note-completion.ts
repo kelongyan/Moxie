@@ -72,7 +72,7 @@ function load(folder: string, from: string, key: string): Notes {
 
 export function registerNoteCompletion(title: () => string): () => void {
   return addCompletionSource({
-    id: "textus.notes",
+    id: "moxie.notes",
     owner: "core",
     where: "text",
     fallback: true,

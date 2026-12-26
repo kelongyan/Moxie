@@ -33,7 +33,7 @@ Rules that go with the commands:
 
 ## What the code is
 
-Moxie is a Markdown editor for desktop + iPhone/iPad, built with Tauri 2. It is a fork of [Textus](https://github.com/CatVinci-Studio/Textus) — where a name is still `textus` in the code (CLI, updater manifest), it is upstream's, kept for compatibility.
+Moxie is a Markdown editor for desktop + iPhone/iPad, built with Tauri 2. It is a fork of [Textus](https://github.com/CatVinci-Studio/Textus) (the iOS file-access plugin crate and the Linux desktop id keep upstream's `textus` name).
 
 Three pieces:
 

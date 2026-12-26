@@ -98,7 +98,7 @@ pub(crate) async fn download(url: &str) -> Result<Vec<u8>, ImageError> {
 
     let refused = |why: String| {
         ImageError::Failed(format!(
-            "The service sent a picture address Textus won't open ({why})."
+            "The service sent a picture address Moxie won't open ({why})."
         ))
     };
     let mut url = reqwest::Url::parse(url).map_err(|e| refused(e.to_string()))?;

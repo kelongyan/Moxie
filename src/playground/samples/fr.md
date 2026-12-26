@@ -42,4 +42,4 @@ flowchart LR
 
 ---
 
-Ici, il n'y a que l'éditeur. L'application de bureau ajoute Moxie AI pour écrire et réviser avec vous, les dossiers, les thèmes, les images, l'export en PDF, Word, HTML et plus encore. [Téléchargez Moxie](https://textus.md/fr/#download), gratuit pour macOS, Windows et Linux.
+Ici, il n'y a que l'éditeur. L'application de bureau ajoute Moxie AI pour écrire et réviser avec vous, les dossiers, les thèmes, les images, l'export en PDF, Word, HTML et plus encore. [Téléchargez Moxie](https://moxie.md/fr/#download), gratuit pour macOS, Windows et Linux.

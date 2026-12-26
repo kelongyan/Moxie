@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { emit, mockInvoke, openApp, pasteMarkdown } from "./helpers";
 
 /**
- * The window bar's app menu: a compact Textus-style cascade. Top-level menus
+ * The window bar's app menu: a compact Moxie-style cascade. Top-level menus
  * stay in the first column and their submenus open beside the row.
  */
 

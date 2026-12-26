@@ -9,7 +9,7 @@ use std::path::Path;
 /// The readers in the order one folder's apps are asked: Moxie's own
 /// settings first, then the note apps, the site generators, VS Code, git.
 pub(super) const READERS: &[fn(&Path) -> Option<Conventions>] = &[
-    textus,
+    moxie,
     obsidian,
     logseq,
     dendron,
@@ -60,7 +60,7 @@ impl At<'_> {
 }
 
 /// `.moxie/settings.json`'s "conventions": the same fields, the user's own.
-fn textus(dir: &Path) -> Option<Conventions> {
+fn moxie(dir: &Path) -> Option<Conventions> {
     let settings = json(&dir.join(".moxie/settings.json"))?;
     let c = settings.get("conventions")?;
     let at = At {

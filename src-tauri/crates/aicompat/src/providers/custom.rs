@@ -65,7 +65,7 @@ pub(crate) fn with_key(
 /// prompt cache hold across a conversation's steps.
 fn opencode_session() -> &'static str {
     static SESSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    SESSION.get_or_init(|| format!("textus-{:016x}", rand::random::<u64>()))
+    SESSION.get_or_init(|| format!("moxie-{:016x}", rand::random::<u64>()))
 }
 
 fn chat_completions_url(base_url: &str) -> String {

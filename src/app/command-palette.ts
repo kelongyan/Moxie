@@ -79,7 +79,7 @@ function currentEntries(t: Strings, { shortcuts }: Settings): PaletteEntry[] {
   );
 }
 
-/** The palette's entries now, for `textus commands`. */
+/** The palette's entries now, for `moxie commands`. */
 export function paletteNow(): PaletteEntry[] {
   return currentEntries(currentStrings(), loadSettings());
 }

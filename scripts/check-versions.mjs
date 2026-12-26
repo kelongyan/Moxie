@@ -31,7 +31,7 @@ export function collectVersions(readFile = reader(ownRoot)) {
       readFile("src-tauri/Cargo.toml"),
       "^\\[package\\]\\s*$",
     ),
-    "src-tauri/Cargo.lock (textus)": tomlVersion(
+    "src-tauri/Cargo.lock (moxie)": tomlVersion(
       readFile("src-tauri/Cargo.lock"),
       '^\\[\\[package\\]\\]\\s*\\nname = "moxie"\\s*$',
     ),

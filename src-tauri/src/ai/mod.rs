@@ -50,7 +50,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn requests_are_refused_only_while_textus_ai_is_off() {
+    fn requests_are_refused_only_while_moxie_ai_is_off() {
         assert_eq!(allows(Some(json!(false))), Err(MOXIE_AI_OFF.to_string()));
         assert_eq!(allows(Some(json!(true))), Ok(()));
         // Saved by a build from before the switch: on.

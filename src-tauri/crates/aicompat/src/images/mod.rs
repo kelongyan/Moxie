@@ -249,7 +249,7 @@ fn base64(encoded: &str) -> Result<Vec<u8>, ImageError> {
 
 fn malformed(what: &str) -> ImageError {
     ImageError::Failed(format!(
-        "The image service sent a reply Textus can't read: {what}."
+        "The image service sent a reply Moxie can't read: {what}."
     ))
 }
 

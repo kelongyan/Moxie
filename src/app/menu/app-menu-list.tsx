@@ -11,7 +11,7 @@ import "./app-menu.css";
 
 /**
  * The app menu's list and rows: one compact column, each row with a submenu
- * opening a flyout beside it, as in Textus.
+ * opening a flyout beside it, as in upstream Textus.
  */
 
 /** For the flyouts' timing, read in event handlers only. */

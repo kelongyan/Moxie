@@ -119,10 +119,10 @@ The Markdown document icon is separate from the application icon:
 icon, while `icons/markdown.ico` is used only for associated `.md` and
 `.markdown` files.
 
-## The `textus` command
+## The `moxie` command
 
 Moxie installs it itself on startup, and again from **Settings › General**
-(`src-tauri/src/commands/cli.rs`): `bin\textus.cmd` beside `Moxie.exe`, and
+(`src-tauri/src/commands/cli.rs`): `bin\moxie.cmd` beside `Moxie.exe`, and
 that folder on the user's `PATH` (`HKCU\Environment`). The script sets
 `MOXIE_CLI=1` and runs `"%~dp0..\Moxie.exe" %*` without `start`, so a
 command's output and exit code reach the terminal; given paths or nothing,

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Code and artwork from other projects that ship inside Textus.
+Code and artwork from other projects that ship inside Moxie.
 
 ## Lucide icons
 

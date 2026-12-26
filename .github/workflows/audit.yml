@@ -4,7 +4,7 @@ name: Security audit
 # a week (and on demand). Dependencies change under us even when our code
 # doesn't, so this runs on a schedule rather than on pull requests. A high
 # or critical advisory opens an issue - or comments on the open one - so it
-# can't go unnoticed. Rust advisories that can't reach Textus are listed,
+# can't go unnoticed. Rust advisories that can't reach Moxie are listed,
 # with the reason, in src-tauri/.cargo/audit.toml.
 
 on:

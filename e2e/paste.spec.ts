@@ -176,14 +176,14 @@ test("a URL pasted inside a link's text joins it instead of splitting it", async
   page,
 }) => {
   await pasteMarkdown(page, "Before [Moxie](https://t.example) after.");
-  // "Before [Tex|tus" - the caret on the link shows its Markdown, and the
+  // "Before [Mox|ie" - the caret on the link shows its Markdown, and the
   // URL goes into it as text.
   await caretAt(page, 11);
   await pasteHere(page, "https://inner.example");
   await page.keyboard.press(END);
   await expect(page.locator(`${editor} a`)).toHaveCount(1);
   expect(await sourceOf(page)).toBe(
-    "Before [Texhttps://inner.exampletus](https://t.example) after.",
+    "Before [Moxhttps://inner.exampleie](https://t.example) after.",
   );
 });
 
@@ -191,8 +191,9 @@ test("a URL pasted over a link's URL only changes where it points", async ({
   page,
 }) => {
   await pasteMarkdown(page, "Before [Moxie](https://old.example) after.");
-  // "Before [Moxie](|https://old.example|)", in the link's Markdown.
-  await caretAt(page, 16, 19);
+  // "Before [Moxie](|https://old.example|)": the URL sits at 15..34 of
+  // "Before [Moxie](https://old.example) after."
+  await caretAt(page, 15, 19);
   await pasteHere(page, "https://new.example");
   await page.keyboard.press(END);
   await expect(page.locator(`${editor} a`)).toHaveCount(1);
@@ -212,7 +213,7 @@ async function clipboardNow(page: Page) {
   });
 }
 
-const LINKED = "See [Moxie](https://textus.md) and **bold** text.";
+const LINKED = "See [Moxie](https://moxie.md) and **bold** text.";
 
 test("a copy's plain text is its Markdown source, and code copied inside a code block is the code alone", async ({
   page,
@@ -227,7 +228,7 @@ test("a copy's plain text is its Markdown source, and code copied inside a code 
   const clip = await clipboardNow(page);
   expect(clip["text/plain"]).toBe(LINKED + "\n\n```js\nlet x = 1;\n```");
   // The formatting travels in the HTML, for apps that take it.
-  expect(clip["text/html"]).toContain('href="https://textus.md');
+  expect(clip["text/html"]).toContain('href="https://moxie.md');
 
   await page.evaluate((sel) => {
     const code = document.querySelector(`${sel} pre code`)!;
@@ -268,7 +269,7 @@ test("Copy as Plain Text gives the words as they read; an old copy setting chang
         .then((c) => c["text/plain"])
         .catch(() => ""),
     )
-    .toBe("See Moxie (https://textus.md) and bold text.");
+    .toBe("See Moxie (https://moxie.md) and bold text.");
 });
 
 test("the context menu's Copy and Paste keep the formatting, as Cmd+C and Cmd+V do", async ({

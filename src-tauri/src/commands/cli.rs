@@ -1,13 +1,13 @@
-//! Installs the `textus` terminal command: a script that runs the app's own
+//! Installs the `moxie` terminal command: a script that runs the app's own
 //! binary marked as started from a terminal (`crate::cli::SCRIPT_ENV`), which
 //! answers commands itself and hands paths to the app window at once.
-//! - macOS: `/usr/local/bin/textus` runs the binary inside the .app, or
+//! - macOS: `/usr/local/bin/moxie` runs the binary inside the .app, or
 //!   `open -a Moxie` once that is gone.
-//! - Windows: `bin\textus.cmd` beside the app, that folder on the user's PATH.
+//! - Windows: `bin\moxie.cmd` beside the app, that folder on the user's PATH.
 //! - Linux: the .deb/.rpm ship the binary itself as `/usr/bin/Moxie`;
-//!   otherwise (the AppImage) `~/.local/bin/textus`.
+//!   otherwise (the AppImage) `~/.local/bin/moxie`.
 //!
-//! The command keeps the name `textus`: it is what the packages install and
+//! The command keeps the name `moxie`: it is what the packages install and
 //! what the packages' own scripts call.
 //!
 //! Startup installs it quietly where no password is needed; Settings ›
@@ -21,7 +21,7 @@ mod imp {
     use super::CliStatus;
     use crate::app_identity::APP_NAME;
 
-    const CLI_BIN_PATH: &str = "/usr/local/bin/textus";
+    const CLI_BIN_PATH: &str = "/usr/local/bin/moxie";
 
     /// This binary when it runs from an .app; a dev build has none.
     fn bundled_exe() -> Option<String> {
@@ -94,7 +94,7 @@ mod imp {
     }
 }
 
-/// `/usr/local/bin/textus`: the binary at `exe`, falling back to
+/// `/usr/local/bin/moxie`: the binary at `exe`, falling back to
 /// `open -a` (the whole script before commands, and still a dev build's).
 #[cfg(any(target_os = "macos", test))]
 fn mac_script(exe: Option<&str>, app_name: &str) -> String {
@@ -107,7 +107,7 @@ fn mac_script(exe: Option<&str>, app_name: &str) -> String {
     format!("#!/bin/sh\nif [ -x '{quoted}' ]; then\n  {env}=1 exec '{quoted}' \"$@\"\nfi\n{open}")
 }
 
-/// `textus.cmd`: waits for the binary, which prints and returns its exit
+/// `moxie.cmd`: waits for the binary, which prints and returns its exit
 /// code, or hands paths to the window and returns at once. `%~dp0..` keeps
 /// it working when the install folder moves.
 #[cfg(any(windows, test))]
@@ -196,7 +196,7 @@ mod imp {
             Ok(Some((path, _))) => super::path_has(&path, p),
             _ => false,
         };
-        CliStatus::of(std::fs::read_to_string(bin.join("textus.cmd")).ok(), |s| {
+        CliStatus::of(std::fs::read_to_string(bin.join("moxie.cmd")).ok(), |s| {
             s == super::windows_script(&name) && on_path(&bin.to_string_lossy())
         })
     }
@@ -205,8 +205,8 @@ mod imp {
     /// own; it is changed only when they ask (Settings › General).
     pub fn try_silent_install() {
         if let Ok((name, bin)) = paths() {
-            if bin.join("textus.cmd").exists() {
-                let _ = std::fs::write(bin.join("textus.cmd"), super::windows_script(&name));
+            if bin.join("moxie.cmd").exists() {
+                let _ = std::fs::write(bin.join("moxie.cmd"), super::windows_script(&name));
             }
         }
     }
@@ -214,7 +214,7 @@ mod imp {
     pub fn install() -> Result<(), String> {
         let (name, bin) = paths()?;
         std::fs::create_dir_all(&bin).map_err(|e| e.to_string())?;
-        std::fs::write(bin.join("textus.cmd"), super::windows_script(&name))
+        std::fs::write(bin.join("moxie.cmd"), super::windows_script(&name))
             .map_err(|e| e.to_string())?;
         let dir = bin.to_string_lossy().into_owned();
         // Not read whole: left as it is.
@@ -228,7 +228,7 @@ mod imp {
             .ok_or("PATH left unchanged.")?;
         // What it was, beside the script, before anything is written.
         if let Some((path, _)) = &old {
-            std::fs::write(bin.join("PATH-before-textus.txt"), path).map_err(|e| e.to_string())?;
+            std::fs::write(bin.join("PATH-before-moxie.txt"), path).map_err(|e| e.to_string())?;
         }
         let key = CURRENT_USER.create(ENV_KEY).map_err(|e| e.to_string())?;
         let ty = old
@@ -273,7 +273,7 @@ mod imp {
     }
 }
 
-/// `sh` script for `~/.local/bin/textus`: the AppImage, which detaches the
+/// `sh` script for `~/.local/bin/moxie`: the AppImage, which detaches the
 /// window from the terminal itself.
 #[cfg(any(target_os = "linux", test))]
 fn linux_script(app: &str) -> String {
@@ -299,7 +299,7 @@ mod imp {
     }
 
     fn script_path() -> Option<PathBuf> {
-        Some(PathBuf::from(std::env::var_os("HOME")?).join(".local/bin/textus"))
+        Some(PathBuf::from(std::env::var_os("HOME")?).join(".local/bin/moxie"))
     }
 
     fn packaged() -> bool {
@@ -434,18 +434,18 @@ mod tests {
         );
         assert_eq!(
             mac_script(
-                Some("/Applications/Moxie.app/Contents/MacOS/textus"),
+                Some("/Applications/Moxie.app/Contents/MacOS/moxie"),
                 "Moxie"
             ),
-            "#!/bin/sh\nif [ -x '/Applications/Moxie.app/Contents/MacOS/textus' ]; then\n  \
-             MOXIE_CLI=1 exec '/Applications/Moxie.app/Contents/MacOS/textus' \"$@\"\nfi\n\
+            "#!/bin/sh\nif [ -x '/Applications/Moxie.app/Contents/MacOS/moxie' ]; then\n  \
+             MOXIE_CLI=1 exec '/Applications/Moxie.app/Contents/MacOS/moxie' \"$@\"\nfi\n\
              exec open -a \"Moxie\" \"$@\"\n"
         );
     }
 
     #[test]
-    fn a_script_an_older_textus_wrote_needs_updating() {
-        let exe = "/Applications/Moxie.app/Contents/MacOS/textus";
+    fn a_script_an_older_moxie_wrote_needs_updating() {
+        let exe = "/Applications/Moxie.app/Contents/MacOS/moxie";
         let current = |s: &str| s == mac_script(Some(exe), "Moxie");
         let older = "#!/bin/bash\nexec open -a \"Moxie\" \"$@\"\n".to_string();
         assert_eq!(CliStatus::of(Some(older), current), CliStatus::Outdated);

@@ -42,4 +42,4 @@ flowchart LR
 
 ---
 
-Hier gibt es nur den Editor. Die Desktop-App bietet dazu Moxie AI, das mit Ihnen schreibt und überarbeitet, Ordner, Themes, Bilder und den Export als PDF, Word, HTML und mehr. [Moxie herunterladen](https://textus.md/de/#download), kostenlos für macOS, Windows und Linux.
+Hier gibt es nur den Editor. Die Desktop-App bietet dazu Moxie AI, das mit Ihnen schreibt und überarbeitet, Ordner, Themes, Bilder und den Export als PDF, Word, HTML und mehr. [Moxie herunterladen](https://moxie.md/de/#download), kostenlos für macOS, Windows und Linux.

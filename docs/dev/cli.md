@@ -1,12 +1,12 @@
-# The `textus` command
+# The `moxie` command
 
-`textus` is the app's own binary, run by a small script that
-`src-tauri/src/commands/cli.rs` installs (macOS `/usr/local/bin/textus`,
-Windows `bin\textus.cmd`, the Linux AppImage `~/.local/bin/textus`; the .deb
+`moxie` is the app's own binary, run by a small script that
+`src-tauri/src/commands/cli.rs` installs (macOS `/usr/local/bin/moxie`,
+Windows `bin\moxie.cmd`, the Linux AppImage `~/.local/bin/moxie`; the .deb
 and .rpm ship the binary as `/usr/bin/Moxie`, after `mainBinaryName`). The
 script sets `MOXIE_CLI=1` so the binary knows a terminal started it.
 
-The command keeps the name `textus` even though the app is Moxie: it is
+The command's name is `moxie`, matching the app. It is
 what the packages install.
 
 ## How a command line is read
@@ -29,7 +29,7 @@ A command wins over a file of the same name; `./list` opens the file.
 
 - **In the binary** (`cli/local.rs`): `help`, `version`, `list`, `read`,
   `search`, `new`, `move`. They use the AI project tools' walk, search and
-  extraction (`ai/project/`, `extract/`), so `textus list` lists what the
+  extraction (`ai/project/`, `extract/`), so `moxie list` lists what the
   agent can read.
 - **In the running app**: `commands`, `theme`, `export`, `ai` and
   `research`. The app starts a

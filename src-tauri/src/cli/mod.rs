@@ -1,6 +1,6 @@
-//! The `textus` terminal command. `main` asks `entry` first: a command runs
+//! The `moxie` terminal command. `main` asks `entry` first: a command runs
 //! here and the process exits before Tauri or a webview starts;
-//! paths and a bare `textus` go on to the app as they always did.
+//! paths and a bare `moxie` go on to the app as they always did.
 
 pub mod app;
 mod handoff;
@@ -72,7 +72,7 @@ fn report(result: Result<(), String>) -> i32 {
     match result {
         Ok(()) => 0,
         Err(why) => {
-            eprintln!("textus: {why}");
+            eprintln!("moxie: {why}");
             1
         }
     }
@@ -98,7 +98,7 @@ impl Io<'_> {
     }
 
     pub fn warn(&mut self, text: &str) {
-        let _ = writeln!(self.err, "textus: {text}");
+        let _ = writeln!(self.err, "moxie: {text}");
     }
 }
 
@@ -192,7 +192,7 @@ pub fn run(args: &[String], cwd: &Path, io: &mut Io, app: &dyn App) -> i32 {
     };
     let Some(command) = table::find(first) else {
         io.warn(&format!(
-            "'{first}' is not a textus command. See 'textus help'."
+            "'{first}' is not a moxie command. See 'moxie help'."
         ));
         return 2;
     };
@@ -203,7 +203,7 @@ pub fn run(args: &[String], cwd: &Path, io: &mut Io, app: &dyn App) -> i32 {
     let result = match (command.runs, command.name) {
         (_, "help") => return help(rest.first(), io, app),
         (_, "version") => return version(io),
-        (Runs::NotYet, name) => Err(format!("'textus {name}' is not available yet.")),
+        (Runs::NotYet, name) => Err(format!("'moxie {name}' is not available yet.")),
         (Runs::Open, _) => app.open(&handoff::absolute(&rest, cwd)).map(|()| 0),
         (Runs::App, name) => to_app(name, rest, &ctx, true, io, app),
         (Runs::Here, "list") => local::list(&ctx, &rest, io),
@@ -211,7 +211,7 @@ pub fn run(args: &[String], cwd: &Path, io: &mut Io, app: &dyn App) -> i32 {
         (Runs::Here, "search") => local::search(&ctx, &rest, io),
         (Runs::Here, "new") => local::new(&ctx, &rest, io),
         (Runs::Here, "move") => local::move_entry(&ctx, &rest, io),
-        (Runs::Here, name) => Err(format!("'textus {name}' has nothing to run.")),
+        (Runs::Here, name) => Err(format!("'moxie {name}' has nothing to run.")),
     };
     result.unwrap_or_else(|why| {
         io.warn(&why);
@@ -248,7 +248,7 @@ fn help(topic: Option<&String>, io: &mut Io, _app: &dyn App) -> i32 {
             io.text(&table::usage(command));
             return 0;
         }
-        io.warn(&format!("'{topic}' is not a textus command."));
+        io.warn(&format!("'{topic}' is not a moxie command."));
         return 2;
     }
     io.text(&table::overview());

@@ -1,4 +1,4 @@
-//! Provider-agnostic OAuth and API client logic for Textus's AI features.
+//! Provider-agnostic OAuth and API client logic for Moxie's AI features.
 //! No Tauri here, so the same code can run outside the desktop app.
 
 pub mod agent;

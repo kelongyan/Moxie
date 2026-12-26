@@ -1,4 +1,4 @@
-//! The connection between `textus` and the running app: a Unix socket on
+//! The connection between `moxie` and the running app: a Unix socket on
 //! macOS and Linux, a named pipe on Windows, both only for this user. The
 //! command sends one JSON line; the app answers with lines of output and
 //! ends with the exit code.

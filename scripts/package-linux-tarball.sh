@@ -2,11 +2,11 @@
 # Packs a Linux build into the tarball that packaging/arch/PKGBUILD installs:
 #
 #   Moxie/
-#   ├── bin/textus
+#   ├── bin/moxie
 #   └── share/
-#       ├── applications/textus.desktop
-#       ├── icons/hicolor/<size>/apps/textus.png
-#       └── licenses/textus/LICENSE
+#       ├── applications/moxie.desktop
+#       ├── icons/hicolor/<size>/apps/moxie.png
+#       └── licenses/moxie/LICENSE
 #
 # Usage: scripts/package-linux-tarball.sh <version> <binary> <out-dir>
 # Build the binary with MOXIE_DISTRIBUTION=aur so it does not update itself.
@@ -22,16 +22,16 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 app="$stage/Moxie"
 
-install -Dm755 "$binary" "$app/bin/textus"
+install -Dm755 "$binary" "$app/bin/moxie"
 # Installed under the name the Arch package and its checks expect.
 install -Dm644 "$root/packaging/linux/moxie.desktop" \
-  "$app/share/applications/textus.desktop"
-install -Dm644 "$root/LICENSE" "$app/share/licenses/textus/LICENSE"
+  "$app/share/applications/moxie.desktop"
+install -Dm644 "$root/LICENSE" "$app/share/licenses/moxie/LICENSE"
 for pair in 32x32:32x32.png 64x64:64x64.png 128x128:128x128.png \
   256x256:128x128@2x.png 512x512:icon.png; do
   size="${pair%%:*}"
   file="${pair#*:}"
-  install -Dm644 "$icons/$file" "$app/share/icons/hicolor/$size/apps/textus.png"
+  install -Dm644 "$icons/$file" "$app/share/icons/hicolor/$size/apps/moxie.png"
 done
 
 mkdir -p "$out_dir"

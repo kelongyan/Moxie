@@ -9,7 +9,7 @@ import type { CliRequest, CliWindow } from "./cli-requests";
 // with the first one, not at startup.
 const answers = lazyModule("cli-requests", () => import("./cli-requests"));
 
-/** Takes `textus` requests in this window while it is open. */
+/** Takes `moxie` requests in this window while it is open. */
 export function useCliRequests(window: CliWindow): void {
   const latest = useRef(window);
   latest.current = window;

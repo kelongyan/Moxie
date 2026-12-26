@@ -58,12 +58,12 @@ function corpusFiles(): [string, string][] {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) walk(path);
       else if (entry.name.endsWith(".md"))
-        files.push([`textus/${path}`, join(root, path)]);
+        files.push([`moxie/${path}`, join(root, path)]);
     }
   };
   walk("docs");
   for (const name of readdirSync(root))
-    if (name.endsWith(".md")) files.push([`textus/${name}`, join(root, name)]);
+    if (name.endsWith(".md")) files.push([`moxie/${name}`, join(root, name)]);
   return files.filter((_, i) => i % shards === shard - 1);
 }
 

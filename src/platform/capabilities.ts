@@ -62,7 +62,7 @@ export const canPickFolder = isDesktopApp || isIOSApp;
  *  the backend can't walk for the search. */
 export const canOpenFolder = isDesktopApp;
 
-/** Settings' "install the `textus` terminal command". */
+/** Settings' "install the `moxie` terminal command". */
 export const canInstallCliCommand = isDesktopApp;
 
 /** Moving a replaced picture's file to the Trash. */

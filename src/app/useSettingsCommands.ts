@@ -22,7 +22,7 @@ export function useSettingsCommands(
       (await showQuickPick(items, "")) as T | null;
     const offs = [
       registerCommand({
-        id: "textus.appearance",
+        id: "moxie.appearance",
         title: (t) => `${t.appearanceLabel}…`,
         run: () => {
           const t = currentStrings();
@@ -37,7 +37,7 @@ export function useSettingsCommands(
         },
       }),
       registerCommand({
-        id: "textus.editorTheme",
+        id: "moxie.editorTheme",
         title: (t) => `${t.contentThemeLabel}…`,
         run: () => {
           const t = currentStrings();
@@ -54,7 +54,7 @@ export function useSettingsCommands(
         },
       }),
       registerCommand({
-        id: "textus.toggleMoxieAi",
+        id: "moxie.toggleMoxieAi",
         title: (t) => t.shortcutToggleMoxieAi,
         run: () => set({ moxieAi: !latest.current.settings.moxieAi }),
       }),

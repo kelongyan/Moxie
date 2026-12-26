@@ -59,9 +59,9 @@
     DeleteRegKey HKCU "${MOXIE_CAPABILITIES}"
     DeleteRegKey /ifempty HKCU "Software\Moxie"
 
-    ; The `textus` command Moxie installs itself (src-tauri/src/commands/cli.rs).
+    ; The `moxie` command Moxie installs itself (src-tauri/src/commands/cli.rs).
     ; A PATH as long as NSIS' strings comes back cut short, so it's left alone.
-    Delete "$INSTDIR\bin\textus.cmd"
+    Delete "$INSTDIR\bin\moxie.cmd"
     RMDir "$INSTDIR\bin"
     ReadRegStr $R0 HKCU "Environment" "Path"
     StrLen $R1 $R0

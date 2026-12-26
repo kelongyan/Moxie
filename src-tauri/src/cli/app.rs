@@ -1,4 +1,4 @@
-//! The running app's side of `textus`: a listener started in setup that
+//! The running app's side of `moxie`: a listener started in setup that
 //! hands commands, themes and export to a window, which answers with
 //! `cli_respond`.
 
@@ -150,7 +150,7 @@ async fn handle(app: AppHandle, request: Request) -> Answer {
     match request.command.as_str() {
         "export" => export(&app, request).await,
         "commands" | "theme" => in_window(&app, request).await,
-        other => Answer::fail(format!("'{other}' is not a textus command."), 2),
+        other => Answer::fail(format!("'{other}' is not a moxie command."), 2),
     }
 }
 
@@ -272,7 +272,7 @@ pub(super) fn export_job(request: &Request) -> Result<ExportJob, String> {
     let to = super::take_option(&mut args, "--to")?;
     let out = super::take_option(&mut args, "--out")?;
     let [file] = args.as_slice() else {
-        return Err("Usage: textus export <file> --to <format> [--out <file>]".into());
+        return Err("Usage: moxie export <file> --to <format> [--out <file>]".into());
     };
     let cwd = Path::new(&request.cwd);
     let file = cwd.join(file);
@@ -283,7 +283,7 @@ pub(super) fn export_job(request: &Request) -> Result<ExportJob, String> {
     let &(format, ext) = EXPORT_FORMATS
         .iter()
         .find(|(name, _)| *name == to)
-        .ok_or_else(|| format!("Moxie doesn't export to '{to}'. See 'textus help export'."))?;
+        .ok_or_else(|| format!("Moxie doesn't export to '{to}'. See 'moxie help export'."))?;
     let out = match out {
         Some(out) => cwd.join(out),
         None => file.with_extension(ext),

@@ -42,4 +42,4 @@ flowchart LR
 
 ---
 
-여기에는 편집기만 있습니다. 데스크톱 앱에는 함께 쓰고 고치는 Moxie AI와 폴더, 테마, 이미지, PDF·Word·HTML 내보내기 등이 더 있습니다. [Moxie 다운로드](https://textus.md/ko/#download), macOS·Windows·Linux에서 무료입니다.
+여기에는 편집기만 있습니다. 데스크톱 앱에는 함께 쓰고 고치는 Moxie AI와 폴더, 테마, 이미지, PDF·Word·HTML 내보내기 등이 더 있습니다. [Moxie 다운로드](https://moxie.md/ko/#download), macOS·Windows·Linux에서 무료입니다.

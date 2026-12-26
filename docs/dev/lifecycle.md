@@ -10,7 +10,7 @@ The code is `src-tauri/src/lib.rs` (setup and the run loop),
 ## Launching
 
 A launch opens the main window, with the files named on the command line
-(`textus file.md`) or else the last session's documents, when Settings
+(`moxie file.md`) or else the last session's documents, when Settings
 restores them.
 
 On Windows and Linux (release builds) a second launch hands its arguments to
@@ -123,7 +123,7 @@ app process and the networking one. On Windows, check in Task Manager that
 the `msedgewebview2.exe` processes under Moxie end within a few seconds of
 the last window closing. Either way, measure the idle process for a minute
 with nothing open (Activity Monitor's Memory and CPU columns, or
-`Get-Process textus, msedgewebview2 | Select WS, CPU` in PowerShell before
+`Get-Process moxie, msedgewebview2 | Select WS, CPU` in PowerShell before
 and after) and compare with the table above.
 
 While windows are open, what isn't in use is given back too: a document's
