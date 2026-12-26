@@ -1,6 +1,6 @@
 [package]
 name = "moxie"
-version = "1.4.1"
+version = "1.5.0"
 description = "Moxie - Markdown editor for Windows"
 authors = ["CatVinci Studio"]
 edition = "2021"
