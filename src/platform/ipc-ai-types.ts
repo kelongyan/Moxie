@@ -3,7 +3,6 @@ import type {
   GeneratedImageData as GeneratedImage,
   StreamEvent_Serialize,
 } from "./bindings/ai-agent";
-import type { Lang } from "./bindings/ai-conventions";
 import type {
   LibraryUse as LibraryUseAnswer,
   Remembering_Serialize,
@@ -21,6 +20,9 @@ import type {
  * What the AI commands send and return. Rust's answers are generated types,
  * renamed here; requests keep their own narrower types where they have one.
  */
+
+/** A document language as the rules engine names it (Rust's `Lang`). */
+export type Lang = "en" | "zh-Hans" | "zh-Hant" | "ja" | "ko" | "es" | "fr" | "de" | "ru" | "pt";
 
 /// The error ai_agent_message rejects with when stop() won the race. Not a
 /// real failure, so callers treat it apart from other errors.
@@ -91,15 +93,12 @@ export const WRITING_CONVENTIONS_KEY = "writingConventions";
  *  @public */
 export const WRITING_CONVENTIONS_AUTOMATIC = "automatic";
 
-/** A document language as the rules engine names it. */
-export type ConventionsLang = Lang;
-
 /**
  * The profiles each language offers, the first being Automatic's (null: no
  * national norm). A Rust test keeps this in step with the backend's list.
  */
 export const WRITING_CONVENTIONS: Record<
-  ConventionsLang,
+  Lang,
   { automatic: string | null; profiles: string[] }
 > = {
   "zh-Hans": {

@@ -73,14 +73,9 @@ export const commands = {
 	 */
 	index_folder: (root: string) => __TAURI_INVOKE<FolderIndex>("index_folder", { root }),
 	/**
-	 *  Every Markdown document under `root` with its text, for the links a rename
-	 *  in the sidebar updates. Refuses what `index_folder` refuses.
-	 */
-	folder_documents: (root: string) => __TAURI_INVOKE<WorkspaceDocuments>("folder_documents", { root }),
-	/**
 	 *  Candidate documents for a link update after `from` became `to` (see
 	 *  `link_candidates_in`). Off the main thread; rejects "TOO_BROAD" as
-	 *  `folder_documents` does. Returns only candidates' text, never the whole
+	 *  `index_folder` does. Returns only candidates' text, never the whole
 	 *  vault's 64 MB.
 	 */
 	link_update_candidates: (root: string, from: string, to: string, needles: string[]) => __TAURI_INVOKE<WorkspaceDocuments>("link_update_candidates", { root, from, to, needles }),
@@ -175,8 +170,8 @@ export const commands = {
 	 */
 	ui_state_patch: (patch: { [key in string]: Value }) => __TAURI_INVOKE<void>("ui_state_patch", { patch }),
 	/**
-	 *  The clipboard entries, or the chat history's index: each conversation's
-	 *  summary without its turns (`chat_history_get` has those).
+	 *  The chat history's index: each conversation's summary without its turns
+	 *  (`chat_history_get` has those).
 	 */
 	history_list: (kind: HistoryKind) => __TAURI_INVOKE<Value>("history_list", { kind }),
 	/**
@@ -379,10 +374,11 @@ export type FolderIndex = {
 };
 
 /**
- *  The two histories. Their caps match the frontend's and are enforced here
- *  too, as the one writer.
+ *  The chat history's kind tag. The clipboard history it once shared the
+ *  commands with left with the plugin system; a stored file's `"chat"` value
+ *  is read, anything else as `"chat"` too.
  */
-export type HistoryKind = "chat" | "clipboard";
+export type HistoryKind = "chat";
 
 export type ImageHost = "picgo" | "smms" | "imgur" | "custom";
 

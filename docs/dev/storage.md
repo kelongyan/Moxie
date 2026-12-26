@@ -55,8 +55,7 @@ Settings > Moxie AI > Writing conventions stores; it applies to documents in
 that profile's language, the others stay Automatic), or `{ "zh-Hans": "zh-Hans-CN/tech", "en":
 "en-GB/govuk", "options": { "cjk-latin-space": "on" } }` - one profile per
 language key, `"automatic"` or a missing language meaning Automatic. The
-allowed values are `writing_conventions_options` (`platform/ipc.ts`:
-`WRITING_CONVENTIONS`).
+allowed values are the frontend's table (`settings/writing-conventions.ts`).
 
 `settings.json`'s `runInBackground` is **Settings › General › Application
 › Keep running in the background**, off by default, and Rust reads it
@@ -65,13 +64,9 @@ allowed values are `writing_conventions_options` (`platform/ipc.ts`:
 1.2.0-rc.1 had Quick Notes and a login entry, both taken out before 1.2.0:
 the `quickNote*` and `openAtLogin` fields an rc.1 settings file may still
 have are read by nothing, and neither is the data directory's `quick-note/`
-folder.
-
-`settings.json`'s `updateChannel` is **Settings › General › About Moxie ›
-Update channel**: `"stable"` (the default; a missing or unknown value means
-the same) or `"beta"`. Rust doesn't read the file for it: the frontend sends
-the channel with each update check (`check_for_update` in
-`src-tauri/src/commands/update.rs`).
+folder. `updateChannel` and `updateSource` were retired with the update
+UI in 1.4.1; the normaliser drops them, and update checks always ask the
+stable channel from Gitee first.
 
 ### Data directory
 

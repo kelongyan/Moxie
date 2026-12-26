@@ -58,11 +58,6 @@
     height: 16px;
   }
 
-  /* The bar has the way back; the page doesn't repeat it. */
-  :root[data-window-chrome="mobile"] .settings-content .settings-back-button {
-    display: none;
-  }
-
   /* The list of categories: one card under the search box, as the
      settings' own cards are, each row leading to its page. */
   /* On its own the list is the page, in the panel's colour: the card of

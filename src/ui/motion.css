@@ -40,9 +40,6 @@
   --delay-soon: 400ms;
   --delay-pause: 1500ms;
   --delay-read: 3s;
-  /* The exits of the last two. */
-  --dur-slow-exit: calc(var(--dur-slow) * 0.7);
-  --dur-sheet-exit: calc(var(--dur-sheet) * 0.7);
 
   /* Curves. */
   /* State changes in place: colour, size, toggles. */
@@ -74,7 +71,6 @@
 
   /* Layers, low to high, so an entrance and an exit stack predictably. */
   --z-bar: 45;
-  --z-floating: 200;
   --z-popover: 250;
   --z-toast: 300;
   --z-menu: 310;

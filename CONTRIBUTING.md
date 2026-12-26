@@ -157,12 +157,9 @@ exercised by hand.
 ## Branches and pull requests
 
 **Send every pull request to `main`.** Branch from `main` (or fork), name
-the branch after what it does (`fix/pdf-margins`), and if `main` moves on
-while you work, merge it into your branch. Pull requests are
-squash-merged, so the title and description become the commit on `main`:
-write the title as a plain English sentence that says what changed, and
-the description as why. The branch, release and commit rules are in
-[docs/dev/releasing.md](docs/dev/releasing.md#pull-requests-and-commits).
+the branch after what it does (`fix/pdf-margins`). Work lands directly on
+`main`; the commit and release rules are in
+[docs/dev/releasing.md](docs/dev/releasing.md#commits-and-pushes).
 
 If your pull request fixes a bug in the released version, say which
 version in the description (the template asks); the fix ships in the next

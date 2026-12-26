@@ -18,20 +18,8 @@
   /* Control heights: in bars, cards and segments; in forms and dialogs. */
   --control-height-sm: 24px;
   --control-height: 28px;
-  /* Layout sizes the shared controls take (5.6): a tab
-     view's bar, the room a document block leaves its source button, a
-     board's list, a find field, a slider, a progress ring, a bubble. */
+  /* A tab view's bar's height (5.6). */
   --bar-height: 36px;
-  --block-source-room: 40px;
-  --board-lane-width: 260px;
-  --find-field-width: 180px;
-  --slider-width: 104px;
-  --progress-ring-size: 32px;
-  --bubble-width: 240px;
-  /* Surfaces that are what they show, whatever the theme: a sheet of
-     paper (a PDF's page), a stage (slides shown full screen). */
-  --paper-bg: #fff;
-  --stage-bg: #000;
   /* The interface's one scale: Interface Scale (`--ui-text-scale`) alone.
      Window width does not enlarge the interface. */
   --chrome-scale: var(--ui-text-scale, 1);
@@ -61,8 +49,6 @@
   --text-title: calc(17px * var(--chrome-scale, 1));
   /* A page's own title, a welcome. */
   --text-large-title: calc(22px * var(--chrome-scale, 1));
-  --text-xl: var(--text-title);
-  --text-2xl: var(--text-large-title);
   /* Spacing on a 4-point grid, 8 the default step. */
   --space-1: 4px;
   --space-2: 8px;
@@ -349,7 +335,6 @@
   .insert-table-buttons button,
   .language-welcome-continue,
   .text-button,
-  .tx-button,
   .inline-chat-action,
   .corner-toast button,
   .project-bar-naming button,
@@ -380,8 +365,7 @@
   .corner-toast button,
   .project-bar-naming button,
   .missing-image-actions button,
-  .inline-chat-send,
-  .tx-button.small
+  .inline-chat-send
 ) {
   min-height: var(--control-height-sm);
   padding: 0 8px;
@@ -394,7 +378,6 @@
     .image-name-buttons button,
     .insert-table-buttons button,
     .text-button,
-    .tx-button,
     .inline-chat-action,
     .corner-toast button,
     .project-bar-naming button,
@@ -411,8 +394,7 @@
   .language-welcome-continue,
   .inline-chat-action,
   .corner-toast button,
-  .inline-chat-send,
-  .tx-button
+  .inline-chat-send
 ):is(
   .close-prompt-primary,
   .image-name-primary,
@@ -420,8 +402,7 @@
   .language-welcome-continue,
   .inline-chat-action-primary,
   .corner-toast-primary,
-  .inline-chat-send,
-  .tx-button.primary
+  .inline-chat-send
 ) {
   border-color: var(--ui-primary);
   background: var(--ui-primary);
@@ -436,8 +417,7 @@
     .language-welcome-continue,
     .inline-chat-action,
     .corner-toast button,
-    .inline-chat-send,
-    .tx-button
+    .inline-chat-send
   ):is(
     .close-prompt-primary,
     .image-name-primary,
@@ -445,8 +425,7 @@
     .language-welcome-continue,
     .inline-chat-action-primary,
     .corner-toast-primary,
-    .inline-chat-send,
-    .tx-button.primary
+    .inline-chat-send
   ):not(:disabled):hover {
   border-color: color-mix(in srgb, var(--ui-primary) 86%, var(--ui-on-primary));
   background: color-mix(in srgb, var(--ui-primary) 86%, var(--ui-on-primary));
@@ -460,7 +439,6 @@
     .image-name-buttons button,
     .insert-table-buttons button,
     .text-button,
-    .tx-button,
     .inline-chat-action,
     .corner-toast button,
     .project-bar-naming button,
@@ -477,8 +455,7 @@
     .language-welcome-continue,
     .inline-chat-action,
     .corner-toast button,
-    .inline-chat-send,
-    .tx-button
+    .inline-chat-send
   ):is(
     .close-prompt-primary,
     .image-name-primary,
@@ -486,8 +463,7 @@
     .language-welcome-continue,
     .inline-chat-action-primary,
     .corner-toast-primary,
-    .inline-chat-send,
-    .tx-button.primary
+    .inline-chat-send
   ):not(:disabled):active {
   border-color: color-mix(in srgb, var(--ui-primary) 78%, var(--ui-on-primary));
   background: color-mix(in srgb, var(--ui-primary) 78%, var(--ui-on-primary));
@@ -622,7 +598,6 @@
       .image-name-buttons button,
       .insert-table-buttons button,
       .text-button,
-      .tx-button,
       .inline-chat-action,
       .corner-toast button,
       .project-bar-naming button,
@@ -759,7 +734,6 @@
   .composer-picker-row,
   .completion-item,
   .tree-row,
-  .clipboard-entry,
   .chat-history-entry,
   .settings-nav-item
 ) {
@@ -775,7 +749,6 @@
   .combobox-option,
   .composer-picker-row,
   .tree-row,
-  .clipboard-entry,
   .chat-history-entry,
   .settings-nav-item
 ):is(:hover, :focus-visible, .is-active) {

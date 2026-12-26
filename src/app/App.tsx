@@ -285,7 +285,7 @@ function App() {
           </Presence>
           <AppDialogHost okLabel={t.dialogOk} />
           <UpdateDialogHost />
-          <QuickPickHost emptyLabel={t.memoryNoMatch} okLabel={t.dialogOk} />
+          <QuickPickHost emptyLabel={t.memoryNoMatch} />
           <NoticeHost />
 
           {zenMode && <ZenHint onExit={() => setZenMode(false)} t={t} />}

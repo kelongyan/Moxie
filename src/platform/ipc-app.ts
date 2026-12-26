@@ -81,9 +81,6 @@ export const windowIpc = {
       null,
     ) as Promise<ChatHandoff | null>,
   closeChatWindow: () => desktopQueryCommand("close_chat_window", undefined),
-  /** Brings the chat window serving this editor to the front, handing it
-   *  nothing; false when there is none. */
-  focusChatWindow: () => desktopQueryCommand("focus_chat_window", false),
   /** The chat window serving THIS editor window, if any. */
   currentChatWindow: () => desktopQueryCommand("current_chat_window", null),
 };

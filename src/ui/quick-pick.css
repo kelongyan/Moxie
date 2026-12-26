@@ -47,10 +47,6 @@
   background: var(--ui-selected);
   color: var(--ui-selected-text);
 }
-.quick-pick-item > input[type="checkbox"] {
-  margin: 0;
-  pointer-events: none;
-}
 .quick-pick-detail {
   flex-basis: 100%;
   color: var(--ui-muted);

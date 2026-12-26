@@ -1,41 +1,35 @@
-//! Every store the app keeps (settings, UI state, the history lists).
+//! Every store the app keeps (settings, UI state, the chat history).
 
 use super::lazy_store::LazyStore;
 use super::*;
 
-/// The two histories. Their caps match the frontend's and are enforced here
-/// too, as the one writer.
+/// The chat history's kind tag. The clipboard history it once shared the
+/// commands with left with the plugin system; a stored file's `"chat"` value
+/// is read, anything else as `"chat"` too.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[cfg_attr(test, derive(specta::Type))]
 #[serde(rename_all = "lowercase")]
 pub enum HistoryKind {
     Chat,
-    Clipboard,
 }
-
-pub(crate) const MAX_CLIPBOARD_TEXT: usize = 50_000;
 
 impl HistoryKind {
     pub(crate) fn stem(self) -> &'static str {
         match self {
             Self::Chat => "chat-history",
-            Self::Clipboard => "clipboard-history",
         }
     }
 
     pub(crate) fn max(self) -> usize {
         match self {
             Self::Chat => chat_history::MAX_CONVERSATIONS,
-            Self::Clipboard => 30,
         }
     }
 
-    /// What makes two entries the same: a conversation's id, or a clipboard text
-    /// itself (copying again moves it to the top).
+    /// What makes two entries the same: a conversation's id.
     pub(crate) fn key_of(self, entry: &Value) -> Option<&str> {
         let field = match self {
             Self::Chat => "id",
-            Self::Clipboard => "text",
         };
         entry.get(field)?.as_str()
     }
@@ -51,15 +45,11 @@ impl HistoryKind {
                     && entry.get("updatedAt").is_some_and(Value::is_number)
                     && entry.get("turns").is_some_and(Value::is_array)
             }
-            Self::Clipboard => {
-                key.chars().count() <= MAX_CLIPBOARD_TEXT
-                    && entry.get("at").is_some_and(Value::is_number)
-            }
         }
     }
 
     /// Order and cap: conversations most recently active first (stable, so an
-    /// upserted entry leads ties); clipboard entries newest first. Returns the overflow.
+    /// upserted entry leads ties). Returns the overflow.
     pub(crate) fn tidy(self, list: &mut Vec<Value>) -> Vec<Value> {
         if self == Self::Chat {
             let updated = |e: &Value| e.get("updatedAt").and_then(Value::as_f64).unwrap_or(0.0);
@@ -73,7 +63,6 @@ pub struct Stores {
     pub settings: Arc<Store>,
     pub ui_state: Arc<Store>,
     pub chat: LazyStore<ChatHistory>,
-    pub clipboard: LazyStore<Arc<Store>>,
 }
 
 impl Stores {
@@ -93,14 +82,6 @@ impl Stores {
                 true,
             )),
             chat: LazyStore::new(data_dir.to_path_buf(), ChatHistory::load),
-            clipboard: LazyStore::new(data_dir.to_path_buf(), |data_dir| {
-                Arc::new(Store::load(
-                    data_dir.join(file_name(HistoryKind::Clipboard.stem())),
-                    "entries",
-                    json!([]),
-                    false,
-                ))
-            }),
         }
     }
 
@@ -119,10 +100,7 @@ impl Stores {
     }
 
     pub fn flush_all(&self) {
-        for store in [&self.settings, &self.ui_state]
-            .into_iter()
-            .chain(self.clipboard.loaded())
-        {
+        for store in [&self.settings, &self.ui_state] {
             if let Err(e) = store.flush() {
                 eprintln!("moxie: cannot write {}: {e}", store.path.display());
             }
@@ -148,23 +126,11 @@ mod startup_tests {
         data.join(file_name("chat-history").trim_end_matches(".json"))
     }
 
-    fn clipboard_path(data: &Path) -> PathBuf {
-        data.join(file_name("clipboard-history"))
-    }
-
     fn seed_histories(data: &Path) {
         let dir = chat_dir(data);
         std::fs::create_dir_all(&dir).unwrap();
         let entry = json!({ "id": "saved", "updatedAt": 1, "turns": ["kept"] });
         write_file(&dir.join("saved.json"), 1, "entry", &entry, false).unwrap();
-        write_file(
-            &clipboard_path(data),
-            7,
-            "entries",
-            &json!([{ "text": "saved", "at": 1 }]),
-            false,
-        )
-        .unwrap();
     }
 
     #[test]
@@ -172,15 +138,10 @@ mod startup_tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(chat_dir(dir.path())).unwrap();
         let index = chat_dir(dir.path()).join("index.json");
-        let clipboard = clipboard_path(dir.path());
-        for path in [&index, &clipboard] {
-            std::fs::write(path, "not json").unwrap();
-        }
+        std::fs::write(&index, "not json").unwrap();
         let stores = Stores::load(dir.path(), dir.path());
         stores.flush_all();
-        for path in [&index, &clipboard] {
-            assert_eq!(std::fs::read_to_string(path).unwrap(), "not json");
-        }
+        assert_eq!(std::fs::read_to_string(&index).unwrap(), "not json");
     }
 
     #[test]
@@ -190,7 +151,6 @@ mod startup_tests {
         stores.flush_all();
         // A store read by startup or flush would have cached an empty snapshot.
         seed_histories(dir.path());
-        assert_eq!(stores.clipboard.snapshot().0[0]["text"], "saved");
         assert_eq!(stores.chat.list()[0]["id"], "saved");
         assert_eq!(stores.chat.get("saved").unwrap()["turns"], json!(["kept"]));
         stores.flush_all();
@@ -204,67 +164,21 @@ mod startup_tests {
         stores
             .chat
             .save(json!({ "id": "new", "updatedAt": 2, "turns": [] }));
-        stores
-            .clipboard
-            .upsert(HistoryKind::Clipboard, json!({ "text": "new", "at": 2 }));
         stores.flush_all();
         let reloaded = Stores::load(dir.path(), dir.path());
         assert_eq!(reloaded.chat.list().as_array().unwrap().len(), 2);
         assert_eq!(reloaded.chat.list()[1]["id"], "saved");
-        assert_eq!(
-            reloaded.clipboard.snapshot().0,
-            json!([
-                { "text": "new", "at": 2 }, { "text": "saved", "at": 1 }
-            ])
-        );
-        let raw = std::fs::read_to_string(clipboard_path(dir.path())).unwrap();
-        assert_eq!(
-            serde_json::from_str::<Value>(&raw).unwrap()["schemaVersion"],
-            7
-        );
     }
 
     #[test]
-    fn flushing_a_used_history_leaves_the_other_history_unloaded() {
-        for use_chat in [true, false] {
-            let dir = tempfile::tempdir().unwrap();
-            let stores = Stores::load(dir.path(), dir.path());
-            seed_histories(dir.path());
-            if use_chat {
-                stores
-                    .chat
-                    .save(json!({ "id": "new", "updatedAt": 2, "turns": [] }));
-            } else {
-                stores
-                    .clipboard
-                    .upsert(HistoryKind::Clipboard, json!({ "text": "new", "at": 2 }));
-            }
-            stores.flush_all();
-            assert_eq!(stores.chat.loaded().is_some(), use_chat);
-            assert_eq!(stores.clipboard.loaded().is_some(), !use_chat);
-            if use_chat {
-                assert_eq!(stores.clipboard.snapshot().0[0]["text"], "saved");
-            } else {
-                assert_eq!(stores.chat.list()[0]["id"], "saved");
-            }
-            stores.flush_all();
-        }
-    }
-
-    #[test]
-    fn an_unreadable_lazy_history_is_never_replaced_by_its_first_write() {
+    fn flushing_a_used_history_leaves_the_other_store_unloaded() {
         let dir = tempfile::tempdir().unwrap();
-        let path = clipboard_path(dir.path());
-        // A directory in place of the file is an I/O error on every platform.
-        std::fs::create_dir(&path).unwrap();
         let stores = Stores::load(dir.path(), dir.path());
-        stores
-            .clipboard
-            .upsert(HistoryKind::Clipboard, json!({ "text": "new", "at": 2 }));
+        seed_histories(dir.path());
         stores.flush_all();
-        assert_eq!(stores.clipboard.snapshot().0[0]["text"], "new");
-        assert!(path.is_dir());
-        assert_eq!(std::fs::read_dir(path).unwrap().count(), 0);
+        assert!(stores.chat.loaded().is_none());
+        assert_eq!(stores.chat.list()[0]["id"], "saved");
+        stores.flush_all();
     }
 
     #[test]
@@ -296,16 +210,11 @@ mod startup_tests {
                     stores
                         .chat
                         .save(json!({ "id": format!("new{i}"), "updatedAt": i + 2, "turns": [] }));
-                    stores.clipboard.upsert(
-                        HistoryKind::Clipboard,
-                        json!({ "text": format!("new{i}"), "at": i + 2 }),
-                    );
                 });
             }
         });
         stores.flush_all();
         let reloaded = Stores::load(dir.path(), dir.path());
         assert_eq!(reloaded.chat.list().as_array().unwrap().len(), 9);
-        assert_eq!(reloaded.clipboard.snapshot().0.as_array().unwrap().len(), 9);
     }
 }

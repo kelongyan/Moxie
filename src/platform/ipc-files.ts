@@ -80,12 +80,9 @@ export const fs = {
   /** Every document under `root`, for the sidebar's file-name search.
    *  Rejects with "TOO_BROAD" as the picker does. */
   indexFolder: (root: string) => command("index_folder", root),
-  /** Every Markdown document under `root` with its text, for the links a
-   *  rename updates. Rejects as `indexFolder` does. */
-  folderDocuments: (root: string) => command("folder_documents", root),
   /** Only documents that could hold links affected by `from` moving:
    *  pre-filtered on Rust's blocking pool so a big vault never sends 64 MB
-   *  into the webview. Returns the same shape as `folderDocuments`. */
+   *  into the webview. */
   linkUpdateCandidates: (
     root: string,
     from: string,

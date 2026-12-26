@@ -66,11 +66,12 @@ a key the macOS menu takes reaches nothing.
 | Stopwatch flows (`@perf`, `npm run test:perf`)    | locally                            | when timing is the point                                | never                          |
 | Benchmarks (`bench:large-doc`, `bench:motion`)    | one machine                        | before a release that touches speed                     | never: compared by hand        |
 
-The e2e server makes every run read as Linux (`vite.e2e-platform.ts`), so
-Ctrl is the shortcut key on a Mac too; Mac-only keys and window chrome are
-checked in the real app. Screenshot baselines are Linux's alone and are
-skipped on a Mac (`ignoreSnapshots` in `playwright.config.ts`); keep them
-few - each one shows a whole screen someone would notice changing.
+The e2e flows run in the dev server's plain Chromium (the dev shim standing
+in for the backend), so a run on a Mac still reads Ctrl as the shortcut key
+where the flow says so; Mac-only keys and window chrome are checked in the
+real app. Screenshot baselines are Linux's alone and are skipped on a Mac
+(`ignoreSnapshots` in `playwright.config.ts`); keep them few - each one
+shows a whole screen someone would notice changing.
 
 A flow that takes more than about 15 seconds says so with `test.slow()` and
 a line on why; a check of timing or frames is `@perf`, never a plain
@@ -219,8 +220,8 @@ when every job they stand for passed, or when all of them were skipped.
 
 On a pull request, macOS, Windows and iOS run only when the change reaches
 code that differs between platforms; otherwise `native` is the Linux job
-alone. A push to `main` or `stable` runs everything, and a release waits
-for that run ([releasing.md](releasing.md#what-the-workflow-does)).
+alone. A push to `main` runs everything, and a release waits for that run
+([releasing.md](releasing.md#release-steps)).
 
 `scripts/ci-changes.mjs` has the rules for "reaches"; the header of
 `ci.yml` sums them up. Some choices that keep a pull request's checks short:
@@ -386,15 +387,13 @@ export's page margins around blocks taller than a page (#151).
 
 **Interface scale and alignment** (design standard 5.6). The numbers live
 in one place each and their tests sit beside them: the build plugin that
-scales lengths (`vite.chrome-scale.test.ts`), the panel width rule
-(`src/ui/side-panel-width.test.ts`, `src/app/sidebar-width.test.ts`) and a
-floating view's size (`floating-views.test.ts`). Changing the scale curve
-(`src/ui/chrome-scale.ts`) means updating those numbers, not adding cases.
-`e2e/panel-alignment.spec.ts` checks the one header line at three widths;
-`e2e/database.spec.ts` checks that a dragged copy stays under the pointer,
-zoomed or not. Screenshots in `visual.spec.ts` are taken at the window
-widths where the scale is 1 or a known step, so they change only when the
-look does.
+scales lengths (`vite.chrome-scale.test.ts`) and the panel width rule
+(`src/ui/side-panel-width.test.ts`, `src/app/sidebar-width.test.ts`).
+Changing the scale curve (`src/ui/chrome-scale.ts`) means updating those
+numbers, not adding cases. `e2e/panel-alignment.spec.ts` checks the one
+header line at three widths. Screenshots in `visual.spec.ts` are taken at
+the window widths where the scale is 1 or a known step, so they change only
+when the look does.
 
 Baselines are per platform. After an intended UI change:
 `npm run test:visual -- --update-snapshots`, then look at every changed

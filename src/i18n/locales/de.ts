@@ -1155,7 +1155,6 @@ Beide werden gesendet; wo sie sich widersprechen, gelten die des Projekts.
   agentActionDelete: "Löschen",
   agentActionAppend: "Am Ende anfügen",
   updateAvailable: "Update verfügbar:",
-  updateInstall: "Aktualisieren & neu starten",
   updateLater: "Später",
   updateFailed: "Update fehlgeschlagen:",
   updateViaPackageManager: `${APP_NAME} wurde über deinen Paketmanager installiert. Aktualisiere es dort.`,

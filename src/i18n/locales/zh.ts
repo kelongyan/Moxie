@@ -1045,7 +1045,6 @@ export default {
   agentActionDelete: "删除",
   agentActionAppend: "追加到文末",
   updateAvailable: "有新版本:",
-  updateInstall: "更新并重启",
   updateLater: "稍后",
   updateFailed: "更新失败:",
   updateViaPackageManager: `${APP_NAME} 由系统包管理器安装，请用包管理器更新。`,

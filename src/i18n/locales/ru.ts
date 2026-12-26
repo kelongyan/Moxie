@@ -1166,7 +1166,6 @@ export default {
   agentActionDelete: "Удаление",
   agentActionAppend: "Добавление в конец",
   updateAvailable: "Доступно обновление:",
-  updateInstall: "Обновить и перезапустить",
   updateLater: "Позже",
   updateFailed: "Не удалось обновить:",
   updateViaPackageManager: `${APP_NAME} установлен через менеджер пакетов. Обновите его там.`,

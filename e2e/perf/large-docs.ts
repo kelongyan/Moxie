@@ -265,29 +265,3 @@ export function findReplaceDoc(blocks = 6000, needle = "foo"): LargeDoc {
     lastHeading,
   };
 }
-
-/** A long paper with `footnotes` definitions at the end, a few references
- *  per paragraph, for typing and save costs that grow with definitions. */
-export function footnoteDoc(blocks = 8000, footnotes = 300): LargeDoc {
-  const w = new Writer(random(300_800), "zh");
-  const out: string[] = [];
-  let lastHeading = "";
-  for (let i = 0; i < blocks; i++) {
-    if (i % 40 === 0) {
-      lastHeading = `第${out.length / 40 + 1}章`;
-      out.push(`## ${lastHeading}`);
-    }
-    const ref = i % Math.max(1, footnotes);
-    out.push(`${w.paragraph()} 引注[^n${ref}]。`);
-  }
-  for (let i = 0; i < footnotes; i++)
-    out.push(
-      `[^n${i}]: 第 ${i} 条注释，包含 _斜体_ 与 [链接](https://example.org/${i})。`,
-    );
-  return {
-    name: `footnote-${blocks}-${footnotes}`,
-    markdown: out.join("\n\n") + "\n",
-    blocks: out.length,
-    lastHeading,
-  };
-}

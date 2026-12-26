@@ -107,55 +107,6 @@ for (const appearance of ["light", "dark"] as const) {
     await expect(theme).toContainText("Primer");
     await expect(theme).toBeFocused();
   });
-
-  test(`shared controls have rectangular corners in ${appearance}`, async ({
-    page,
-  }) => {
-    await openApp(page, {
-      settings: { language: "en", theme: appearance },
-      colorScheme: appearance,
-    });
-    await page.evaluate(() => {
-      const fixture = document.createElement("div");
-      fixture.id = "control-shape-fixture";
-      fixture.innerHTML = `
-          <button class="tx-button">Action</button>
-          <input class="tx-input" aria-label="Name" value="Document">
-          <button class="tx-select">Choice</button>
-          <button style="border-radius: var(--shape-control)">Custom action</button>
-          <div class="tx-segmented">
-            <button class="tx-segment is-selected">First</button>
-            <button class="tx-segment">Second</button>
-          </div>
-          <input type="checkbox" class="tx-switch" aria-label="Enabled">
-      `;
-      Object.assign(fixture.style, {
-        position: "fixed",
-        inset: "0",
-        width: "480px",
-        height: "360px",
-        zIndex: "9999",
-      });
-      document.body.appendChild(fixture);
-    });
-    const controls = page.locator("#control-shape-fixture");
-    for (const selector of [
-      ".tx-button",
-      ".tx-input",
-      ".tx-select",
-      ".tx-segmented",
-      ".tx-segment.is-selected",
-    ]) {
-      await expectCompactCorners(controls.locator(selector));
-    }
-    await expectCompactCorners(
-      controls.getByRole("button", { name: "Custom action" }),
-    );
-    await expectCompactCorners(
-      controls.getByRole("checkbox", { name: "Enabled" }),
-      "::after",
-    );
-  });
 }
 
 test("AI controls and document actions keep compact corners at a larger text size", async ({

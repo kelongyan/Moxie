@@ -1130,7 +1130,6 @@ Both are sent; where they disagree, the project's win.
   agentActionDelete: "Delete",
   agentActionAppend: "Append to end",
   updateAvailable: "Update available:",
-  updateInstall: "Update & Restart",
   updateLater: "Later",
   updateFailed: "Update failed:",
   updateViaPackageManager: `${APP_NAME} was installed by your package manager. Update it there.`,

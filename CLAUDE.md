@@ -46,7 +46,7 @@ Three pieces:
 ### Frontend layers (enforced by ESLint — `npm run lint` fails on a wrong import)
 
 ```
-shell     app/ document-view/ lazy/ playground/ help/     may import anything
+shell     app/ document-view/ lazy/ playground/            may import anything
 features  ai/ clipboard/ document/ editor/ export/ links/
           mobile/ onboarding/ settings/ sidebar/ theme/   each other + ui/ + base; never the shell
 ui        ui/                                             base only
@@ -87,4 +87,4 @@ Component CSS reads design tokens only (`--ui-*`, `--doc-*`, `--shape-*`, `--tex
 
 ## Branches and commits
 
-Work goes to `main` from a branch, never pushed directly; commit messages are plain English sentences saying what changed (not Conventional Commits). A pull request that changes something user-visible adds a release note as its own file under `docs/releases/next/`, never an edit to `docs/releases/X.Y.Z.md`. Documentation and release notes are English.
+Work lands directly on `main` (no branches or pull requests); commit messages use a Conventional Commit prefix (`feat:`, `fix:`, …). A change that is user-visible adds a release note as its own file under `docs/releases/next/`, never an edit to `docs/releases/X.Y.Z.md`. Documentation and release notes are English.

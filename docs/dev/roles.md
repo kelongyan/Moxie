@@ -26,7 +26,7 @@ repositories.
   pass: nobody bypasses it).
 - Pushes release tags (`v*`, `ios-v*`). Only these tags can run jobs in the
   **release** environment, which holds the signing, notarizing, upload and
-  deploy secrets ([releasing.md](releasing.md#secrets)). Pushing a tag is
+  deploy secrets ([releasing.md](releasing.md#release-steps)). Pushing a tag is
   releasing.
 - Changes repository settings, rulesets, environments, secrets and team
   membership.
@@ -75,8 +75,8 @@ repositories.
 | textus-website | `main`              | Private; owners push, members read                                                                                          |
 
 Every repository merges by squash only, and merged branches are deleted
-automatically. How branches, pull requests, commit messages and releases
-work is in [releasing.md](releasing.md#pull-requests-and-commits).
+automatically. How commits and releases work is in
+[releasing.md](releasing.md#commits-and-pushes).
 
 ## Changing someone's role
 

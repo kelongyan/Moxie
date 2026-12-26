@@ -272,26 +272,6 @@ impl Store {
         self.schedule_flush();
         Some((added, rev))
     }
-
-    pub fn upsert(self: &Arc<Self>, kind: HistoryKind, entry: Value) -> u64 {
-        self.update(|payload| {
-            let list = as_list(payload);
-            let key = kind.key_of(&entry).map(str::to_owned);
-            list.retain(|e| kind.key_of(e) != key.as_deref());
-            list.insert(0, entry);
-            kind.tidy(list);
-        })
-        .1
-    }
-
-    pub fn remove(self: &Arc<Self>, kind: HistoryKind, key: &str) -> u64 {
-        self.update(|payload| as_list(payload).retain(|e| kind.key_of(e) != Some(key)))
-            .1
-    }
-
-    pub fn clear(self: &Arc<Self>) -> u64 {
-        self.update(|payload| as_list(payload).clear()).1
-    }
 }
 
 pub(crate) struct DiscardGuard<'a> {

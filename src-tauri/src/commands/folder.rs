@@ -25,7 +25,7 @@ pub struct FolderIndex {
 
 /// A document larger than this is left out: no notes file is.
 const MAX_DOCUMENT_BYTES: u64 = 4 * 1024 * 1024;
-/// The most text `folder_documents` hands over at once.
+/// The most text the link-candidates walk hands over at once.
 const MAX_TOTAL_BYTES: u64 = 64 * 1024 * 1024;
 
 fn is_markdown(path: &Path) -> bool {
@@ -53,37 +53,6 @@ pub struct WorkspaceDocuments {
     documents: Vec<WorkspaceDocument>,
     /// The folder holds more than was read: a limit was reached.
     truncated: bool,
-}
-
-fn documents_in(root: &Path) -> WorkspaceDocuments {
-    let walk = walk(root, &LIMITS, is_markdown);
-    let mut truncated = walk.truncated;
-    let mut total = 0;
-    let mut documents = Vec::new();
-    for file in walk.files {
-        let size = std::fs::metadata(&file.path).map_or(0, |m| m.len());
-        if size > MAX_DOCUMENT_BYTES {
-            continue;
-        }
-        if total + size > MAX_TOTAL_BYTES {
-            truncated = true;
-            break;
-        }
-        // Not UTF-8: not a document of ours.
-        let Ok(text) = std::fs::read_to_string(&file.path) else {
-            continue;
-        };
-        total += size;
-        documents.push(WorkspaceDocument {
-            path: file.path.to_string_lossy().to_string(),
-            rel: file.rel,
-            text,
-        });
-    }
-    WorkspaceDocuments {
-        documents,
-        truncated,
-    }
 }
 
 /// Every file under `root`, the way fd finds them (see crate::walk).
@@ -126,14 +95,6 @@ async fn read_folder<T: Send + 'static>(root: String, read: fn(&Path) -> T) -> R
 #[cfg_attr(test, specta::specta)]
 pub async fn index_folder(root: String) -> Result<FolderIndex, String> {
     read_folder(root, |root| index(root, &LIMITS)).await
-}
-
-/// Every Markdown document under `root` with its text, for the links a rename
-/// in the sidebar updates. Refuses what `index_folder` refuses.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn folder_documents(root: String) -> Result<WorkspaceDocuments, String> {
-    read_folder(root, documents_in).await
 }
 
 /// Reads only the documents that could possibly hold a link affected by
@@ -213,7 +174,7 @@ fn link_candidates_in(root: &Path, from: &str, to: &str, needles: &[String]) -> 
 
 /// Candidate documents for a link update after `from` became `to` (see
 /// `link_candidates_in`). Off the main thread; rejects "TOO_BROAD" as
-/// `folder_documents` does. Returns only candidates' text, never the whole
+/// `index_folder` does. Returns only candidates' text, never the whole
 /// vault's 64 MB.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]

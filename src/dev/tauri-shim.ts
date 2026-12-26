@@ -51,7 +51,7 @@ export function installDevTauriShim(): void {
     fills: [] as Record<string, unknown>[],
     log: [] as string[],
     uiState: { ...(boot?.uiState ?? {}) } as Record<string, unknown>,
-    histories: { chat: [], clipboard: [] } as Record<string, unknown[]>,
+    histories: { chat: [] } as Record<string, unknown[]>,
     // Conversation files by id, and how many sit in the trash.
     conversations: {} as Record<string, unknown>,
     archivedChats: 0,
@@ -89,8 +89,7 @@ export function installDevTauriShim(): void {
       ),
     );
   const historyKey = (kind: unknown, entry: unknown) =>
-    (entry as Record<string, unknown>)?.[kind === "chat" ? "id" : "text"];
-  // A conversation is kept whole and listed as its summary.
+    (entry as Record<string, unknown>)?.[kind === "chat" ? "id" : "text"]; // A conversation is kept whole and listed as its summary.
   const keepConversation = (entry: Record<string, unknown>) => {
     store.conversations[String(entry.id)] = entry;
     const { turns, ...summary } = entry;
@@ -487,22 +486,6 @@ export function installDevTauriShim(): void {
         }
         trashed.push(path);
         return Promise.resolve(null);
-      }
-      case "folder_documents": {
-        const documents = Object.keys(files)
-          .filter(
-            (file) =>
-              file.startsWith(`${path}/`) &&
-              !file.slice(path.length).includes("/.") &&
-              /\.(md|markdown)$/i.test(file),
-          )
-          .sort()
-          .map((file) => ({
-            path: file,
-            rel: file.slice(path.length + 1),
-            text: files[file],
-          }));
-        return Promise.resolve({ documents, truncated: false });
       }
       case "link_update_candidates": {
         const fromPath = String(args.from)

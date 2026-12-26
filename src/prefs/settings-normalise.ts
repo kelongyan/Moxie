@@ -42,7 +42,6 @@ export function withoutRetiredSettings(raw: Raw | Settings): Raw {
   return current;
 }
 
-/** A stored provider-to-model map: its string entries, nothing else. */
 /** Points within Word's range, at its 0.1 pt step. */
 export function letterSpacingBy(value: unknown): number {
   const n = typeof value === "number" ? value : Number(value);

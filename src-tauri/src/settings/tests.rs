@@ -289,33 +289,11 @@ fn histories_upsert_dedupe_sort_and_cap() {
 
     chat.remove("c30");
     assert_eq!(chat.list()[0]["id"], json!("c69"));
-
-    let clip = &stores.clipboard;
-    for i in 0..35 {
-        clip.upsert(
-            HistoryKind::Clipboard,
-            json!({ "text": format!("t{i}"), "at": i }),
-        );
-    }
-    clip.upsert(HistoryKind::Clipboard, json!({ "text": "t10", "at": 99 }));
-    let list = clip.snapshot().0;
-    assert_eq!(list.as_array().unwrap().len(), 30);
-    assert_eq!(list[0]["text"], json!("t10"));
-    clip.clear();
-    stores.flush_all();
-    assert_eq!(
-        read_file(&dir.join(file_name("clipboard-history")))["entries"],
-        json!([])
-    );
 }
 
 #[test]
 fn invalid_history_entries_are_rejected() {
     assert!(!HistoryKind::Chat.valid(&json!({ "id": "x" })));
-    assert!(!HistoryKind::Clipboard.valid(&json!({ "text": 1, "at": 1 })));
-    let long = "x".repeat(MAX_CLIPBOARD_TEXT + 1);
-    assert!(!HistoryKind::Clipboard.valid(&json!({ "text": long, "at": 1 })));
-    assert!(HistoryKind::Clipboard.valid(&json!({ "text": "ok", "at": 1 })));
 }
 
 #[test]

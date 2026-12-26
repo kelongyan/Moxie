@@ -57,11 +57,6 @@ export const commands = {
 	/**  Closes the detached chat serving this editor, if one is open (re-embedding the panel). */
 	close_chat_window: () => __TAURI_INVOKE<void>("close_chat_window"),
 	/**
-	 *  Brings the detached chat serving this editor to the front without handing
-	 *  it anything, which would overwrite its newer conversation. Returns whether there was one.
-	 */
-	focus_chat_window: () => __TAURI_INVOKE<boolean>("focus_chat_window"),
-	/**
 	 *  The chat window serving the calling editor window, if any. Asked on mount
 	 *  and focus, so a reloaded webview never trusts a stale label.
 	 */

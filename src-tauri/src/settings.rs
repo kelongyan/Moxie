@@ -154,14 +154,13 @@ struct HistoryChanged {
     from: String,
 }
 
-/// The clipboard entries, or the chat history's index: each conversation's
-/// summary without its turns (`chat_history_get` has those).
+/// The chat history's index: each conversation's summary without its turns
+/// (`chat_history_get` has those).
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn history_list(stores: tauri::State<Stores>, kind: HistoryKind) -> Value {
     match kind {
         HistoryKind::Chat => stores.chat.list(),
-        HistoryKind::Clipboard => stores.clipboard.snapshot().0,
     }
 }
 
@@ -187,10 +186,6 @@ pub async fn history_upsert(
         let stores = app.state::<Stores>();
         let entry = match kind {
             HistoryKind::Chat => stores.chat.save(entry),
-            HistoryKind::Clipboard => {
-                stores.clipboard.upsert(kind, entry.clone());
-                entry
-            }
         };
         emit_to_all(
             &app,
@@ -254,9 +249,6 @@ pub fn history_remove(
 ) {
     match kind {
         HistoryKind::Chat => stores.chat.remove(&key),
-        HistoryKind::Clipboard => {
-            stores.clipboard.remove(kind, &key);
-        }
     }
     emit_to_all(
         &app,
@@ -279,9 +271,6 @@ pub fn history_clear(
 ) {
     match kind {
         HistoryKind::Chat => stores.chat.clear(),
-        HistoryKind::Clipboard => {
-            stores.clipboard.clear();
-        }
     }
     emit_to_all(
         &app,

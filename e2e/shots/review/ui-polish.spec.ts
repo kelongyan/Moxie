@@ -141,7 +141,7 @@ for (const form of ["desktop", "narrow", "phone"] as Form[]) {
 
           await input.click();
           await input.fill("/");
-          await expect(page.locator(".composer-picker")).toBeVisible();
+          await expect(page.locator(".composer-picker-menu")).toBeVisible();
           await page.waitForTimeout(200);
           await shot(page, "2-slash");
           await input.fill("");

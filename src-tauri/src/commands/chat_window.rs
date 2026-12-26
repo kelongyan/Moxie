@@ -191,26 +191,6 @@ pub fn take_chat_handoff(
     pending.0.lock().unwrap().remove(window.label())
 }
 
-/// Brings the detached chat serving this editor to the front without handing
-/// it anything, which would overwrite its newer conversation. Returns whether there was one.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub fn focus_chat_window(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
-    open: State<OpenChatWindows>,
-) -> bool {
-    let Some(label) = chat_serving(window.label(), &open) else {
-        return false;
-    };
-    let Some(win) = app.get_webview_window(&label) else {
-        return false;
-    };
-    let _ = win.unminimize();
-    let _ = win.show();
-    win.set_focus().is_ok()
-}
-
 /// Closes the detached chat serving this editor, if one is open (re-embedding the panel).
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]

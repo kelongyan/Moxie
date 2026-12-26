@@ -41,7 +41,7 @@ In **App Store Connect › Business**, enter the trader status that the EU Digit
 
 The signing and upload secrets live in the repository's **release**
 environment (**Settings › Environments › release**), not in its own secrets
-([releasing.md](releasing.md#secrets)); `ios-release.yml` names that
+([releasing.md](releasing.md#release-steps)); `ios-release.yml` names that
 environment, which admits only `v*` and `ios-v*` tags. Add:
 
 | Name               | Value                           |

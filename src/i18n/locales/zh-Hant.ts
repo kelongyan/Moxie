@@ -1047,7 +1047,6 @@ export default {
   agentActionDelete: "刪除",
   agentActionAppend: "附加到文末",
   updateAvailable: "有新版本：",
-  updateInstall: "更新並重新啟動",
   updateLater: "稍後",
   updateFailed: "更新失敗：",
   updateViaPackageManager: `${APP_NAME} 是透過套件管理工具安裝的，需在該工具中更新。`,

@@ -497,12 +497,6 @@
 }
 
 /* The `/` and `@` picker: the list scrolls, the key hint under it stays. */
-.composer-picker {
-  padding: 0;
-  max-height: min(320px, 45vh);
-  overflow: hidden;
-}
-
 .composer-picker-list {
   position: relative;
   min-height: 0;

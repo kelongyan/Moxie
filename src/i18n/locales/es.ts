@@ -1170,7 +1170,6 @@ se contradicen, prevalecen las del proyecto.
   agentActionDelete: "Eliminar",
   agentActionAppend: "Añadir al final",
   updateAvailable: "Actualización disponible:",
-  updateInstall: "Actualizar y reiniciar",
   updateLater: "Más tarde",
   updateFailed: "No se pudo actualizar:",
   updateViaPackageManager: `${APP_NAME} se instaló con tu gestor de paquetes. Actualízalo desde ahí.`,

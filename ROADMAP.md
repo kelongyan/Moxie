@@ -79,8 +79,8 @@ It is in release candidates now, on the beta channel - the last version to use t
 
 New features come in minor releases like this one; patch releases (1.2.x)
 only fix things. Once 1.2.0 is out, its fixes ship as 1.2.x while 1.3.0 is
-made beside it - [docs/dev/releasing.md](docs/dev/releasing.md#branches)
-says how the two lines work.
+made beside it - [docs/dev/releasing.md](docs/dev/releasing.md#release-steps)
+says how a release is made.
 
 ## Recently done
 

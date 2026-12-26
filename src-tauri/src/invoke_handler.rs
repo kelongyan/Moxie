@@ -64,7 +64,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         save_file_dialog,
         list_dir,
         commands::folder::index_folder,
-        commands::folder::folder_documents,
         commands::folder::link_update_candidates,
         read_text_file,
         commands::word_import::open_word_document,
@@ -109,10 +108,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         crate::ai::images::ai_redraw_generated_image,
         crate::ai::web::web_search_status,
         crate::ai::workspace::load_agent_workspace,
-        crate::ai::conventions::writing_conventions_options,
-        crate::ai::conventions::writing_conventions_effective,
-        crate::ai::conventions::conventions_check_document,
-        crate::ai::conventions::measure_text,
         crate::ai::workspace::ensure_global_agent_md,
         crate::ai::project::list_project_files,
         crate::ai::project::read_project_file,
@@ -210,8 +205,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::chat_window::take_chat_handoff,
         #[cfg(desktop)]
         commands::chat_window::close_chat_window,
-        #[cfg(desktop)]
-        commands::chat_window::focus_chat_window,
         #[cfg(desktop)]
         commands::chat_window::current_chat_window,
         #[cfg(desktop)]

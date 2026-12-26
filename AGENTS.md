@@ -31,9 +31,9 @@ Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
 ## Rules
 
 - **Branches and pull requests** follow
-  [releasing.md](docs/dev/releasing.md#pull-requests-and-commits): work goes
-  to `main` from a branch, never pushed directly; plain English commit
-  messages; don't merge a pull request yourself unless asked.
+  [releasing.md](docs/dev/releasing.md#commits-and-pushes): work lands
+  directly on `main`, with a Conventional Commit prefix; don't push, tag or
+  release unless the user asks.
 - **Run the checks** before you say a change is done: `npm run check`
   while you work (`npm run check:quick` for only your files), and
   `npm run check:all` before a pull request ([CONTRIBUTING.md](CONTRIBUTING.md#before-you-push)).

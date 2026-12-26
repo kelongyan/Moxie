@@ -32,7 +32,6 @@ fn groups() -> Vec<(&'static str, Builder<tauri::Wry>)> {
                 crate::commands::fs::discard_draft_images,
                 crate::commands::fs::move_picture_to_trash,
                 crate::commands::folder::index_folder,
-                crate::commands::folder::folder_documents,
                 crate::commands::folder::link_update_candidates,
                 crate::commands::folder::pick_open_folder,
                 crate::commands::tree_ops::tree_create_document,
@@ -92,7 +91,6 @@ fn groups() -> Vec<(&'static str, Builder<tauri::Wry>)> {
                 crate::tab_drag::start_floating_tab_drag,
                 crate::commands::chat_window::take_chat_handoff,
                 crate::commands::chat_window::close_chat_window,
-                crate::commands::chat_window::focus_chat_window,
                 crate::commands::chat_window::current_chat_window,
                 crate::commands::native_edit::edit_natively,
                 crate::commands::clipboard::clipboard_text,
@@ -229,15 +227,7 @@ fn groups() -> Vec<(&'static str, Builder<tauri::Wry>)> {
                 // memory_pass reads its inputs as one struct, as above.
                 .typ::<crate::ai::memory::PassRequest>(),
         ),
-        (
-            "ai-conventions.ts",
-            builder().commands(collect_commands![
-                crate::ai::conventions::writing_conventions_options,
-                crate::ai::conventions::writing_conventions_effective,
-                crate::ai::conventions::conventions_check_document,
-                crate::ai::conventions::measure_text,
-            ]),
-        ),
+        ("ai-conventions.ts", builder().commands(collect_commands![])),
     ]
 }
 

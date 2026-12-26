@@ -20,7 +20,7 @@ The pieces:
 | Placing it next to what opened it          | `ui/placement.ts` (`clampLeft`, `opensBelow`), or `useViewportClamp` for a point                                     |
 | A dialog                                   | `ui/app-dialog.tsx` (`showMessage`, `showConfirm`, `showPrompt`); a dialog of your own takes the `.close-prompt` box |
 | A list to pick from                        | `showQuickPick` (`ui/quick-pick.tsx`)                                                                                |
-| A note that goes by itself, a progress bar | `showNotice`, `startProgress` (`ui/notices.tsx`)                                                                     |
+| A note that goes by itself                | `showNotice` (`ui/notices.tsx`)                                                                                      |
 | A card to act on, bottom right             | `ui/CornerToast.tsx` in a `CornerStack`                                                                              |
 | A phone's sheet                            | `ui/Sheet.tsx` (`ActionSheet` and `BottomCard` are its bodies)                                                       |
 | A select, a switch, a settings row         | `ui/Select.tsx`; `settings/sections/controls.tsx`                                                                    |
@@ -56,7 +56,6 @@ The pieces:
 | A `#heading` or `^block` inside a note                   | `editor/markdown/link-target.ts` `headingIndex`, `editor/markdown/heading-jump.ts`                             |
 | Scrolling to a place in the document                     | `revealPosition` (`editor/reveal-position.ts`); a tab not yet shown takes a `setTabJump`                       |
 | Rewriting links when a note moves                        | `links/link-rewrite.ts`                                                                                        |
-| Front matter                                             | `utils/frontmatter.ts`                                                                                         |
 | `\|` in a table cell                                     | `editor/tables/cell-pipes.ts`                                                                                  |
 | How the folder is written, whichever app made it         | `conventions` (Rust `src-tauri/src/conventions/`, `fs.folderConventions`)                                      |
 

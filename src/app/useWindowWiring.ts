@@ -144,9 +144,6 @@ export function useWindowWiring({
       setSettings({ typewriterMode: !settings.typewriterMode }),
     onToggleSidebar: panels.toggleSidebar,
     onToggleAgentPanel: panels.toggleAgentPanel,
-    onOpenAgentPanel: () => {
-      if (!panels.agentPanel.open) panels.toggleAgentPanel();
-    },
     onToggleMoxieAi: moxieAi.toggle,
     onToggleSplitView: docs.toggleSplitView,
     onToggleReadOnly: () => docs.chooseViewMode("read-only"),

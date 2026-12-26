@@ -6,7 +6,6 @@ src-tauri/**/target
 src-tauri/gen
 package-lock.json
 src-tauri/Cargo.lock
-src/help/*.md
 README*.md
 *.png
 *.ico

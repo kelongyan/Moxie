@@ -1102,7 +1102,6 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   agentActionDelete: "削除",
   agentActionAppend: "末尾に追加",
   updateAvailable: "新しいバージョンがあります：",
-  updateInstall: "更新して再起動",
   updateLater: "後で",
   updateFailed: "アップデートに失敗しました：",
   updateViaPackageManager: `${APP_NAME} はパッケージマネージャーでインストールされています。そちらで更新してください。`,

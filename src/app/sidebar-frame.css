@@ -100,31 +100,6 @@
   width: var(--control-height);
 }
 
-.sidebar-view-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 2px;
-  padding: 0 8px 4px;
-}
-
-.sidebar-view-action {
-  display: flex;
-  align-items: center;
-  padding: 4px 4px;
-  border: none;
-  border-radius: var(--shape-control);
-  corner-shape: round;
-  background: transparent;
-  color: var(--ui-muted);
-  font: inherit;
-  font-size: var(--text-secondary);
-  cursor: pointer;
-}
-
-.sidebar-view-action:hover {
-  background: var(--ui-hover);
-}
-
 .main-pane {
   flex: 1;
   position: relative;

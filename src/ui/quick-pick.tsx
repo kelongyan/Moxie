@@ -11,8 +11,8 @@ import {
   type PreparedList,
 } from "../utils/list-filter";
 
-/** A list to choose one item from, or several ticked, filtered by what is
- *  typed. Requests queue. */
+/** A list to choose one item from, filtered by what is typed. Requests
+ *  queue. */
 export interface QuickPickItem {
   label: string;
   description?: string;
@@ -20,8 +20,6 @@ export interface QuickPickItem {
   detail?: string;
   /** What the caller gets back; the label if left out. */
   value?: unknown;
-  /** With `multiple`: ticked to start with. */
-  picked?: boolean;
   /** A shortcut that does the same, shown at the row's end ("mod+s"). */
   keys?: string;
 }
@@ -30,7 +28,6 @@ interface Request {
   id: number;
   items: QuickPickItem[];
   placeholder: string;
-  multiple: boolean;
   /** The text in the box to start with; what follows it filters too. */
   query: string;
   /** Enter on text that matches nothing resolves { typed: text }. */
@@ -46,12 +43,11 @@ function publish() {
   for (const listener of listeners) listener(queue);
 }
 
-/** Resolves the chosen item's value - with `multiple`, the ticked ones'
- *  values - or null when dismissed. */
+/** Resolves the chosen item's value, or null when dismissed. */
 export function showQuickPick(
   items: QuickPickItem[],
   placeholder: string,
-  options: { multiple?: boolean; query?: string; typed?: boolean } = {},
+  options: { query?: string; typed?: boolean } = {},
 ): Promise<unknown> {
   return new Promise((resolve) => {
     queue = [
@@ -60,7 +56,6 @@ export function showQuickPick(
         id: nextId++,
         items,
         placeholder,
-        multiple: options.multiple === true,
         query: options.query ?? "",
         typed: options.typed === true,
         resolve,
@@ -105,13 +100,7 @@ export function quickPickFilter(
   return rankList(list, query, Infinity).map((entry) => entry.item);
 }
 
-export function QuickPickHost({
-  emptyLabel,
-  okLabel,
-}: {
-  emptyLabel: string;
-  okLabel: string;
-}) {
+export function QuickPickHost({ emptyLabel }: { emptyLabel: string }) {
   const [pending, setPending] = useState<Request[]>(queue);
   useEffect(() => {
     listeners.add(setPending);
@@ -121,30 +110,18 @@ export function QuickPickHost({
   }, []);
   const current = pending[0];
   if (!current) return null;
-  return (
-    <QuickPick
-      key={current.id}
-      request={current}
-      emptyLabel={emptyLabel}
-      okLabel={okLabel}
-    />
-  );
+  return <QuickPick key={current.id} request={current} emptyLabel={emptyLabel} />;
 }
 
 function QuickPick({
   request,
   emptyLabel,
-  okLabel,
 }: {
   request: Request;
   emptyLabel: string;
-  okLabel: string;
 }) {
   const [query, setQuery] = useState(request.query);
   const [index, setIndex] = useState(0);
-  const [ticked, setTicked] = useState(
-    () => new Set(request.items.filter((i) => i.picked)),
-  );
   const listRef = useRef<HTMLUListElement>(null);
   const shown = useMemo(() => {
     // ":sa" finds Save as well as ":saveas"; ":12" is a line, not Heading
@@ -163,19 +140,6 @@ function QuickPick({
     true,
     ".quick-pick-input",
   );
-  const toggle = (item: QuickPickItem) =>
-    setTicked((now) => {
-      const next = new Set(now);
-      if (!next.delete(item)) next.add(item);
-      return next;
-    });
-  const done = () =>
-    answer(request, request.items.filter((i) => ticked.has(i)).map(valueOf));
-  const choose = (item: QuickPickItem | undefined) => {
-    if (!item) return;
-    if (request.multiple) toggle(item);
-    else answer(request, valueOf(item));
-  };
   useEffect(() => {
     listRef.current
       ?.querySelector<HTMLElement>(`[data-index="${index}"]`)
@@ -219,23 +183,13 @@ function QuickPick({
               setIndex((i) => Math.max(i - 1, 0));
             } else if (e.key === "Enter") {
               e.preventDefault();
-              if (request.multiple) done();
-              else if (shown[index]) choose(shown[index]);
+              if (shown[index]) answer(request, valueOf(shown[index]));
               else if (request.typed && query.trim())
                 answer(request, { typed: query.trim() });
-            } else if (e.key === " " && request.multiple && !query) {
-              e.preventDefault();
-              choose(shown[index]);
             }
           }}
         />
-        <ul
-          className="quick-pick-list"
-          id="quick-pick-list"
-          role="listbox"
-          aria-multiselectable={request.multiple || undefined}
-          ref={listRef}
-        >
+        <ul className="quick-pick-list" id="quick-pick-list" role="listbox" ref={listRef}>
           {shown.length === 0 && (
             <li className="quick-pick-empty">{emptyLabel}</li>
           )}
@@ -245,21 +199,12 @@ function QuickPick({
               id={`quick-pick-${i}`}
               data-index={i}
               role="option"
-              aria-selected={request.multiple ? ticked.has(item) : i === index}
+              aria-selected={i === index}
               className={`quick-pick-item${i === index ? " is-active" : ""}`}
               onMouseEnter={() => setIndex(i)}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => choose(item)}
+              onClick={() => answer(request, valueOf(item))}
             >
-              {request.multiple && (
-                <input
-                  type="checkbox"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  checked={ticked.has(item)}
-                  readOnly
-                />
-              )}
               <span className="quick-pick-label">{item.label}</span>
               {item.description && (
                 <span className="quick-pick-description">
@@ -275,14 +220,6 @@ function QuickPick({
             </li>
           ))}
         </ul>
-        {request.multiple && (
-          <div className="close-prompt-buttons">
-            <div className="close-prompt-spacer" />
-            <button className="close-prompt-primary" onClick={done}>
-              {okLabel}
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

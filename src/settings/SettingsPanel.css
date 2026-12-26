@@ -373,7 +373,7 @@ button.settings-danger-button {
   -webkit-user-select: text;
 }
 
-/* Toggles render as switches (src/ui/controls.css, .tx-switch). */
+/* Toggles render as switches (src/ui/controls.css). */
 
 :is(.settings-row) input[type="checkbox"]:checked:active::after {
   transform: translateX(calc(var(--switch-travel) - var(--switch-thumb) * 0.2))
@@ -1065,16 +1065,6 @@ button.settings-inline-button {
 
 .settings-update-button {
   min-width: 96px;
-}
-
-/* Back from a page inside a category (General › Guides). */
-.settings-content .settings-back-button {
-  border-color: transparent;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  width: auto;
-  padding-inline: 4px 8px;
 }
 
 .settings-back-chevron {

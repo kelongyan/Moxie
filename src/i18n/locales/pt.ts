@@ -1152,7 +1152,6 @@ Os dois são enviados; quando divergem, vale o do projeto.
   agentActionDelete: "Apagar",
   agentActionAppend: "Adicionar ao final",
   updateAvailable: "Atualização disponível:",
-  updateInstall: "Atualizar e Reiniciar",
   updateLater: "Mais Tarde",
   updateFailed: "Falha na atualização:",
   updateViaPackageManager: `O ${APP_NAME} foi instalado pelo seu gerenciador de pacotes. Atualize-o por lá.`,

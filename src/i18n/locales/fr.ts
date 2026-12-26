@@ -1180,7 +1180,6 @@ envoyées\u202f; en cas de contradiction, celles du projet l'emportent.
   agentActionDelete: "Supprimer",
   agentActionAppend: "Ajouter à la fin",
   updateAvailable: "Mise à jour disponible\u00a0:",
-  updateInstall: "Installer et redémarrer",
   updateLater: "Plus tard",
   updateFailed: "Échec de la mise à jour\u00a0:",
   updateViaPackageManager: `${APP_NAME} a été installé par votre gestionnaire de paquets. Mettez-le à jour depuis celui-ci.`,

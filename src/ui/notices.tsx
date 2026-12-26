@@ -1,30 +1,18 @@
 import { useEffect, useState } from "react";
 import "./notices.css";
 
-/** Short notes at the bottom of the window that go by themselves, and
- *  progress bars for slow work: information without stopping the user.
- *  Shown by the one NoticeHost App mounts. */
+/** Short notes at the bottom of the window that go by themselves:
+ *  information without stopping the user. Shown by the one NoticeHost App
+ *  mounts. */
 
-export interface Notice {
+interface Notice {
   id: number;
   text: string;
-  tone: "info" | "warning" | "error";
-  /** Who says it, before the text. */
-  source?: string;
-  /** A progress bar: 0 to 1, or null while it can't tell. */
-  progress?: { fraction: number | null; message?: string };
-  cancelLabel?: string;
-  onCancel?: () => void;
-  /** A button that does what the note suggests, and closes it. */
-  action?: { label: string; run: () => void };
-  /** Called once it has gone, acted on or not. */
-  onGone?: () => void;
 }
 
-/** How long a note stays: long enough to read a line, or to act on one. */
+/** How long a note stays: long enough to read a line. */
 const NOTICE_MS = 4500;
-const ACTION_NOTICE_MS = 12000;
-/** At most this many at once; an older one gives way. */
+/** At most this many at once; the oldest gives way. */
 const MAX_SHOWN = 3;
 
 let nextId = 1;
@@ -39,7 +27,6 @@ function publish() {
 function remove(id: number) {
   clearTimeout(timers.get(id));
   timers.delete(id);
-  notices.find((n) => n.id === id)?.onGone?.();
   notices = notices.filter((n) => n.id !== id);
   publish();
 }
@@ -61,53 +48,16 @@ function hold(id: number) {
 /** What a note has left once the pointer moves off it. */
 const AFTER_HOLD_MS = 1500;
 
-function add(notice: Omit<Notice, "id">): number {
+export function showNotice(text: string): void {
   // Said again while showing: the one note stays, its time starts over.
-  const same = notices.find(
-    (n) =>
-      !n.progress &&
-      !notice.progress &&
-      n.text === notice.text &&
-      n.source === notice.source,
-  );
-  if (same) return same.id;
-  const id = nextId++;
-  notices = [...notices, { ...notice, id }];
-  // The oldest note that isn't a progress bar makes room.
-  while (notices.length > MAX_SHOWN) {
-    const old = notices.find((n) => !n.progress);
-    if (!old) break;
-    remove(old.id);
+  const same = notices.find((n) => n.text === text);
+  const id = same?.id ?? nextId++;
+  if (!same) {
+    notices = [...notices, { text, id }];
+    if (notices.length > MAX_SHOWN) remove(notices[0].id);
+    publish();
   }
-  publish();
-  return id;
-}
-
-export function showNotice(
-  text: string,
-  options: {
-    tone?: Notice["tone"];
-    source?: string;
-    action?: Notice["action"];
-    onGone?: () => void;
-  } = {},
-): void {
-  const { action } = options;
-  const id = add({
-    text,
-    tone: options.tone ?? "info",
-    source: options.source,
-    action: action && {
-      label: action.label,
-      // Acted on first, then gone: a caller hears which.
-      run: () => {
-        action.run();
-        remove(id);
-      },
-    },
-    onGone: options.onGone,
-  });
-  arm(id, action ? ACTION_NOTICE_MS : NOTICE_MS);
+  arm(id, NOTICE_MS);
 }
 
 /** Mounted once per window, by App. */
@@ -126,62 +76,10 @@ export function NoticeHost() {
         <div
           key={notice.id}
           className="notice floating-surface"
-          data-tone={notice.tone}
-          onMouseEnter={notice.progress ? undefined : () => hold(notice.id)}
-          onMouseLeave={
-            notice.progress ? undefined : () => arm(notice.id, AFTER_HOLD_MS)
-          }
+          onMouseEnter={() => hold(notice.id)}
+          onMouseLeave={() => arm(notice.id, AFTER_HOLD_MS)}
         >
-          <div className="notice-text">
-            {notice.source && (
-              <span className="notice-source">{notice.source}</span>
-            )}
-            <span>{notice.text}</span>
-            {notice.progress?.message && (
-              <span className="notice-detail">{notice.progress.message}</span>
-            )}
-          </div>
-          {notice.progress && (
-            <div
-              className="notice-bar"
-              role="progressbar"
-              aria-label={notice.text}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={
-                notice.progress.fraction === null
-                  ? undefined
-                  : Math.round(notice.progress.fraction * 100)
-              }
-            >
-              <div
-                className={`notice-bar-fill${notice.progress.fraction === null ? " is-indeterminate" : ""}`}
-                style={
-                  notice.progress.fraction === null
-                    ? undefined
-                    : { transform: `scaleX(${notice.progress.fraction})` }
-                }
-              />
-            </div>
-          )}
-          {notice.action && (
-            <button
-              type="button"
-              className="notice-cancel"
-              onClick={notice.action.run}
-            >
-              {notice.action.label}
-            </button>
-          )}
-          {notice.onCancel && notice.cancelLabel && (
-            <button
-              type="button"
-              className="notice-cancel"
-              onClick={() => notice.onCancel?.()}
-            >
-              {notice.cancelLabel}
-            </button>
-          )}
+          {notice.text}
         </div>
       ))}
     </div>

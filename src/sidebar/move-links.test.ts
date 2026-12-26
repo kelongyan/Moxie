@@ -9,7 +9,6 @@ vi.mock("../platform/ipc", () => ({
   fs: {
     folderConventions: vi.fn(),
     documentLinkRoot: vi.fn(),
-    folderDocuments: vi.fn(),
     linkUpdateCandidates: vi.fn(),
     indexFolder: vi.fn(),
     readTextFile: vi.fn(),
@@ -59,14 +58,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fs.folderConventions).mockResolvedValue(none);
   vi.mocked(fs.documentLinkRoot).mockResolvedValue("/w");
-  vi.mocked(fs.folderDocuments).mockResolvedValue({
-    documents: Object.entries(disk).map(([path, text]) => ({
-      path,
-      rel: path.slice(3),
-      text,
-    })),
-    truncated: false,
-  });
   vi.mocked(fs.linkUpdateCandidates).mockImplementation(
     async (_root, from, to, needles) => ({
       documents: Object.entries(disk)
@@ -101,7 +92,6 @@ it("asks first outside a vault, and changes nothing when told not to", async () 
   vi.mocked(showConfirm).mockResolvedValue(false);
   await updateLinksAfterMove("/w/plan.md", "/w/archive/plan.md", "/w", t);
   expect(showConfirm).toHaveBeenCalledOnce();
-  expect(fs.folderDocuments).not.toHaveBeenCalled();
   expect(fs.writeTextFile).not.toHaveBeenCalled();
   expect(fs.readTextFile).not.toHaveBeenCalled();
 });
@@ -109,7 +99,6 @@ it("asks first outside a vault, and changes nothing when told not to", async () 
 it("never reads any document or index when the folder's rule is never", async () => {
   vi.mocked(fs.folderConventions).mockResolvedValue(vault("never"));
   await updateLinksAfterMove("/w/plan.md", "/w/archive/plan.md", "/w", t);
-  expect(fs.folderDocuments).not.toHaveBeenCalled();
   expect(fs.indexFolder).not.toHaveBeenCalled();
   expect(showConfirm).not.toHaveBeenCalled();
   expect(fs.writeTextFile).not.toHaveBeenCalled();
