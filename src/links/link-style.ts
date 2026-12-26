@@ -63,6 +63,9 @@ export async function linkStyleAt(path: string): Promise<LinkStyle> {
     .folderConventions(path)
     .then(folderLinkStyle, () => null);
   if (said) return said;
-  const text = await fs.readTextFile(path).catch(() => "");
+  const text = await fs
+    .readTextFile(path)
+    .then((file) => file.text)
+    .catch(() => "");
   return linkStyleIn(text) ?? DEFAULT_LINK_STYLE;
 }

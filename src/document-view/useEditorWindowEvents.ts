@@ -26,6 +26,7 @@ import {
 } from "../editor/keys/format-shortcut-plugin";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import {
+  insertFootnote,
   insertMathBlock,
   insertRule,
   makeTasks,
@@ -186,6 +187,10 @@ export function useEditorWindowEvents({
         break;
       case "rule":
         run((ctx) => insertRule(ctx.get(editorViewCtx)));
+        run((ctx) => ctx.get(editorViewCtx).focus());
+        break;
+      case "footnote":
+        run((ctx) => insertFootnote(ctx.get(editorViewCtx)));
         run((ctx) => ctx.get(editorViewCtx).focus());
         break;
       case "table":

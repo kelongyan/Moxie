@@ -1,4 +1,5 @@
 import type { Strings } from "../i18n/strings";
+import type { TextEncoding } from "../platform/bindings/files";
 import { openedText } from "./tracked-file";
 import { basename } from "../utils/path";
 import { fs } from "../platform/ipc";
@@ -16,6 +17,9 @@ export interface DocTab {
   // A mismatch means an external change: clean tabs reload, dirty tabs get
   // an overwrite prompt on save.
   diskMtime: number | null;
+  // The encoding the file was read in (a GBK file stays GBK through edits);
+  // null is UTF-8, what a new file is written as.
+  encoding?: TextEncoding | null;
   sourceMode: boolean;
   /** Source mode with a rendered preview beside it; only meaningful while
    *  sourceMode is on. */
@@ -137,26 +141,32 @@ export async function statMtime(path: string): Promise<number | null> {
   }
 }
 
-/** A document's text as the editor holds it: "\n" line breaks, no BOM. */
-export async function readDocText(path: string): Promise<string> {
-  return toEditorText(await fs.readTextFile(path));
-}
-
-export async function readDocFromDisk(
-  path: string,
-): Promise<{ content: string; diskMtime: number | null }> {
-  const content = await openedText(path, await readDocText(path));
-  return { content, diskMtime: await statMtime(path) };
+export async function readDocFromDisk(path: string): Promise<{
+  content: string;
+  diskMtime: number | null;
+  encoding: TextEncoding | null;
+}> {
+  const file = await fs.readTextFile(path);
+  const content = await openedText(path, toEditorText(file.text));
+  return {
+    content,
+    diskMtime: await statMtime(path),
+    encoding: file.encoding === "Utf8" ? null : file.encoding,
+  };
 }
 
 /** Writes a document in the line endings and BOM the file has on disk,
- *  read at save time so it holds however the tab got here. */
+ *  read at save time so it holds however the tab got here, in the encoding
+ *  it was read in (a GBK file stays GBK; a new file is UTF-8). */
 export async function writeDocFile(
   path: string,
   content: string,
+  encoding: TextEncoding | null = null,
 ): Promise<void> {
   const existing = await fs.readTextFile(path).catch(() => null);
   const format =
-    existing === null ? { crlf: false, bom: false } : detectFormat(existing);
-  await fs.writeTextFile(path, toFileText(content, format));
+    existing === null
+      ? { crlf: false, bom: false }
+      : detectFormat(existing.text);
+  await fs.writeTextFile(path, toFileText(content, format), encoding);
 }

@@ -39,7 +39,10 @@ const doc: DocTab = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(fs.readTextFile).mockResolvedValue("original\r\n");
+  vi.mocked(fs.readTextFile).mockResolvedValue({
+    text: "original\r\n",
+    encoding: "Utf8",
+  });
   vi.mocked(fs.writeTextFile).mockResolvedValue(undefined);
   vi.mocked(fs.discardDraftImages).mockResolvedValue(undefined);
 });
@@ -79,6 +82,7 @@ describe("autosaveTab", () => {
     expect(fs.writeTextFile).toHaveBeenCalledWith(
       "/notes/a.md",
       "edited\r\nline",
+      null,
     );
     expect(result.current.tabState.tabs[0]).toMatchObject({
       savedContent: "edited\nline",
@@ -114,6 +118,7 @@ describe("autosaveTab", () => {
       expect(fs.writeTextFile).toHaveBeenCalledWith(
         "/work/Trip plan 2.md",
         draft.content,
+        null,
       );
       expect(result.current.tabState.tabs[0]).toMatchObject({
         path: "/work/Trip plan 2.md",
@@ -145,6 +150,7 @@ describe("autosaveTab", () => {
       expect(fs.writeTextFile).toHaveBeenCalledWith(
         "/work/Spring garden.md",
         untitled.content,
+        null,
       );
     });
 
@@ -291,6 +297,7 @@ describe("saveTabAs", () => {
     expect(fs.writeTextFile).toHaveBeenLastCalledWith(
       "/elsewhere/b.md",
       "![](assets/p.png)\n",
+      null,
     );
     expect(result.current.tabState.tabs[0]).toMatchObject({
       path: "/elsewhere/b.md",

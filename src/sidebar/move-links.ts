@@ -107,10 +107,10 @@ export async function updateLinksAfterMove(
           failed.push(path);
         continue;
       }
-      const text = await fs.readTextFile(path);
+      const { text, encoding } = await fs.readTextFile(path);
       const next = again(text);
       if (next === text) continue;
-      await fs.writeTextFile(path, next);
+      await fs.writeTextFile(path, next, encoding);
       window.dispatchEvent(
         new CustomEvent(FILE_WRITTEN_EVENT, { detail: path }),
       );

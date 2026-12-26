@@ -81,7 +81,10 @@ beforeEach(() => {
     })),
     truncated: false,
   });
-  vi.mocked(fs.readTextFile).mockImplementation(async (p) => disk[p]);
+  vi.mocked(fs.readTextFile).mockImplementation(async (p) => ({
+    text: disk[p],
+    encoding: "Utf8",
+  }));
   vi.mocked(openDocumentAt).mockReturnValue(null);
 });
 

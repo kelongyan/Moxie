@@ -15,6 +15,7 @@ mod bindings;
 mod commands;
 mod conventions;
 mod distribution;
+mod exit_log;
 mod extract;
 #[cfg(desktop)]
 mod launch_restore;
@@ -25,6 +26,7 @@ mod settings;
 pub mod startup;
 #[cfg(desktop)]
 mod tab_drag;
+mod text_encoding;
 mod walk;
 #[cfg(windows)]
 mod webview_memory;
@@ -179,6 +181,8 @@ pub fn run() {
     let builder = desktop_builder(builder);
     builder
         .setup(|app| {
+            exit_log::install();
+            exit_log::init(app.handle());
             startup::mark("setup");
             startup::listen(app.handle());
             #[cfg(desktop)]

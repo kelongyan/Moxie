@@ -87,6 +87,7 @@ export function formatEntries(t: Strings, shortcuts: Shortcuts): MenuNode[] {
     ["blockquote", t.menuBlockquote],
     ["code-block", t.menuCodeBlock],
     ["table", t.menuTable],
+    ["footnote", t.menuFootnote],
   ];
   return [
     {

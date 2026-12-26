@@ -5,6 +5,15 @@ use tokio::fs;
 mod pictures;
 pub(crate) use pictures::*;
 
+/// A text file as read: its text and the encoding it was in, so the save
+/// puts the file back the way it was.
+#[derive(Serialize)]
+#[cfg_attr(test, derive(specta::Type))]
+pub struct TextFile {
+    text: String,
+    encoding: crate::text_encoding::TextEncoding,
+}
+
 #[derive(Serialize)]
 #[cfg_attr(test, derive(specta::Type))]
 pub struct DirEntryInfo {
@@ -283,9 +292,17 @@ pub async fn file_mtime_ms(path: String) -> Result<Option<f64>, String> {
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn read_text_file(path: String) -> Result<String, String> {
+pub async fn read_text_file(path: String) -> Result<TextFile, String> {
     require_non_empty(&path)?;
-    fs::read_to_string(&path).await.map_err(|e| e.to_string())
+    // GBK, GB18030, UTF-16 and UTF-8 with a BOM decode here too; the
+    // encoding travels back with the save through `write_text_file`.
+    let bytes = fs::read(&path).await.map_err(|e| e.to_string())?;
+    crate::text_encoding::decode(&bytes)
+        .map(|decoded| TextFile {
+            text: decoded.text,
+            encoding: decoded.encoding,
+        })
+        .ok_or_else(|| "not a readable text file".to_string())
 }
 
 /// Reads a file as base64, to inline a CSS theme's local `url(...)` assets: a
@@ -299,147 +316,13 @@ pub async fn read_binary_file_base64(path: String) -> Result<String, String> {
     Ok(STANDARD.encode(bytes))
 }
 
-/// Persists an image pasted into the editor. Saved documents get it in their
-/// image folder with a relative src; unsaved drafts use the app's assets folder, absolute.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn save_pasted_image(
-    app: tauri::AppHandle,
-    doc_path: Option<String>,
-    data_base64: String,
-    ext: String,
-    folder: String,
-) -> Result<SavedImage, String> {
-    use base64::{engine::general_purpose::STANDARD, Engine};
-
-    if !ext.chars().all(|c| c.is_ascii_alphanumeric()) || ext.is_empty() {
-        return Err("invalid extension".to_string());
-    }
-    let bytes = STANDARD.decode(&data_base64).map_err(|e| e.to_string())?;
-
-    let (folder, conventions) = match doc_path.as_deref() {
-        Some(doc) => match crate::conventions::attachment_folder(Path::new(doc)) {
-            Some((folder, conventions)) => (Some(folder), Some(conventions)),
-            None => (Some(ImageFolder::resolve(Path::new(doc), &folder)?), None),
-        },
-        None => (None, None),
-    };
-    let dir = match &folder {
-        Some(folder) => folder.dir.clone(),
-        None => draft_assets_dir(&app)?,
-    };
-    fs::create_dir_all(&dir).await.map_err(|e| e.to_string())?;
-
-    let stamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_err(|e| e.to_string())?
-        .as_millis();
-    let name = write_new_file(&dir, &format!("image-{stamp}.{ext}"), &bytes, false)
-        .await
-        .map_err(|e| e.to_string())?;
-
-    let embed = conventions.as_ref().and_then(|c| {
-        crate::conventions::wiki_embed(c, Path::new(doc_path.as_deref()?), &dir.join(&name))
-    });
-    let src = match folder {
-        Some(folder) => folder.src(&name),
-        None => dir.join(&name).to_string_lossy().to_string(),
-    };
-    Ok(SavedImage { src, embed })
-}
-
-/// Brings a document's images into the image folder of the file it was just
-/// saved as, rewriting each `src`: a draft's pasted images are moved, and on Save
-/// As images relative to the old document are copied. Anything else is left alone.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn migrate_draft_images(
-    app: tauri::AppHandle,
-    doc_path: String,
-    srcs: Vec<String>,
-    folder: String,
-    source_doc_path: Option<String>,
-) -> Result<Vec<ImageMigration>, String> {
-    require_non_empty(&doc_path)?;
-    let draft_assets_dir = draft_assets_dir(&app)?;
-    migrate_images(
-        Path::new(&doc_path),
-        srcs,
-        &folder,
-        source_doc_path.as_deref().map(Path::new),
-        &draft_assets_dir,
-    )
-    .await
-}
-
-pub(super) async fn migrate_images(
-    doc_path: &Path,
-    srcs: Vec<String>,
-    folder: &str,
-    source_doc_path: Option<&Path>,
-    draft_assets_dir: &Path,
-) -> Result<Vec<ImageMigration>, String> {
-    let folder = ImageFolder::resolve(doc_path, folder)?;
-    // Saved into the folder it was in: its relative links all still hold.
-    let source_dir = source_doc_path
-        .and_then(Path::parent)
-        .filter(|dir| Some(*dir) != doc_path.parent());
-
-    let mut results = Vec::with_capacity(srcs.len());
-    for old in srcs {
-        let path = Path::new(&old);
-        let new = if path.is_absolute() || path.has_root() {
-            // Not a draft-origin image: skipped, not a failure. `new: None` is only for
-            // an image found here that failed to move.
-            if path.parent() != Some(draft_assets_dir) {
-                continue;
-            }
-            // Keep the draft's original until the rewritten Markdown has
-            // reached disk. A failed second write must not break the draft.
-            copy_image(path, &folder.dir).await
-        } else {
-            let Some(from) = source_dir.map(|dir| dir.join(path)) else {
-                continue;
-            };
-            if !is_image_file(&from) || !fs::metadata(&from).await.is_ok_and(|m| m.is_file()) {
-                continue;
-            }
-            copy_image(&from, &folder.dir).await
-        };
-        results.push(ImageMigration {
-            old,
-            new: new.map(|name| folder.src(&name)),
-        });
-    }
-    Ok(results)
-}
-
-pub(super) async fn discard_draft_images_in(dir: &Path, paths: Vec<String>) -> Result<(), String> {
-    for path in paths {
-        let path = Path::new(&path);
-        if path.parent() != Some(dir) {
-            continue;
-        }
-        match fs::remove_file(path).await {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e.to_string()),
-        }
-    }
-    Ok(())
-}
-
-/// Removes the draft-assets originals after the saved Markdown has been
-/// rewritten to its new relative image paths.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn discard_draft_images(app: tauri::AppHandle, paths: Vec<String>) -> Result<(), String> {
-    discard_draft_images_in(&draft_assets_dir(&app)?, paths).await
-}
-
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn write_text_file(path: String, contents: String) -> Result<(), String> {
+pub async fn write_text_file(
+    path: String,
+    contents: String,
+    encoding: Option<crate::text_encoding::TextEncoding>,
+) -> Result<(), String> {
     require_non_empty(&path)?;
     if let Some(parent) = Path::new(&path).parent() {
         if !parent.as_os_str().is_empty() {
@@ -448,7 +331,13 @@ pub async fn write_text_file(path: String, contents: String) -> Result<(), Strin
                 .map_err(|e| e.to_string())?;
         }
     }
-    crate::atomic::write(Path::new(&path), contents)
+    let bytes = match encoding {
+        Some(encoding) => {
+            crate::text_encoding::encode(&contents, encoding).map_err(|e| e.to_string())?
+        }
+        None => contents.into_bytes(),
+    };
+    crate::atomic::write(Path::new(&path), bytes)
         .await
         .map_err(|e| e.to_string())
 }

@@ -47,7 +47,10 @@ afterEach(() => {
 
 it("the 1.5s poll flushes no editor until a file's time changes", async () => {
   vi.mocked(fs.fileMtimeMs).mockResolvedValue(1);
-  vi.mocked(fs.readTextFile).mockResolvedValue("# Long\n");
+  vi.mocked(fs.readTextFile).mockResolvedValue({
+    text: "# Long\n",
+    encoding: "Utf8",
+  });
   const tabRef = { current: [tab] };
   const active = document.createElement("div");
   active.dataset.activeTab = "true";

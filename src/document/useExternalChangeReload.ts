@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { thisWindow } from "../platform/this-window";
-import { readDocText, statMtime, tabIsDirty, type DocTab } from "./doc-tabs";
+import { statMtime, tabIsDirty, type DocTab } from "./doc-tabs";
+import { toEditorText } from "./file-format";
 import { flushEditor } from "../editor/editor-flush";
 import { unlistenAll } from "../platform/events";
 import { FILE_WRITTEN_EVENT } from "../utils/events";
 import { fileTextFor } from "./tracked-file";
+import { fs } from "../platform/ipc";
 
 // On focus, or when something in the window wrote a file, clean tabs whose
 // file changed on disk reload; dirty tabs wait for the save-time prompt.
@@ -62,8 +64,9 @@ export function useExternalChangeReload(
             tabsRef.current.find((t) => t.id === initial.id) ?? initial;
           if (!tab.path) continue;
           if (tabIsDirty(tab)) continue; // dirty: defer to the save-time prompt
-          const content = await readDocText(tab.path).catch(() => null);
-          if (content === null) continue;
+          const file = await fs.readTextFile(tab.path).catch(() => null);
+          if (file === null) continue;
+          const content = toEditorText(file.text);
           // Re-check the live tab: the user may have typed during the read.
           const live = tabsRef.current.find((tb) => tb.id === tab.id);
           if (!live || tabIsDirty(live)) continue;
@@ -80,6 +83,7 @@ export function useExternalChangeReload(
             content,
             savedContent: content,
             diskMtime: mtime,
+            encoding: file.encoding === "Utf8" ? null : file.encoding,
             reloadKey: live.reloadKey + 1,
           });
         }

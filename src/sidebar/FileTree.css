@@ -248,6 +248,16 @@
   user-select: text;
 }
 
+/* The letters of the name the query hit (upstream #882): a quiet
+   highlight in the theme's accent, matching the row's own text. */
+.file-search-hit {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+  margin: 0 -1px;
+}
+
 /* Outline: the disclosure triangle sits in its own gutter so headings
    without children still line up with their siblings. */
 .outline-row {

@@ -22,6 +22,7 @@ import {
   type SearchScope,
 } from "./file-search";
 import { pinyinEngine } from "../utils/pinyin";
+import { matchRanges, splitAtRanges } from "../utils/match-highlight";
 import type { Strings } from "../i18n/strings";
 import { isImeKeydown } from "../utils/ime";
 
@@ -150,6 +151,26 @@ function useFileMatches(
           )
         : [],
     [entries, deferredQuery, scope, pinyinReady],
+  );
+}
+
+/** The file's name with the query's letters marked, so a hit is visible
+ *  where it landed (upstream #882). */
+function HighlightedName({ name, query }: { name: string; query: string }) {
+  const ranges = useMemo(() => matchRanges(name, query), [name, query]);
+  if (ranges.length === 0) return <span className="tree-label">{name}</span>;
+  return (
+    <span className="tree-label">
+      {splitAtRanges(name, ranges).map((part, i) =>
+        part.hit ? (
+          <mark key={i} className="file-search-hit">
+            {part.text}
+          </mark>
+        ) : (
+          <span key={i}>{part.text}</span>
+        ),
+      )}
+    </span>
   );
 }
 
@@ -297,7 +318,7 @@ export function FileSearch({
               >
                 <Icon className="tree-icon" />
                 <span className="file-search-text">
-                  <span className="tree-label">{entry.name}</span>
+                  <HighlightedName name={entry.name} query={query} />
                   {entry.folder && (
                     <span className="file-search-folder">
                       <bdi>{entry.folder}</bdi>

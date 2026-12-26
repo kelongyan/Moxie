@@ -91,13 +91,14 @@ export function useFileOpening(opts: {
         }
       }
       const disk = await readDocFromDisk(path);
-      const { content, diskMtime } = disk;
+      const { content, diskMtime, encoding } = disk;
       void session.addRecentFile(path);
       return {
         path,
         content,
         savedContent: content,
         diskMtime,
+        encoding,
         importedFrom: undefined,
       };
     },

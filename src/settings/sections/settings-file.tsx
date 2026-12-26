@@ -56,7 +56,10 @@ export function SettingsFileSection({ t }: { t: Strings }) {
     const path = await fs.openSettingsFileDialog();
     if (!path) return;
     try {
-      const imported = settingsFromFile(await fs.readTextFile(path), settings);
+      const imported = settingsFromFile(
+        (await fs.readTextFile(path)).text,
+        settings,
+      );
       if (!imported) {
         setError(t.settingsFileNotSettings);
         return;

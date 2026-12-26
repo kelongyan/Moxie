@@ -100,9 +100,9 @@ export const fs = {
   // our writes with iCloud's, and the app re-reads on open.
   fileMtimeMs: (path: string): Promise<number | null> =>
     isScopedUrl(path) ? Promise.resolve(null) : command("file_mtime_ms", path),
-  readTextFile: (path: string): Promise<string> =>
+  readTextFile: (path: string): Promise<Generated.TextFile> =>
     isScopedUrl(path)
-      ? iosFiles.readText(path)
+      ? iosFiles.readText(path).then((text) => ({ text, encoding: "Utf8" }))
       : command("read_text_file", path),
   /** A Word document as a new document's Markdown, its pictures saved with
    *  the drafts'. Desktop only. */
@@ -167,10 +167,14 @@ export const fs = {
   ) => command("migrate_draft_images", docPath, srcs, folder, sourceDocPath),
   discardDraftImages: (paths: string[]) =>
     command("discard_draft_images", paths),
-  writeTextFile: (path: string, contents: string): Promise<void> =>
+  writeTextFile: (
+    path: string,
+    contents: string,
+    encoding: Generated.TextEncoding | null = null,
+  ): Promise<void> =>
     isScopedUrl(path)
       ? iosFiles.writeText(path, contents)
-      : command("write_text_file", path, contents),
+      : command("write_text_file", path, contents, encoding),
 };
 
 // Session and recents

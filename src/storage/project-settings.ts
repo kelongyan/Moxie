@@ -15,7 +15,7 @@ export async function readProjectSettings(
 ): Promise<Record<string, unknown>> {
   try {
     const parsed: unknown = JSON.parse(
-      await fs.readTextFile(projectSettingsFile(root)),
+      (await fs.readTextFile(projectSettingsFile(root))).text,
     );
     return isRecord(parsed) ? parsed : {};
   } catch {

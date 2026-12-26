@@ -101,7 +101,10 @@ function useRecentDocuments() {
     for (const path of paths)
       void Promise.all([
         fs.fileMtimeMs(path).catch(() => null),
-        fs.readTextFile(path).then(previewText, () => ""),
+        fs.readTextFile(path).then(
+          (file) => previewText(file.text),
+          () => "",
+        ),
       ]).then(([mtime, preview]) =>
         setEntries(
           (now) =>

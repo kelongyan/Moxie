@@ -19,6 +19,9 @@ export interface EditorClipboard {
   /** The selection's words as they read, for an app that shouldn't get
    *  the Markdown marks a copy's plain text carries. */
   copyAsPlainText: () => void;
+  /** The selection's HTML alone (upstream #837): a blog editor pastes the
+   *  formatting, not the Markdown source the usual copy pairs it with. */
+  copyAsHtml: () => void;
   paste: () => void;
   pasteAsPlainText: () => void;
   selectAll: () => void;
@@ -95,6 +98,25 @@ export function useEditorClipboard(run: EditorRunner): EditorClipboard {
     });
   }, [run]);
 
+  // The selection's HTML alone, no Markdown beside it: what the editor
+  // drew, as a rich-text field would hand it over.
+  const copyAsHtml = useCallback(() => {
+    run((ctx) => {
+      const view = ctx.get(editorViewCtx);
+      const { state } = view;
+      if (state.selection.empty) return;
+      const { dom } = view.serializeForClipboard(state.selection.content());
+      void navigator.clipboard
+        .write([
+          new ClipboardItem({
+            "text/html": new Blob([dom.innerHTML], { type: "text/html" }),
+          }),
+        ])
+        .catch(() => {})
+        .then(() => view.focus());
+    });
+  }, [run]);
+
   const insertText = useCallback(
     (text: string) => {
       run((ctx) => {
@@ -160,6 +182,7 @@ export function useEditorClipboard(run: EditorRunner): EditorClipboard {
   return {
     copyOrCut,
     copyAsPlainText,
+    copyAsHtml,
     paste,
     pasteAsPlainText,
     selectAll,

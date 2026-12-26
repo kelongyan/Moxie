@@ -46,7 +46,10 @@ beforeEach(() => {
 
 describe("reopening a past conversation", () => {
   it("opens its own document and restores it there, not on screen", async () => {
-    vi.mocked(fs.readTextFile).mockResolvedValue("text");
+    vi.mocked(fs.readTextFile).mockResolvedValue({
+      text: "text",
+      encoding: "Utf8",
+    });
     await reopenConversation(entry("a", "/novel/ch1.md"), t);
     expect(opened).toEqual(["/novel/ch1.md"]);
     // The document on screen doesn't take it; that document's editor does.
@@ -92,7 +95,10 @@ describe("reopening a past conversation", () => {
   });
 
   it("lands where its target says: the detached window takes it itself", async () => {
-    vi.mocked(fs.readTextFile).mockResolvedValue("text");
+    vi.mocked(fs.readTextFile).mockResolvedValue({
+      text: "text",
+      encoding: "Utf8",
+    });
     const target = { restore: vi.fn(), openDocument: vi.fn() };
     await reopenConversation(entry("a", "/novel/ch1.md"), t, target);
     expect(target.restore).toHaveBeenCalledWith({

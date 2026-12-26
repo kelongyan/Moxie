@@ -79,7 +79,7 @@ async function inlineFile(path: string, seen: Set<string>): Promise<string> {
   if (seen.has(path)) return ""; // circular @import guard
   seen.add(path);
 
-  const raw = await fs.readTextFile(path);
+  const raw = (await fs.readTextFile(path)).text;
   const baseDir = dirnameOf(path);
 
   let withImports = "";

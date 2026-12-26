@@ -371,7 +371,9 @@ export function installDevTauriShim(): void {
     const path = String(args.path ?? args.root ?? "");
     switch (cmd) {
       case "read_text_file":
-        return path in files ? Promise.resolve(files[path]) : null;
+        return path in files
+          ? Promise.resolve({ text: files[path], encoding: "Utf8" })
+          : null;
       // A save into the folder lands in it, so a test reads it back there.
       case "write_text_file":
         files[path] = String(args.contents);
@@ -702,7 +704,8 @@ export function installDevTauriShim(): void {
         return Promise.resolve(null);
       }
       if (files && filePath in files) {
-        if (cmd === "read_text_file") return Promise.resolve(files[filePath]);
+        if (cmd === "read_text_file")
+          return Promise.resolve({ text: files[filePath], encoding: "Utf8" });
         if (cmd === "file_mtime_ms")
           return Promise.resolve(
             (w.__devFileMtimes as Record<string, number> | undefined)?.[

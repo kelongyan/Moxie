@@ -38,6 +38,29 @@ export function insertRule(view: EditorView): boolean {
   return !!hr && placeBlock(view, hr.create());
 }
 
+/** A footnote reference at the caret, labeled with the first number no
+ *  reference in the document uses yet. False in code, where a footnote
+ *  has no place. */
+export function insertFootnote(view: EditorView): boolean {
+  const reference = view.state.schema.nodes.footnote_reference;
+  if (!reference) return false;
+  const used = new Set<string>();
+  view.state.doc.descendants((node) => {
+    if (node.type === reference && node.attrs.label)
+      used.add(String(node.attrs.label));
+    return true;
+  });
+  let n = 1;
+  while (used.has(String(n))) n++;
+  const { state } = view;
+  if (state.selection.$from.parent.type.spec.code) return false;
+  const tr = state.tr.replaceSelectionWith(
+    reference.create({ label: String(n) }),
+  );
+  view.dispatch(tr.scrollIntoView());
+  return true;
+}
+
 /** The bullet list at the caret's items become tasks, unticked; ones
  *  already tasks stay as they are. */
 export function makeTasks(view: EditorView): boolean {

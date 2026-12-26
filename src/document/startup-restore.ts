@@ -55,8 +55,8 @@ async function keptTab(kept: KeptTab): Promise<Partial<DocTab> | null> {
   if (kept.text) return { ...shape, ...kept.text };
   if (!kept.path) return null;
   try {
-    const { content, diskMtime } = await readDocFromDisk(kept.path);
-    return { ...shape, content, savedContent: content, diskMtime };
+    const { content, diskMtime, encoding } = await readDocFromDisk(kept.path);
+    return { ...shape, content, savedContent: content, diskMtime, encoding };
   } catch {
     return null;
   }
@@ -139,9 +139,11 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
             continue;
           }
           try {
-            const { content: diskContent, diskMtime } = await readDocFromDisk(
-              draft.path,
-            );
+            const {
+              content: diskContent,
+              diskMtime,
+              encoding,
+            } = await readDocFromDisk(draft.path);
             if (diskContent === draft.content) continue; // disk already matches - nothing to recover
             restored.push({
               ...makeBlankTab(),
@@ -149,6 +151,7 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
               content: draft.content,
               savedContent: diskContent,
               diskMtime,
+              encoding,
             });
           } catch {
             // Keep the writing even when its original file can't be checked.
@@ -195,13 +198,18 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
               // Converted into the initial tab.
               await opts.replaceTabWithFile(opts.activeTabId, first);
             } else {
-              const { content: text, diskMtime } = await readDocFromDisk(first);
+              const {
+                content: text,
+                diskMtime,
+                encoding,
+              } = await readDocFromDisk(first);
               restoreCaret(first, diskMtime);
               loadIntoInitialTab({
                 path: first,
                 content: text,
                 savedContent: text,
                 diskMtime,
+                encoding,
               });
             }
           } catch (error) {
@@ -247,13 +255,18 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
       }
       if (last) {
         try {
-          const { content: text, diskMtime } = await readDocFromDisk(last);
+          const {
+            content: text,
+            diskMtime,
+            encoding,
+          } = await readDocFromDisk(last);
           restoreCaret(last, diskMtime);
           loadIntoInitialTab({
             path: last,
             content: text,
             savedContent: text,
             diskMtime,
+            encoding,
           });
           return;
         } catch {

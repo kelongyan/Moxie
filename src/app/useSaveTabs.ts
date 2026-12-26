@@ -71,9 +71,10 @@ export function useSaveTabs(opts: {
       path: string,
       content: string,
       from: string | null = path,
+      encoding: DocTab["encoding"] = null,
     ): Promise<boolean> => {
       try {
-        await writeDocFile(path, fileTextFor(from, content));
+        await writeDocFile(path, fileTextFor(from, content), encoding);
         await writeRevisions(path, content, from);
         return true;
       } catch (err) {
@@ -242,7 +243,8 @@ export function useSaveTabs(opts: {
         }
       }
       const content = tab.content;
-      if (!(await writeOrReport(tab.path, content))) return "failed";
+      if (!(await writeOrReport(tab.path, content, tab.path, tab.encoding)))
+        return "failed";
       await commitSaved(tabId, tab.path, content);
       return "saved";
     },
@@ -365,7 +367,7 @@ export function useSaveTabs(opts: {
       const tab = liveTabs().find((tb) => tb.path === path);
       if (!tab || tabIsDirty(tab)) return;
       void serialized(tab.id, async () => {
-        if (await writeOrReport(path, tab.content))
+        if (await writeOrReport(path, tab.content, path, tab.encoding))
           await commitSaved(tab.id, path, tab.content);
       });
     });

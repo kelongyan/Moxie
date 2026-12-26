@@ -39,13 +39,13 @@ export const commands = {
 	 *  compares it to detect external modifications.
 	 */
 	file_mtime_ms: (path: string) => __TAURI_INVOKE<number | null>("file_mtime_ms", { path }),
-	read_text_file: (path: string) => __TAURI_INVOKE<string>("read_text_file", { path }),
+	read_text_file: (path: string) => __TAURI_INVOKE<TextFile>("read_text_file", { path }),
 	/**
 	 *  Reads a file as base64, to inline a CSS theme's local `url(...)` assets: a
 	 *  runtime `<style>` tag has no base to resolve relative paths against.
 	 */
 	read_binary_file_base64: (path: string) => __TAURI_INVOKE<string>("read_binary_file_base64", { path }),
-	write_text_file: (path: string, contents: string) => __TAURI_INVOKE<null>("write_text_file", { path, contents }),
+	write_text_file: (path: string, contents: string, encoding: TextEncoding | null) => __TAURI_INVOKE<null>("write_text_file", { path, contents, encoding }),
 	/**
 	 *  Persists an image pasted into the editor. Saved documents get it in their
 	 *  image folder with a relative src; unsaved drafts use the app's assets folder, absolute.
@@ -504,6 +504,35 @@ export type TemplateFormats_Deserialize = {
 export type TemplateFormats_Serialize = {
 	date: string | null,
 	time: string | null,
+};
+
+/**  The encodings `decode` can name, and `encode` puts back. */
+export type TextEncoding = 
+/**  UTF-8 without a BOM, the default for saves. */
+"Utf8" | 
+/**  UTF-16 little-endian with its BOM, kept through a save. */
+"Utf16Le" | 
+/**  UTF-16 big-endian with its BOM, kept through a save. */
+"Utf16Be" | 
+/**
+ *  Read from a GBK or GB18030 file; written as GB18030, a superset of
+ *  GBK in which every character fits.
+ */
+"Gb18030" | 
+/**
+ *  Windows' Chinese "ANSI" (code page 936): GBK with the euro sign as
+ *  the single byte 0x80, which GB18030 would write otherwise. Written
+ *  as GBK; a character it lacks is refused, never replaced.
+ */
+"Gbk";
+
+/**
+ *  A text file as read: its text and the encoding it was in, so the save
+ *  puts the file back the way it was.
+ */
+export type TextFile = {
+	text: string,
+	encoding: TextEncoding,
 };
 
 export type UploadedImage = {

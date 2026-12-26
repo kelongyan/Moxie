@@ -11,8 +11,8 @@ const read = vi.hoisted(() => {
   let finish!: (text: string) => void;
   const readTextFile = vi.fn(
     () =>
-      new Promise<string>((resolve) => {
-        finish = resolve;
+      new Promise<{ text: string; encoding: "Utf8" }>((resolve) => {
+        finish = (text) => resolve({ text, encoding: "Utf8" });
       }),
   );
   return { readTextFile, finish: (text: string) => finish(text) };

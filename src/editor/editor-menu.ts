@@ -148,6 +148,8 @@ export interface ContextMenuOptions {
   copyOrCut: (cut: boolean) => void;
   /** Copy and paste as plain text, while Settings offers them. */
   copyAsPlainText?: () => void;
+  /** The selection's HTML alone (upstream #837), while a selection exists. */
+  copyAsHtml?: () => void;
   paste: () => void;
   pasteAsPlainText?: () => void;
   selectAll: () => void;
@@ -194,6 +196,15 @@ export function buildContextMenuItems(
                 disabled: nothingSelected,
                 onSelect: options.copyAsPlainText,
               },
+              ...(options.copyAsHtml
+                ? [
+                    {
+                      label: t.copyAsHtml,
+                      disabled: nothingSelected,
+                      onSelect: options.copyAsHtml,
+                    },
+                  ]
+                : []),
               {
                 label: t.pasteAsPlainText,
                 onSelect: options.pasteAsPlainText,
